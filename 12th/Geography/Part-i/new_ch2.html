@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "प्राचीन काल से धार्मिक व सांस्कृतिक केंद्र के रूप में विकसित नगर का प्रमुख उदाहरण कौन-सा है?",
+    "options": [
+      "चंडीगढ़",
+      "भिलाई",
+      "जमशेदपुर",
+      "वाराणसी, प्रयागराज, मथूरा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "वे बस्तियाँ जिनमें मकान एक-दूसरे के बहुत पास और सघन रूप से बने होते हैं, क्या कहलाती हैं?",
+    "options": [
+      "एकाकी बस्तियाँ",
+      "परिक्षेपित बस्तियाँ",
+      "पल्लीकृत बस्तियाँ",
+      "गुच्छित/संकुलित बस्तियाँ (Clustered Settlements)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "नगरों के कार्यात्मक वर्गीकरण (Functional Classification) का क्या अर्थ है?",
+    "options": [
+      "केवल जनसंख्या के आधार पर बाँटना",
+      "केवल सड़कों के आधार पर बाँटना",
+      "नगरों को उनके द्वारा निष्पादित प्रमुख आर्थिक/सामाजिक कार्यों के आधार पर बाँटना",
+      "केवल क्षेत्रफल के आधार पर बाँटना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "नगरीय बस्तियों के निवासी मुख्यतः किन क्रियाकलापों पर निर्भर होते हैं?",
+    "options": [
+      "केवल प्राथमिक क्रियाएँ",
+      "केवल पशुपालन",
+      "द्वितीयक और तृतीयक/गैर-कृषि क्रियाएँ",
+      "केवल शिकार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "किसी मुख्य नगर के चारों ओर विकसित छोटे नगरों को जो मुख्य नगर पर निर्भर होते हैं, क्या कहते हैं?",
+    "options": [
+      "उपग्रह नगर (Satellite Towns)",
+      "ग्रामीण बस्तियाँ",
+      "पल्ली",
+      "छावनी नगर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सड़क, रेलवे लाइन, नदी या नहर के किनारे विकसित होने वाली बस्तियों का प्रतिरूप कैसा होता है?",
+    "options": [
+      "तारा प्रतिरूप",
+      "रैखिक प्रतिरूप (Linear Pattern)",
+      "चौक-पट्टी प्रतिरूप",
+      "वृत्ताकार प्रतिरूप"
+    ],
+    "a": 1
+  },
+  {
+    "q": "राजस्थान में सुरक्षा या जल के अभाव के कारण मकान पास-पास बनाए जाते हैं, यह किस बस्ती का उदाहरण है?",
+    "options": [
+      "गुच्छित बस्तियाँ",
+      "एकाकी बस्तियाँ",
+      "परिप्रकीर्ण बस्तियाँ",
+      "पल्लीकृत बस्तियाँ"
+    ],
+    "a": 0
+  },
+  {
+    "q": "अंग्रेजों तथा अन्य यूरोपीय शक्तियों द्वारा तटीय क्षेत्रों में व्यापारिक पत्तन के रूप में विकसित किए गए नगर कौन-से हैं?",
+    "options": [
+      "शिमला और मनाली",
+      "वाराणसी और हरिद्वार",
+      "जयपुर और उदयपुर",
+      "मुंबई, चेन्नई और कोलकाता"
+    ],
+    "a": 3
+  },
+  {
+    "q": "शैक्षणिक नगर (Educational Town) का उदाहरण कौन-सा है?",
+    "options": [
+      "कांडला",
+      "बोकारो",
+      "रुड़की, अलीगढ़, पिलानी, वाराणसी",
+      "सूरत"
+    ],
+    "a": 2
+  },
+  {
+    "q": "कार्य/आर्थिक क्रियाकलापों के आधार पर मानव बस्तियों को मुख्यतः किन दो वर्गों में बाँटा जाता है?",
+    "options": [
+      "ग्रामीण बस्ती और नगरीय बस्ती",
+      "रैखिक और वृत्ताकार बस्ती",
+      "अस्थायी और स्थायी बस्ती",
+      "पर्वतीय और मैदानी बस्ती"
+    ],
+    "a": 0
+  },
+  {
+    "q": "स्वतंत्रता के बाद प्रशासनिक राजधानी के रूप में नियोजित (Planned) किए गए नगर का उदाहरण कौन-सा है?",
+    "options": [
+      "अहमदाबाद",
+      "वाराणसी",
+      "चंडीगढ़, भुवनेश्वर, गांधीनगर, दिसपुर",
+      "कानपुर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "वह नगर जो नगरपालिका, नगर निगम, छावनी बोर्ड या अधिसूचित नगर क्षेत्र समिति द्वारा प्रशासित होता है, क्या कहलाता है?",
+    "options": [
+      "गंदी बस्ती",
+      "महानगर",
+      "जनगणना नगर",
+      "वैधानिक नगर (Statutory Town)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "ग्रामीण बस्तियों का नियोजन और स्थिति मुख्य रूप से किस कारक द्वारा नियंत्रित होती है?",
+    "options": [
+      "हवाई अड्डे की निकटता",
+      "जल की उपलब्धता, भू-भाग, मृदा और सुरक्षा",
+      "केवल कारखानों की उपस्थिति",
+      "केवल मॉल की उपस्थिति"
+    ],
+    "a": 1
+  },
+  {
+    "q": "दो नदियों के संगम या सड़कों के प्रतिच्छेदन पर किस प्रकार का बस्ती प्रतिरूप बनता है?",
+    "options": [
+      "रैखिक प्रतिरूप",
+      "सीढ़ीनुमा प्रतिरूप",
+      "त्रिभुजाकार प्रतिरूप (Triangular Pattern)",
+      "वृत्ताकार प्रतिरूप"
+    ],
+    "a": 2
+  },
+  {
+    "q": "बाढ़ से बचने के लिए ऊँचे स्थानों या टीलों पर बनाई जाने वाली बस्तियों को क्या कहते हैं?",
+    "options": [
+      "तारा बस्तियाँ",
+      "शुष्क बिंदु बस्तियाँ (Dry-point Settlements)",
+      "सीढ़ीनुमा बस्तियाँ",
+      "नम बिंदु बस्तियाँ"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भौतिक रूप से एक-दूसरे से पृथक परंतु एक ही नाम से जानी जाने वाली बस्तियों को क्या कहा जाता है?",
+    "options": [
+      "पल्लीकृत/खंडित बस्तियाँ (Panna, Para, Palli, Nagla, Dhani)",
+      "गुच्छित बस्तियाँ",
+      "एकाकी बस्तियाँ",
+      "नगरीय बस्तियाँ"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पर्यटन नगर (Tourist Town) का उदाहरण कौन-सा है?",
+    "options": [
+      "मुगलसराय",
+      "झरिया",
+      "नैनीताल, मसूरी, शिमला, ऊटी, माउन्ट आबू",
+      "भिलाई"
+    ],
+    "a": 2
+  },
+  {
+    "q": "2011 की जनगणना के अनुसार भारत में कुल कितने 'जनगणना नगर' (Census Towns) थे?",
+    "options": [
+      "5,000",
+      "2,100",
+      "1,500",
+      "3,892"
+    ],
+    "a": 3
+  },
+  {
+    "q": "2011 की जनगणना के अनुसार भारत में कुल कितने नगर/कस्बे (Towns) दर्ज किए गए थे?",
+    "options": [
+      "7,935",
+      "10,000",
+      "5,161",
+      "3,892"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पहाड़ी ढालों पर किस प्रकार का बस्ती प्रतिरूप देखने को मिलता है?",
+    "options": [
+      "सीढ़ीनुमा प्रतिरूप (Step/Terrace Pattern)",
+      "तारा प्रतिरूप",
+      "रैखिक प्रतिरूप",
+      "वृत्ताकार प्रतिरूप"
+    ],
+    "a": 0
+  },
+  {
+    "q": "ग्रामीण बस्तियों के लोग मुख्यतः किस प्रकार के आर्थिक क्रियाकलापों में लगे होते हैं?",
+    "options": [
+      "द्वितीयक क्रियाएँ (विनिर्माण)",
+      "तृतीयक क्रियाएँ (सेवाएँ)",
+      "प्राथमिक क्रियाएँ (कृषि, पशुपालन, मात्स्यिकी आदि)",
+      "चतुर्थक क्रियाएँ (अनुसंधान)"
+    ],
+    "a": 2
+  },
+  {
+    "q": "व्यावसायिक/वाणिज्यिक नगर (Commercial Town) का उदाहरण कौन-सा है?",
+    "options": [
+      "अंबाला",
+      "महू",
+      "कोलकाता, सहारनपुर, सतना",
+      "रानीखेत"
+    ],
+    "a": 2
+  },
+  {
+    "q": "मध्यकाल में राजाओं और रजवाड़ों के मुख्यालय के रूप में विकसित नगरों का उदाहरण कौन-सा है?",
+    "options": [
+      "भिलाई",
+      "दिल्ली, जयपुर, हैदराबाद, आगरा",
+      "बोकारो",
+      "कांडला"
+    ],
+    "a": 1
+  },
+  {
+    "q": "गंगा के निचले मैदान, छत्तीसगढ़ और हिमालय की निचली घाटियों में मुख्यतः कौन-सी बस्तियाँ पाई जाती हैं?",
+    "options": [
+      "सघन गुच्छित बस्तियाँ",
+      "एकाकी बस्तियाँ",
+      "पल्लीकृत बस्तियाँ",
+      "केवल महानगर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "10 लाख से 50 लाख तक की जनसंख्या वाले नगर को क्या कहा जाता है?",
+    "options": [
+      "गाँव",
+      "कसबा",
+      "महानगर (Metropolitan City)",
+      "मेगासिटी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "2011 की जनगणना के अनुसार भारत की कुल नगरीय जनसंख्या का कितना प्रतिशत प्रथम श्रेणी (Class I) के नगरों में रहता है?",
+    "options": [
+      "80%",
+      "40%",
+      "लगभग 60% (60.43%)",
+      "20%"
+    ],
+    "a": 2
+  },
+  {
+    "q": "खनन नगर (Mining Town) जहाँ खनिजों का उत्खनन मुख्य कार्य होता है, का उदाहरण कौन-सा है?",
+    "options": [
+      "शिमला",
+      "दिल्ली",
+      "चंडीगढ़",
+      "रानीगंज, झरिया, डिगबोई, अंकलेश्वर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत में ग्रामीण बस्तियों के भौगोलिक/भौतिक रूपों को मुख्य रूप से कितने प्रकारों में बाँटा गया है?",
+    "options": [
+      "6 प्रकारों में",
+      "2 प्रकारों में",
+      "4 प्रकारों में",
+      "8 प्रकारों में"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत के उपजाऊ जलोढ़ मैदानों और उत्तर-पूर्वी राज्यों में मुख्य रूप से किस प्रकार की बस्तियाँ पाई जाती हैं?",
+    "options": [
+      "एकाकी बस्तियाँ",
+      "विखंडित बस्तियाँ",
+      "परिक्षेपित बस्तियाँ",
+      "गुच्छित बस्तियाँ"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सैन्य या छावनी नगर (Garrison/Cantonment Town) का प्रमुख उदाहरण कौन-सा है?",
+    "options": [
+      "भिलाई",
+      "मुंबई",
+      "अंबाला, जालंधर, महू, बबीना, उधमपुर",
+      "वाराणसी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "किसी बड़े गाँव का विखंडन होने पर जब कुछ लोग मुख्य गाँव से थोड़ा दूर जाकर बस जाते हैं, तो बनी बस्ती को क्या कहते हैं?",
+    "options": [
+      "नगर",
+      "अर्ध-गुच्छित बस्तियाँ (Semi-clustered Settlements)",
+      "पूर्ण गुच्छित बस्तियाँ",
+      "एकाकी बस्तियाँ"
+    ],
+    "a": 1
+  },
+  {
+    "q": "स्मार्ट सिटी मिशन (Smart Cities Mission) का मुख्य उद्देश्य क्या है?",
+    "options": [
+      "केवल नए गाँव बसाना",
+      "कृषि उत्पादन बढ़ाना",
+      "केवल मेट्रो ट्रेन चलाना",
+      "शहरों को बढ़ावा देना जो कोर बुनियादी ढाँचा, स्वच्छ वातावरण और बेहतर जीवन शैली प्रदान करें"
+    ],
+    "a": 3
+  },
+  {
+    "q": "औद्योगिक नगर (Industrial Town) का सबसे प्रमुख उदाहरण कौन-सा है?",
+    "options": [
+      "शिमला",
+      "जमशेदपुर, भिलाई, बोकारो, मोदीनगर",
+      "नैनीताल",
+      "उज्जैन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सुदूर जंगलों, एकाकी झोपड़ियों या पहाड़ी ढालों पर खेतों में बने एक-दो मकानों वाली बस्ती क्या कहलाती है?",
+    "options": [
+      "कस्बे",
+      "एकाकी या परिक्षेपित बस्ती (Dispersed/Isolated Settlements)",
+      "गुच्छित बस्ती",
+      "पल्लीकृत बस्ती"
+    ],
+    "a": 1
+  },
+  {
+    "q": "दिल्ली के संदर्भ में गुरुग्राम, नोएडा और गाजियाबाद किस प्रकार के नगर हैं?",
+    "options": [
+      "खनन नगर",
+      "पल्लीकृत नगर",
+      "छावनी नगर",
+      "उपग्रह नगर (Satellite Towns)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "2011 की जनगणना के अनुसार भारत का सबसे बड़ा नगरीय संकुलन (Urban Agglomeration / Megacity) कौन-सा है?",
+    "options": [
+      "दिल्ली",
+      "चेन्नई",
+      "कोलकाता",
+      "बृहन्मुंबई (Greater Mumbai)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "'नगरीय संकुलन' (Urban Agglomeration - UA) में क्या शामिल होता है?",
+    "options": [
+      "केवल जंगल",
+      "एक मुख्य नगर और उससे सटे हुए संलग्र उपनगरीय/नगरीय विस्तार",
+      "केवल दूर-दराज के गाँव",
+      "केवल औद्योगिक पार्क"
+    ],
+    "a": 1
+  },
+  {
+    "q": "2011 की जनगणना के अनुसार भारत में 'महानगरों' (Metropolitan Cities) की कुल संख्या कितनी थी?",
+    "options": [
+      "53",
+      "42",
+      "60",
+      "35"
+    ],
+    "a": 0
+  },
+  {
+    "q": "2011 की जनगणना के अनुसार भारत में कुल कितनी 'मेगासिटीज' (Megacities - 50 लाख से अधिक आबादी) थीं?",
+    "options": [
+      "6 (मुंबई, दिल्ली, कोलकाता, चेन्नई, बेंगलुरु, हैदराबाद)",
+      "10",
+      "12",
+      "3"
+    ],
+    "a": 0
+  },
+  {
+    "q": "50 लाख से अधिक जनसंख्या वाले नगर को किस नाम से जाना जाता है?",
+    "options": [
+      "मेगावैलिस / मेगासिटी (Megacity)",
+      "प्रथम श्रेणी नगर",
+      "महानगर",
+      "उपनगर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत में जनगणना (Census of India) के अनुसार किसी स्थान को 'नगरीय बस्ती' मानने का मुख्य मापदंड क्या है?",
+    "options": [
+      "10,000 जनसंख्या और केवल खेती",
+      "1,000 जनसंख्या",
+      "न्यूनतम 5,000 जनसंख्या, 75% गैर-कृषि कार्य और 400 व्यक्ति/वर्ग किमी घनत्व",
+      "केवल पक्की सड़कें होना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "1 लाख या उससे अधिक जनसंख्या वाले नगर को भारत में किस श्रेणी में रखा जाता है?",
+    "options": [
+      "कसबा",
+      "प्रथम श्रेणी का नगर (Class I Town) / शहर",
+      "तृतीय श्रेणी का नगर",
+      "द्वितीय श्रेणी का नगर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सूखे/शुष्क क्षेत्रों में जल स्रोतों के पास विकसित होने वाली ग्रामीण बस्तियों को क्या कहा जाता है?",
+    "options": [
+      "शुष्क बिंदु बस्तियाँ",
+      "एकाकी बस्तियाँ",
+      "सुरक्षा बस्तियाँ",
+      "नम बिंदु बस्तियाँ (Wet-point Settlements)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किसी स्थान पर स्थायी या अस्थायी रूप से निर्मित मकानों के समूह को क्या कहा जाता है?",
+    "options": [
+      "कृषि क्षेत्र",
+      "उद्योग",
+      "मानव बस्ती",
+      "परिवहन जाल"
+    ],
+    "a": 2
+  },
+  {
+    "q": "मेघालय, उत्तराखंड, हिमाचल प्रदेश और केरल के पहाड़ी क्षेत्रों में किस प्रकार की ग्रामीण बस्तियाँ पाई जाती हैं?",
+    "options": [
+      "गुच्छित बस्तियाँ",
+      "पल्लीकृत बस्तियाँ",
+      "अर्ध-गुच्छित बस्तियाँ",
+      "एकाकी/परिक्षेपित बस्तियाँ"
+    ],
+    "a": 3
+  },
+  {
+    "q": "गुजरात के मैदान और राजस्थान के कुछ भागों में बहुधा किस प्रकार की बस्तियाँ देखने को मिलती हैं?",
+    "options": [
+      "अर्ध-गुच्छित बस्तियाँ",
+      "महानगर",
+      "पल्लीकृत बस्तियाँ",
+      "एकाकी बस्तियाँ"
+    ],
+    "a": 0
+  },
+  {
+    "q": "जहाँ कई सड़कें आकर एक स्थान पर मिलती हैं और वहाँ से सभी दिशाओं में मकान बन जाते हैं, वह प्रतिरूप क्या कहलाता है?",
+    "options": [
+      "वर्गाकार प्रतिरूप",
+      "वृत्ताकार प्रतिरूप",
+      "रैखिक प्रतिरूप",
+      "तारा प्रतिरूप (Star Pattern)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किसी तालाब, झील या जल निकाय के चारों ओर विकसित होने वाली बस्तियों का प्रतिरूप कैसा होता है?",
+    "options": [
+      "वृत्ताकार प्रतिरूप (Circular Pattern)",
+      "रैखिक प्रतिरूप",
+      "त्रिभुजाकार प्रतिरूप",
+      "सीढ़ीनुमा प्रतिरूप"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पन्ना, पाड़ा, पाली, नगला और ढाणी किस प्रकार की बस्तियों के स्थानीय नाम हैं?",
+    "options": [
+      "एकाकी बस्तियाँ",
+      "स्मार्ट सिटी",
+      "गुच्छित बस्तियाँ",
+      "पल्लीकृत बस्तियाँ (Hamleted Settlements)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परिवहन नगर (Transport Town) का उदाहरण कौन-सा है जो आयात-निर्यात या जंक्शन के रूप में कार्य करता है?",
+    "options": [
+      "अलीगढ़",
+      "हरिद्वार",
+      "कांडला, कोच्चि, इटारसी, मुगलसराय",
+      "मसूरी"
+    ],
+    "a": 2
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk - Prose</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "The author supports:",
+    "options": [
+      "Economic exploitation",
+      "Moral civilization",
+      "Material domination",
+      "Military expansion"
+    ],
+    "a": 1
+  },
+  {
+    "q": "The author criticizes blind imitation of:",
+    "options": [
+      "Religious beliefs",
+      "Ancient texts",
+      "Western culture",
+      "Indian traditions"
+    ],
+    "a": 2
+  },
+  {
+    "q": "The main message of the essay is:",
+    "options": [
+      "War is necessary",
+      "Spiritual values are supreme",
+      "Wealth is everything",
+      "Technology is useless"
+    ],
+    "a": 1
+  },
+  {
+    "q": "Indian civilization teaches harmony between:",
+    "options": [
+      "Nations only",
+      "Machines and factories",
+      "Body and soul",
+      "Rich and powerful"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Which quality is repeatedly stressed in the essay?",
+    "options": [
+      "Violence",
+      "Corruption",
+      "Truth",
+      "Dishonesty"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Indian culture is best described as:",
+    "options": [
+      "Wealth-focused",
+      "War-oriented",
+      "Human-centered and spiritual",
+      "Machine-driven"
+    ],
+    "a": 2
+  },
+  {
+    "q": "The essay suggests that civilization without morality is:",
+    "options": [
+      "Balanced",
+      "Ideal",
+      "Dangerous",
+      "Progressive"
+    ],
+    "a": 2
+  },
+  {
+    "q": "According to Gandhi, real happiness lies in:",
+    "options": [
+      "Competition",
+      "Inner peace",
+      "Wealth accumulation",
+      "Luxury"
+    ],
+    "a": 1
+  },
+  {
+    "q": "The essay highlights the importance of:",
+    "options": [
+      "Truth and non-violence",
+      "Luxury and comfort",
+      "War and conquest",
+      "Trade and commerce"
+    ],
+    "a": 0
+  },
+  {
+    "q": "Indian civilization is often described as:",
+    "options": [
+      "Market-centered",
+      "Soul-centered",
+      "War-centered",
+      "Machine-centered"
+    ],
+    "a": 1
+  },
+  {
+    "q": "Which of the following is a key idea in the essay?",
+    "options": [
+      "Economic exploitation",
+      "Racial discrimination",
+      "Unity of mankind",
+      "Superiority of West"
+    ],
+    "a": 2
+  },
+  {
+    "q": "The author believes that real education should develop:",
+    "options": [
+      "Only technical skills",
+      "Body and mind both",
+      "Only physical strength",
+      "Only memory"
+    ],
+    "a": 1
+  },
+  {
+    "q": "Indian civilization values:",
+    "options": [
+      "Domination",
+      "Contentment",
+      "Consumption",
+      "Competition"
+    ],
+    "a": 1
+  },
+  {
+    "q": "The essay promotes:",
+    "options": [
+      "Technological obsession",
+      "Material dominance",
+      "Ethical living",
+      "Unrestricted growth"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Indian culture emphasizes:",
+    "options": [
+      "Political power",
+      "Wealth accumulation",
+      "Inner purity",
+      "External success"
+    ],
+    "a": 2
+  },
+  {
+    "q": "The author sees civilization as meaningful only if it:",
+    "options": [
+      "Expands trade",
+      "Builds machines",
+      "Improves morality",
+      "Increases wealth"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Indian civilization values:",
+    "options": [
+      "Power over morality",
+      "Wealth over ethics",
+      "Falsehood over truth",
+      "Truth over falsehood"
+    ],
+    "a": 3
+  },
+  {
+    "q": "The essay strongly supports:",
+    "options": [
+      "Colonial rule",
+      "Violence",
+      "Human values",
+      "Material greed"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Indian culture, according to the essay, is:",
+    "options": [
+      "Rooted in exploitation",
+      "Rooted in spirituality",
+      "Rooted in warfare",
+      "Rooted in industry"
+    ],
+    "a": 1
+  },
+  {
+    "q": "Who is the author of the essay 'Indian Civilization and Culture'?",
+    "options": [
+      "B.R. Ambedkar",
+      "Rabindranath Tagore",
+      "M.K. Gandhi",
+      "Jawaharlal Nehru"
+    ],
+    "a": 2
+  },
+  {
+    "q": "According to the essay, Indian civilization is primarily based on which value?",
+    "options": [
+      "Spirituality",
+      "Industrial growth",
+      "Material prosperity",
+      "Military strength"
+    ],
+    "a": 0
+  },
+  {
+    "q": "What does Gandhi consider superior—civilization or culture?",
+    "options": [
+      "Neither",
+      "Both are equal",
+      "Culture",
+      "Civilization"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Which quality is strongly associated with Indian culture in the essay?",
+    "options": [
+      "Expansionism",
+      "Tolerance",
+      "Aggression",
+      "Intolerance"
+    ],
+    "a": 1
+  },
+  {
+    "q": "Indian civilization, according to the author, is mainly concerned with:",
+    "options": [
+      "Economic dominance",
+      "Technological progress",
+      "Inner development",
+      "External development"
+    ],
+    "a": 2
+  },
+  {
+    "q": "The essay emphasizes harmony between:",
+    "options": [
+      "Science and religion",
+      "East and West",
+      "Man and nature",
+      "Rich and poor"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Which of the following is NOT a feature of Indian culture mentioned in the essay?",
+    "options": [
+      "Truthfulness",
+      "Materialism",
+      "Non-violence",
+      "Spirituality"
+    ],
+    "a": 1
+  },
+  {
+    "q": "The author suggests that true progress means:",
+    "options": [
+      "Political power",
+      "Industrial expansion",
+      "Moral and ethical development",
+      "Accumulation of wealth"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Indian civilization, as described, is deeply rooted in:",
+    "options": [
+      "European literature",
+      "Modern science",
+      "Vedic traditions",
+      "Greek philosophy"
+    ],
+    "a": 2
+  },
+  {
+    "q": "What is the tone of Gandhi towards Western civilization?",
+    "options": [
+      "Neutral ignorance",
+      "Completely dismissive",
+      "Critically balanced",
+      "Highly praising"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Which concept is central to Indian culture according to the essay?",
+    "options": [
+      "Competition",
+      "Self-restraint",
+      "Arrogance",
+      "Exploitation"
+    ],
+    "a": 1
+  },
+  {
+    "q": "The author believes that civilization should serve:",
+    "options": [
+      "Economic systems",
+      "Military power",
+      "Human well-being",
+      "Machines"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Indian culture is described as being:",
+    "options": [
+      "Purely Western",
+      "Backward and useless",
+      "Living and evolving",
+      "Static and dead"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Which value opposes violence in the essay?",
+    "options": [
+      "Power struggle",
+      "Ahimsa (non-violence)",
+      "Greed",
+      "Anger"
+    ],
+    "a": 1
+  },
+  {
+    "q": "The essay mainly promotes:",
+    "options": [
+      "Political dominance",
+      "Technological supremacy",
+      "Moral upliftment",
+      "Material success"
+    ],
+    "a": 2
+  },
+  {
+    "q": "The author views machines as:",
+    "options": [
+      "Divine gifts",
+      "Useless always",
+      "Means, not end",
+      "Supreme goal"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Indian civilization promotes:",
+    "options": [
+      "Aggressive expansion",
+      "Luxurious lifestyle",
+      "Simple living",
+      "Material greed"
+    ],
+    "a": 2
+  },
+  {
+    "q": "According to the essay, true culture reflects:",
+    "options": [
+      "Political power",
+      "Wealth status",
+      "Inner refinement",
+      "External appearance"
+    ],
+    "a": 2
+  },
+  {
+    "q": "The essay discourages:",
+    "options": [
+      "Spiritual growth",
+      "Blind materialism",
+      "Self-discipline",
+      "Moral values"
+    ],
+    "a": 1
+  },
+  {
+    "q": "Which is considered essential for a good society?",
+    "options": [
+      "Domination",
+      "Conflict",
+      "Cooperation",
+      "Hatred"
+    ],
+    "a": 2
+  },
+  {
+    "q": "The essay reflects a strong belief in:",
+    "options": [
+      "Technological dependence",
+      "Colonial superiority",
+      "Economic exploitation",
+      "Spiritual values"
+    ],
+    "a": 3
+  },
+  {
+    "q": "Indian culture teaches respect for:",
+    "options": [
+      "Only scholars",
+      "Only rulers",
+      "All living beings",
+      "Only humans"
+    ],
+    "a": 2
+  },
+  {
+    "q": "The essay emphasizes:",
+    "options": [
+      "Political power",
+      "Instant success",
+      "Long-term moral growth",
+      "Short-term gain"
+    ],
+    "a": 2
+  },
+  {
+    "q": "According to Gandhi, progress without ethics is:",
+    "options": [
+      "Ideal",
+      "Necessary",
+      "Dangerous",
+      "Desirable"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Indian culture encourages:",
+    "options": [
+      "Indulgence",
+      "Aggression",
+      "Self-control",
+      "Selfishness"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Indian civilization is rooted in:",
+    "options": [
+      "Colonial systems",
+      "Industrial revolution",
+      "Modern capitalism",
+      "Ancient wisdom"
+    ],
+    "a": 3
+  },
+  {
+    "q": "Indian culture is described as:",
+    "options": [
+      "Imported",
+      "Artificial",
+      "Timeless",
+      "Temporary"
+    ],
+    "a": 2
+  },
+  {
+    "q": "The essay suggests that true civilization uplifts:",
+    "options": [
+      "Trade systems",
+      "Weapons",
+      "Human character",
+      "Machines"
+    ],
+    "a": 2
+  },
+  {
+    "q": "According to Gandhi, Western civilization is often:",
+    "options": [
+      "Balanced",
+      "Spiritual",
+      "Materialistic",
+      "Fully ideal"
+    ],
+    "a": 2
+  },
+  {
+    "q": "The author believes that greed leads to:",
+    "options": [
+      "Wisdom",
+      "Happiness",
+      "Conflict",
+      "Peace"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Which is a key feature of Indian thought?",
+    "options": [
+      "Industrialism",
+      "Consumerism",
+      "Imperialism",
+      "Non-violence"
+    ],
+    "a": 3
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

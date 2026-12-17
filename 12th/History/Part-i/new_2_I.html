@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "मगध की राजधानी क्या थी?",
+    "options": [
+      "उज्जैन",
+      "कन्नौज",
+      "पाटलिपुत्र",
+      "वाराणसी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस काल में समाज कैसा था?",
+    "options": [
+      "वर्ण आधारित",
+      "घुमंतू",
+      "समान",
+      "आदिवासी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस काल में प्रमुख राजनीतिक व्यवस्था क्या थी?",
+    "options": [
+      "गणराज्य मात्र",
+      "उपनिवेशवाद",
+      "सामंतवाद",
+      "महाजनपद और साम्राज्य"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस काल का मुख्य परिवर्तन क्या था?",
+    "options": [
+      "कृषि बंद",
+      "राज्य और नगरों का विकास",
+      "युद्ध समाप्त",
+      "धर्म खत्म"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अशोक किस वंश से संबंधित था?",
+    "options": [
+      "कुषाण",
+      "शुंग",
+      "मौर्य",
+      "गुप्त"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस काल में सबसे महत्वपूर्ण राज्य कौन सा था?",
+    "options": [
+      "मौर्य",
+      "मगध",
+      "चोल",
+      "गुप्त"
+    ],
+    "a": 1
+  },
+  {
+    "q": "महाजनपद काल का प्रमुख स्रोत क्या है?",
+    "options": [
+      "वेद",
+      "बौद्ध ग्रंथ",
+      "पुराण",
+      "रामायण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस काल में कृषि का विस्तार क्यों हुआ?",
+    "options": [
+      "मशीनें",
+      "लोहे के औजार",
+      "बिजली",
+      "सिंचाई पंप"
+    ],
+    "a": 1
+  },
+  {
+    "q": "आरंभिक सिक्कों को क्या कहा जाता है?",
+    "options": [
+      "पंचमार्क सिक्के",
+      "तांबे के सिक्के",
+      "सोने के सिक्के",
+      "कागजी नोट"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस काल में अर्थव्यवस्था कैसी थी?",
+    "options": [
+      "घुमंतू",
+      "व्यापारिक ही",
+      "कृषि आधारित",
+      "औद्योगिक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस काल में व्यापार किससे होता था?",
+    "options": [
+      "केवल समुद्री",
+      "स्थलीय और समुद्री",
+      "बंद",
+      "केवल स्थलीय"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस काल में कर प्रणाली कैसी थी?",
+    "options": [
+      "समाप्त",
+      "संगठित",
+      "विदेशी",
+      "असंगठित"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस काल में सबसे महत्वपूर्ण नदी कौन थी?",
+    "options": [
+      "नर्मदा",
+      "गंगा",
+      "ब्रह्मपुत्र",
+      "यमुना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "महाजनपदों की संख्या कितनी मानी जाती है?",
+    "options": [
+      "16",
+      "10",
+      "12",
+      "20"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस काल में प्रमुख वस्तु क्या थी?",
+    "options": [
+      "मशीनें",
+      "कपड़ा उद्योग",
+      "कृषि उत्पाद",
+      "हथियार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘नगरीकरण’ का अर्थ क्या है?",
+    "options": [
+      "नगरों का विकास",
+      "व्यापार बंद होना",
+      "जंगल",
+      "गाँव का विकास"
+    ],
+    "a": 0
+  },
+  {
+    "q": "मगध की पहली राजधानी कौन सी थी?",
+    "options": [
+      "काशी",
+      "उज्जैन",
+      "राजगृह",
+      "पाटलिपुत्र"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस काल में लेखन कौन सी लिपि में था?",
+    "options": [
+      "अंग्रेजी",
+      "ब्राह्मी और खरोष्ठी",
+      "फारसी",
+      "देवनागरी"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस काल में कृषि का मुख्य साधन क्या था?",
+    "options": [
+      "लकड़ी",
+      "हल और लोहे के औजार",
+      "पत्थर",
+      "कांस्य"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अशोक के शिलालेख कहाँ मिले हैं?",
+    "options": [
+      "पूरे भारत में",
+      "केवल यूपी में",
+      "केवल बिहार में",
+      "केवल दक्षिण में"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस काल में सबसे महत्वपूर्ण आर्थिक गतिविधि क्या थी?",
+    "options": [
+      "कृषि",
+      "बैंकिंग",
+      "उद्योग",
+      "IT"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस काल में राज्य की शक्ति किस पर आधारित थी?",
+    "options": [
+      "व्यापार",
+      "धर्म",
+      "सेना और कर प्रणाली",
+      "शिक्षा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस काल में कौन सा साम्राज्य सबसे बड़ा था?",
+    "options": [
+      "मौर्य साम्राज्य",
+      "गुप्त",
+      "चोल",
+      "कुषाण"
+    ],
+    "a": 0
+  },
+  {
+    "q": "राजा, किसान और नगर अध्याय किस काल से संबंधित है?",
+    "options": [
+      "2000 ई.पू.",
+      "1000 ई. से 1500 ई.",
+      "600 ई.पू. से 600 ई.",
+      "1947 ई."
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस काल में नगरों का विकास किस कारण हुआ?",
+    "options": [
+      "व्यापार और कृषि",
+      "युद्ध",
+      "कला",
+      "धर्म"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस काल में धर्म का प्रभाव कैसा था?",
+    "options": [
+      "नहीं था",
+      "समाप्त हो गया",
+      "बढ़ता गया",
+      "कम हो गया"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस काल में कर किस पर लगाया जाता था?",
+    "options": [
+      "व्यापार पर ही",
+      "पशु पर",
+      "केवल जमीन पर नहीं",
+      "कृषि उत्पादन पर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "मगध के उत्थान का कारण क्या था?",
+    "options": [
+      "व्यापार मार्ग",
+      "धर्म",
+      "समुद्र",
+      "लोहे के भंडार और कृषि"
+    ],
+    "a": 3
+  },
+  {
+    "q": "अशोक ने कौन सा धर्म अपनाया?",
+    "options": [
+      "इस्लाम",
+      "जैन धर्म",
+      "बौद्ध धर्म",
+      "हिंदू धर्म"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस काल में महिलाओं की स्थिति कैसी थी?",
+    "options": [
+      "अत्यधिक स्वतंत्र",
+      "सैनिक",
+      "सीमित अधिकार",
+      "समान"
+    ],
+    "a": 2
+  },
+  {
+    "q": "गंगा घाटी का महत्व क्यों बढ़ा?",
+    "options": [
+      "उपजाऊ भूमि",
+      "समुद्र",
+      "पहाड़",
+      "रेगिस्तान"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘महाजनपद’ का अर्थ क्या है?",
+    "options": [
+      "नगर",
+      "बड़ा राज्य",
+      "छोटा गाँव",
+      "साम्राज्य"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जैन धर्म के संस्थापक कौन हैं?",
+    "options": [
+      "चंद्रगुप्त",
+      "महावीर",
+      "अशोक",
+      "बुद्ध"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस काल में व्यापारिक वस्तु क्या थी?",
+    "options": [
+      "मोबाइल",
+      "मशीन",
+      "अनाज और वस्त्र",
+      "धातु उद्योग"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस काल में सिक्कों का प्रयोग किसने शुरू किया?",
+    "options": [
+      "कुषाण",
+      "मौर्य",
+      "महाजनपदों ने",
+      "गुप्त"
+    ],
+    "a": 2
+  },
+  {
+    "q": "मौर्य साम्राज्य का संस्थापक कौन था?",
+    "options": [
+      "चंद्रगुप्त मौर्य",
+      "बिंदुसार",
+      "कनिष्क",
+      "अशोक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस काल का मुख्य आधार क्या था?",
+    "options": [
+      "समुद्र",
+      "धर्म",
+      "कृषि और राज्य व्यवस्था",
+      "युद्ध"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस काल में इतिहास जानने का मुख्य स्रोत क्या है?",
+    "options": [
+      "केवल वेद",
+      "पुरातात्विक और साहित्यिक स्रोत",
+      "केवल रामायण",
+      "केवल पुराण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "बौद्ध धर्म के संस्थापक कौन हैं?",
+    "options": [
+      "गौतम बुद्ध",
+      "महावीर",
+      "कनिष्क",
+      "अशोक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "बौद्ध संघ क्या था?",
+    "options": [
+      "व्यापारी समूह",
+      "राजा का दरबार",
+      "भिक्षुओं का संगठन",
+      "सेना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस काल में सिक्के किस धातु के थे?",
+    "options": [
+      "सोना ही",
+      "प्लास्टिक",
+      "चांदी और तांबा",
+      "लोहा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस काल में प्रमुख सामाजिक वर्ग कौन थे?",
+    "options": [
+      "ब्राह्मण, क्षत्रिय, वैश्य, शूद्र",
+      "केवल किसान",
+      "केवल सैनिक",
+      "केवल व्यापारी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "महाजनपदों में शासन कैसा था?",
+    "options": [
+      "लोकतंत्र",
+      "साम्यवाद",
+      "राजतंत्र और गणतंत्र दोनों",
+      "उपनिवेश"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस काल में लोहे का उपयोग क्यों बढ़ा?",
+    "options": [
+      "सजावट",
+      "कृषि उपकरण के लिए",
+      "धार्मिक कारण",
+      "युद्ध के लिए"
+    ],
+    "a": 1
+  },
+  {
+    "q": "नगरों में क्या विकसित हुआ?",
+    "options": [
+      "शिल्प और व्यापार",
+      "युद्ध",
+      "जंगल",
+      "खेती"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस काल को किस नाम से भी जाना जाता है?",
+    "options": [
+      "आरंभिक ऐतिहासिक काल",
+      "प्रागैतिहासिक काल",
+      "आधुनिक काल",
+      "मध्यकाल"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस काल में शिक्षा का केंद्र क्या था?",
+    "options": [
+      "गुरुकुल",
+      "विश्वविद्यालय",
+      "मंदिर",
+      "जंगल"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस काल में सबसे शक्तिशाली महाजनपद कौन सा था?",
+    "options": [
+      "मगध",
+      "वत्स",
+      "अवंति",
+      "कोशल"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पाटलिपुत्र की स्थापना किसने की?",
+    "options": [
+      "अशोक",
+      "बिंदुसार",
+      "उदयिन",
+      "चंद्रगुप्त"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस काल का मुख्य परिवर्तन क्या था?",
+    "options": [
+      "युद्ध समाप्त",
+      "राज्य और नगरों का विकास",
+      "धर्म समाप्त",
+      "कृषि खत्म"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस काल में नगर कहाँ विकसित हुए?",
+    "options": [
+      "जंगल में",
+      "रेगिस्तान में",
+      "पहाड़ों में",
+      "नदियों के किनारे"
+    ],
+    "a": 3
+  },
+  {
+    "q": "‘अर्थशास्त्र’ किसने लिखा?",
+    "options": [
+      "पतंजलि",
+      "कौटिल्य (चाणक्य)",
+      "अश्वघोष",
+      "कालिदास"
+    ],
+    "a": 1
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

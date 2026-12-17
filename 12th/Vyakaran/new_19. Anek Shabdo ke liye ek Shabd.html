@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../index.html" style="text-decoration:none"><img src="../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "जो जल में रहता हो—",
+    "options": [
+      "नभचर",
+      "जलचर",
+      "उभयचर",
+      "थलचर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जो पुस्तक पढ़ता हो—",
+    "options": [
+      "पाठक",
+      "कवि",
+      "लेखक",
+      "संपादक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "जो इतिहास लिखता हो—",
+    "options": [
+      "वैज्ञानिक",
+      "शिक्षक",
+      "इतिहासकार",
+      "भूगोलवेत्ता"
+    ],
+    "a": 2
+  },
+  {
+    "q": "जो अपने देश के विरुद्ध कार्य करे—",
+    "options": [
+      "देशभक्त",
+      "देशद्रोही",
+      "सैनिक",
+      "नेता"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जो कम बोलता हो—",
+    "options": [
+      "वाचाल",
+      "वक्ता",
+      "मौनी",
+      "मितभाषी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "जो भूमि पर रहता हो—",
+    "options": [
+      "नभचर",
+      "जलचर",
+      "उभयचर",
+      "थलचर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "जो दूसरों के दुःख से दुःखी हो—",
+    "options": [
+      "निर्दयी",
+      "सहानुभूतिशील",
+      "कठोर",
+      "क्रूर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जो देख न सकता हो—",
+    "options": [
+      "मूक",
+      "अपंग",
+      "बधिर",
+      "अंध"
+    ],
+    "a": 3
+  },
+  {
+    "q": "जो अभिनय करता हो—",
+    "options": [
+      "लेखक",
+      "अभिनेता",
+      "निर्माता",
+      "निर्देशक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जो कविता लिखता हो—",
+    "options": [
+      "लेखक",
+      "कवि",
+      "संपादक",
+      "पाठक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जो मूर्ति बनाता हो—",
+    "options": [
+      "चित्रकार",
+      "लेखक",
+      "मूर्तिकार",
+      "अभिनेता"
+    ],
+    "a": 2
+  },
+  {
+    "q": "जो दया न करे—",
+    "options": [
+      "सहृदय",
+      "दयालु",
+      "करुणामय",
+      "निर्दयी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "जो आकाश में उड़ता हो—",
+    "options": [
+      "उभयचर",
+      "जलचर",
+      "पक्षी",
+      "पशु"
+    ],
+    "a": 2
+  },
+  {
+    "q": "जो पुस्तक लिखता हो—",
+    "options": [
+      "लेखक",
+      "पाठक",
+      "प्रकाशक",
+      "संपादक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "जो चिकित्सा करता हो—",
+    "options": [
+      "वकील",
+      "शिक्षक",
+      "अभियंता",
+      "चिकित्सक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "जो युद्ध में वीर हो—",
+    "options": [
+      "योद्धा",
+      "सेनापति",
+      "सैनिक",
+      "वीर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "जो पढ़ा-लिखा हो—",
+    "options": [
+      "निरक्षर",
+      "साक्षर",
+      "अशिक्षित",
+      "अनपढ़"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जो दया करता हो—",
+    "options": [
+      "दयालु",
+      "क्रूर",
+      "कठोर",
+      "निर्दयी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "जो अधिक धन खर्च करता हो—",
+    "options": [
+      "अपव्ययी",
+      "मितव्ययी",
+      "कृपण",
+      "लोभी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "जो बहुत बोलता हो—",
+    "options": [
+      "वाचाल",
+      "मौनी",
+      "वक्ता",
+      "मितभाषी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "जो दान देता हो—",
+    "options": [
+      "लोभी",
+      "कृपण",
+      "स्वार्थी",
+      "दानी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "जो डरता न हो—",
+    "options": [
+      "कायर",
+      "डरपोक",
+      "भयभीत",
+      "निर्भीक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "जो नाटक लिखता हो—",
+    "options": [
+      "नाटककार",
+      "कवि",
+      "उपन्यासकार",
+      "लेखक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "जो सुन न सकता हो—",
+    "options": [
+      "अंध",
+      "अपंग",
+      "बधिर",
+      "मूक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "जो साहित्य की रचना करता हो—",
+    "options": [
+      "साहित्यकार",
+      "इतिहासकार",
+      "कवि",
+      "वैज्ञानिक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "जिसका अंत न हो—",
+    "options": [
+      "अनंत",
+      "अविनाशी",
+      "अमर",
+      "अजर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "जो उपकार मानता हो—",
+    "options": [
+      "उपकारी",
+      "सज्जन",
+      "कृतघ्न",
+      "कृतज्ञ"
+    ],
+    "a": 3
+  },
+  {
+    "q": "जिसका कोई आकार न हो—",
+    "options": [
+      "साकार",
+      "निराकार",
+      "आकारवान",
+      "विकार"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जिसका कोई शत्रु न हो—",
+    "options": [
+      "अजातशत्रु",
+      "सज्जन",
+      "वीर",
+      "मित्र"
+    ],
+    "a": 0
+  },
+  {
+    "q": "जो सब जगह उपस्थित हो—",
+    "options": [
+      "सर्वव्यापी",
+      "सर्वहितकारी",
+      "सर्वज्ञ",
+      "सर्वशक्तिमान"
+    ],
+    "a": 0
+  },
+  {
+    "q": "जो सब कुछ कर सकता हो—",
+    "options": [
+      "सर्वशक्तिमान",
+      "बलवान",
+      "शक्तिशाली",
+      "महाबली"
+    ],
+    "a": 0
+  },
+  {
+    "q": "जो दूसरों का भला करे—",
+    "options": [
+      "कृतघ्न",
+      "स्वार्थी",
+      "परोपकारी",
+      "निर्दयी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "जो पढ़ाता हो—",
+    "options": [
+      "शिक्षक",
+      "पाठक",
+      "लेखक",
+      "विद्यार्थी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "अनेक शब्दों के लिए एक शब्द का प्रयोग क्यों किया जाता है?",
+    "options": [
+      "वाक्य लंबा करने के लिए",
+      "भाषा को कठिन बनाने के लिए",
+      "शब्दों की संख्या बढ़ाने के लिए",
+      "भाषा को संक्षिप्त और प्रभावशाली बनाने के लिए"
+    ],
+    "a": 3
+  },
+  {
+    "q": "जो ईश्वर में विश्वास रखता हो—",
+    "options": [
+      "आस्तिक",
+      "नास्तिक",
+      "साधु",
+      "धार्मिक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "जो ईश्वर में विश्वास न रखता हो—",
+    "options": [
+      "आस्तिक",
+      "धार्मिक",
+      "पाखंडी",
+      "नास्तिक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "जो केवल अपना हित चाहे—",
+    "options": [
+      "परोपकारी",
+      "दानी",
+      "स्वार्थी",
+      "सज्जन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "जो उपन्यास लिखता हो—",
+    "options": [
+      "पाठक",
+      "उपन्यासकार",
+      "कवि",
+      "नाटककार"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जो कभी न मरे—",
+    "options": [
+      "अमिट",
+      "अमर",
+      "अविनाशी",
+      "अजर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जो चित्र बनाता हो—",
+    "options": [
+      "चित्रकार",
+      "कलाकार",
+      "मूर्तिकार",
+      "अभिनेता"
+    ],
+    "a": 0
+  },
+  {
+    "q": "जो सब कुछ जानता हो—",
+    "options": [
+      "ज्ञानी",
+      "विद्वान",
+      "पंडित",
+      "सर्वज्ञ"
+    ],
+    "a": 3
+  },
+  {
+    "q": "जो अपने देश से प्रेम करता हो—",
+    "options": [
+      "सैनिक",
+      "नागरिक",
+      "देशभक्त",
+      "देशद्रोही"
+    ],
+    "a": 2
+  },
+  {
+    "q": "जो कानून जानता हो—",
+    "options": [
+      "अधिकारी",
+      "विधिज्ञ",
+      "वकील",
+      "न्यायाधीश"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जो कम खर्च करता हो—",
+    "options": [
+      "उदार",
+      "मितव्ययी",
+      "दानी",
+      "अपव्ययी"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जो उपकार न माने—",
+    "options": [
+      "निर्दयी",
+      "कृतज्ञ",
+      "कृतघ्न",
+      "नास्तिक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "जो पढ़ा-लिखा न हो—",
+    "options": [
+      "विद्वान",
+      "साक्षर",
+      "ज्ञानी",
+      "निरक्षर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "जो सत्य बोलता हो—",
+    "options": [
+      "ज्ञानी",
+      "सत्यवादी",
+      "वक्ता",
+      "झूठा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जो विज्ञान का ज्ञाता हो—",
+    "options": [
+      "शिक्षक",
+      "साहित्यकार",
+      "वैज्ञानिक",
+      "इतिहासकार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "जिसका आदि न हो—",
+    "options": [
+      "अमर",
+      "अनंत",
+      "अजर",
+      "अनादि"
+    ],
+    "a": 3
+  },
+  {
+    "q": "जो बोल न सकता हो—",
+    "options": [
+      "अंध",
+      "लंगड़ा",
+      "बधिर",
+      "मूक"
+    ],
+    "a": 3
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

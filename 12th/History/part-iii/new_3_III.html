@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "साइमन कमीशन का विरोध क्यों हुआ?",
+    "options": [
+      "व्यापार",
+      "भारतीय सदस्य नहीं थे",
+      "कर",
+      "शिक्षा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "गांधी जी का आंदोलन किस पर आधारित था?",
+    "options": [
+      "सेना",
+      "व्यापार",
+      "उद्योग",
+      "जन आंदोलन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "गांधी जी ने असहयोग आंदोलन कब वापस लिया?",
+    "options": [
+      "1942",
+      "1920",
+      "1922",
+      "1930"
+    ],
+    "a": 2
+  },
+  {
+    "q": "गांधी जी का सिद्धांत क्या था?",
+    "options": [
+      "हिंसा",
+      "अहिंसा",
+      "युद्ध",
+      "राजनीति"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सविनय अवज्ञा का अर्थ क्या है?",
+    "options": [
+      "व्यापार",
+      "कानूनों की शांतिपूर्ण अवहेलना",
+      "युद्ध",
+      "हिंसा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "दांडी यात्रा का उद्देश्य क्या था?",
+    "options": [
+      "शिक्षा",
+      "नमक कानून तोड़ना",
+      "उद्योग",
+      "व्यापार"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सविनय अवज्ञा का अर्थ क्या है?",
+    "options": [
+      "कानूनों का शांतिपूर्ण उल्लंघन",
+      "युद्ध",
+      "हिंसा",
+      "व्यापार"
+    ],
+    "a": 0
+  },
+  {
+    "q": "असहयोग आंदोलन का नारा क्या था?",
+    "options": [
+      "व्यापार",
+      "युद्ध",
+      "स्वराज",
+      "हिंसा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "गांधी जी ने सत्याग्रह की शुरुआत कहाँ से की?",
+    "options": [
+      "खेड़ा",
+      "अहमदाबाद",
+      "चंपारण",
+      "दिल्ली"
+    ],
+    "a": 2
+  },
+  {
+    "q": "गांधी जी ने कांग्रेस की सदस्यता कब ली?",
+    "options": [
+      "1942",
+      "1915",
+      "1920",
+      "1930"
+    ],
+    "a": 1
+  },
+  {
+    "q": "गांधी जी किस विचारधारा के समर्थक थे?",
+    "options": [
+      "हिंसा",
+      "राजनीति",
+      "अहिंसा और सत्याग्रह",
+      "युद्ध"
+    ],
+    "a": 2
+  },
+  {
+    "q": "चौरी चौरा घटना कब हुई?",
+    "options": [
+      "1920",
+      "1922",
+      "1930",
+      "1919"
+    ],
+    "a": 1
+  },
+  {
+    "q": "गांधी जी का जन्म कहाँ हुआ?",
+    "options": [
+      "मुंबई",
+      "अहमदाबाद",
+      "पोरबंदर",
+      "दिल्ली"
+    ],
+    "a": 2
+  },
+  {
+    "q": "नमक सत्याग्रह कहाँ से शुरू हुआ?",
+    "options": [
+      "दांडी",
+      "चंपारण",
+      "दिल्ली",
+      "अहमदाबाद"
+    ],
+    "a": 0
+  },
+  {
+    "q": "गांधी जी ने आंदोलन क्यों शुरू किया?",
+    "options": [
+      "व्यापार",
+      "उद्योग",
+      "शिक्षा",
+      "ब्रिटिश शोषण के खिलाफ"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत छोड़ो आंदोलन कब हुआ?",
+    "options": [
+      "1930",
+      "1942",
+      "1919",
+      "1920"
+    ],
+    "a": 1
+  },
+  {
+    "q": "गांधी जी किस आंदोलन से पहली बार राष्ट्रीय नेता बने?",
+    "options": [
+      "असहयोग",
+      "चंपारण सत्याग्रह",
+      "भारत छोड़ो",
+      "सविनय अवज्ञा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "गांधी जी ने नमक कानून क्यों तोड़ा?",
+    "options": [
+      "व्यापार",
+      "ब्रिटिश कर के विरोध में",
+      "उद्योग",
+      "शिक्षा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "दांडी यात्रा कब शुरू हुई?",
+    "options": [
+      "12 मार्च 1930",
+      "1920",
+      "1942",
+      "1919"
+    ],
+    "a": 0
+  },
+  {
+    "q": "मजदूरों की भूमिका क्या थी?",
+    "options": [
+      "महत्वपूर्ण",
+      "नगण्य",
+      "विरोधी",
+      "तटस्थ"
+    ],
+    "a": 0
+  },
+  {
+    "q": "नमक कानून कब लागू हुआ था?",
+    "options": [
+      "1882",
+      "1920",
+      "1930",
+      "1919"
+    ],
+    "a": 0
+  },
+  {
+    "q": "गांधी जी ने गोलमेज सम्मेलन में भाग कब लिया?",
+    "options": [
+      "1942",
+      "1920",
+      "1931",
+      "1930"
+    ],
+    "a": 2
+  },
+  {
+    "q": "साइमन कमीशन कब आया?",
+    "options": [
+      "1930",
+      "1942",
+      "1919",
+      "1928"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सविनय अवज्ञा आंदोलन में महिलाओं की भूमिका कैसी थी?",
+    "options": [
+      "महत्वपूर्ण",
+      "नगण्य",
+      "विरोधी",
+      "तटस्थ"
+    ],
+    "a": 0
+  },
+  {
+    "q": "महात्मा गांधी भारत कब लौटे?",
+    "options": [
+      "1915",
+      "1920",
+      "1930",
+      "1905"
+    ],
+    "a": 0
+  },
+  {
+    "q": "गांधी जी के आंदोलन का मुख्य आधार क्या था?",
+    "options": [
+      "युद्ध",
+      "अहिंसा और सत्य",
+      "हिंसा",
+      "राजनीति"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सविनय अवज्ञा आंदोलन का उद्देश्य क्या था?",
+    "options": [
+      "शिक्षा",
+      "ब्रिटिश कानूनों की अवहेलना",
+      "व्यापार",
+      "उद्योग"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कांग्रेस ने पूर्ण स्वराज की घोषणा कब की?",
+    "options": [
+      "1929",
+      "1920",
+      "1930",
+      "1919"
+    ],
+    "a": 0
+  },
+  {
+    "q": "आंदोलन में किसानों की भूमिका क्या थी?",
+    "options": [
+      "तटस्थ",
+      "सक्रिय",
+      "विरोधी",
+      "निष्क्रिय"
+    ],
+    "a": 1
+  },
+  {
+    "q": "1930 का आंदोलन किस नाम से प्रसिद्ध है?",
+    "options": [
+      "असहयोग",
+      "चंपारण",
+      "नमक आंदोलन",
+      "भारत छोड़ो"
+    ],
+    "a": 2
+  },
+  {
+    "q": "गांधी जी ने असहयोग आंदोलन कब शुरू किया?",
+    "options": [
+      "1930",
+      "1942",
+      "1919",
+      "1920"
+    ],
+    "a": 3
+  },
+  {
+    "q": "खेड़ा आंदोलन किससे संबंधित था?",
+    "options": [
+      "कर माफी",
+      "शिक्षा",
+      "व्यापार",
+      "उद्योग"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पूर्ण स्वराज की घोषणा कहाँ हुई?",
+    "options": [
+      "कलकत्ता",
+      "दिल्ली",
+      "लाहौर अधिवेशन",
+      "मुंबई"
+    ],
+    "a": 2
+  },
+  {
+    "q": "दांडी यात्रा कितने दिनों तक चली?",
+    "options": [
+      "30 दिन",
+      "10 दिन",
+      "24 दिन",
+      "40 दिन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "गांधी जी की विचारधारा क्या थी?",
+    "options": [
+      "हिंसा",
+      "अहिंसा",
+      "युद्ध",
+      "राजनीति"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कांग्रेस की स्थापना कब हुई?",
+    "options": [
+      "1885",
+      "1942",
+      "1920",
+      "1905"
+    ],
+    "a": 0
+  },
+  {
+    "q": "गांधी जी किसे ‘राष्ट्रपिता’ कहा जाता है?",
+    "options": [
+      "बोस",
+      "पटेल",
+      "नेहरू",
+      "महात्मा गांधी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "गांधी जी का मुख्य उद्देश्य क्या था?",
+    "options": [
+      "उद्योग",
+      "शिक्षा",
+      "व्यापार",
+      "स्वतंत्रता"
+    ],
+    "a": 3
+  },
+  {
+    "q": "जलियाँवाला बाग हत्याकांड कब हुआ?",
+    "options": [
+      "1918",
+      "1930",
+      "1920",
+      "1919"
+    ],
+    "a": 3
+  },
+  {
+    "q": "चंपारण सत्याग्रह कब हुआ?",
+    "options": [
+      "1917",
+      "1920",
+      "1916",
+      "1930"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सविनय अवज्ञा आंदोलन में क्या शामिल था?",
+    "options": [
+      "करों का बहिष्कार",
+      "शिक्षा",
+      "व्यापार",
+      "उद्योग"
+    ],
+    "a": 0
+  },
+  {
+    "q": "गांधी-इरविन समझौता कब हुआ?",
+    "options": [
+      "1942",
+      "1931",
+      "1930",
+      "1929"
+    ],
+    "a": 1
+  },
+  {
+    "q": "गांधी जी को ‘महात्मा’ किसने कहा?",
+    "options": [
+      "पटेल",
+      "रवींद्रनाथ ठाकुर",
+      "बोस",
+      "नेहरू"
+    ],
+    "a": 1
+  },
+  {
+    "q": "रॉलेट एक्ट कब लागू हुआ?",
+    "options": [
+      "1918",
+      "1920",
+      "1919",
+      "1930"
+    ],
+    "a": 2
+  },
+  {
+    "q": "दांडी यात्रा का मार्ग क्या था?",
+    "options": [
+      "दिल्ली से मुंबई",
+      "कोलकाता से लखनऊ",
+      "पटना से दिल्ली",
+      "साबरमती से दांडी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "गांधी जी का मुख्य हथियार क्या था?",
+    "options": [
+      "सत्याग्रह",
+      "राजनीति",
+      "हिंसा",
+      "युद्ध"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सविनय अवज्ञा आंदोलन कब शुरू हुआ?",
+    "options": [
+      "1942",
+      "1919",
+      "1920",
+      "1930"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सविनय अवज्ञा आंदोलन में क्या बंद किया गया?",
+    "options": [
+      "सरकारी संस्थाओं का बहिष्कार",
+      "शिक्षा",
+      "उद्योग",
+      "व्यापार"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सविनय अवज्ञा आंदोलन का पहला चरण कहाँ से शुरू हुआ?",
+    "options": [
+      "दांडी",
+      "अहमदाबाद",
+      "चंपारण",
+      "दिल्ली"
+    ],
+    "a": 0
+  },
+  {
+    "q": "गांधी जी का लक्ष्य क्या था?",
+    "options": [
+      "स्वराज",
+      "व्यापार",
+      "उद्योग",
+      "शिक्षा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "गांधी जी ने नमक कानून क्यों चुना?",
+    "options": [
+      "यह सभी पर लागू था",
+      "शिक्षा",
+      "उद्योग",
+      "व्यापार"
+    ],
+    "a": 0
+  },
+  {
+    "q": "गांधी जी का पहला सत्याग्रह कहाँ था?",
+    "options": [
+      "अहमदाबाद",
+      "चंपारण",
+      "खेड़ा",
+      "दिल्ली"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अहमदाबाद मिल हड़ताल कब हुई?",
+    "options": [
+      "1920",
+      "1930",
+      "1918",
+      "1917"
+    ],
+    "a": 2
+  },
+  {
+    "q": "असहयोग आंदोलन का कारण क्या था?",
+    "options": [
+      "भारत छोड़ो आंदोलन",
+      "जलियाँवाला बाग हत्याकांड",
+      "रॉलेट एक्ट",
+      "साइमन कमीशन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "लाहौर अधिवेशन के अध्यक्ष कौन थे?",
+    "options": [
+      "गांधी जी",
+      "बोस",
+      "पटेल",
+      "जवाहरलाल नेहरू"
+    ],
+    "a": 3
+  },
+  {
+    "q": "गांधी जी दक्षिण अफ्रीका से भारत लौटे थे। उनका जहाज कहाँ उतरा?",
+    "options": [
+      "मुंबई",
+      "मद्रास",
+      "कराची",
+      "कोलकाता"
+    ],
+    "a": 0
+  },
+  {
+    "q": "दांडी यात्रा किसने शुरू की?",
+    "options": [
+      "गांधी जी",
+      "बोस",
+      "नेहरू",
+      "पटेल"
+    ],
+    "a": 0
+  },
+  {
+    "q": "नमक सत्याग्रह का प्रभाव क्या था?",
+    "options": [
+      "शिक्षा बढ़ी",
+      "व्यापार बढ़ा",
+      "उद्योग बढ़ा",
+      "राष्ट्रीय आंदोलन तेज हुआ"
+    ],
+    "a": 3
+  },
+  {
+    "q": "चौरी चौरा कहाँ है?",
+    "options": [
+      "महाराष्ट्र",
+      "बंगाल",
+      "बिहार",
+      "उत्तर प्रदेश"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सविनय अवज्ञा आंदोलन किसके खिलाफ था?",
+    "options": [
+      "राजपूत",
+      "ब्रिटिश शासन",
+      "मराठा",
+      "मुग़ल"
+    ],
+    "a": 1
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

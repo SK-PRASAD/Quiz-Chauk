@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "मिश्रित कृषि विश्व के किन भागों में सर्वाधिक विकसित है?",
+    "options": [
+      "सहारा मरुस्थल में",
+      "अत्यधिक विकसित भागों (जैसे उत्तर-पश्चिम यूरोप, उत्तर अमेरिका का पूर्वी भाग) में",
+      "आर्कटिक क्षेत्र में",
+      "केवल भारत और पाकिस्तान में"
+    ],
+    "a": 1
+  },
+  {
+    "q": "मिश्रित कृषि (Mixed Farming) की मुख्य विशेषता क्या है?",
+    "options": [
+      "बिना खेतों के कृषि की जाती है",
+      "केवल एक ही फसल उगाई जाती है",
+      "केवल फल और सब्जियाँ उगाई जाती हैं",
+      "फसल उत्पादन के साथ-साथ पशुपालन भी किया जाता है"
+    ],
+    "a": 3
+  },
+  {
+    "q": "अत्यधिक गहराई में स्थित खनिजों को निकालने के लिए किस खनन विधि का प्रयोग किया जाता है?",
+    "options": [
+      "कूपकी खनन (Shaft Mining) / भूमिगत खनन",
+      "विवृत खनन",
+      "धरातलीय खनन",
+      "झूमिंग"
+    ],
+    "a": 0
+  },
+  {
+    "q": "नीदरलैंड किस विशेष फूल के उत्पादन और निर्यात में विश्व में प्रसिद्ध है?",
+    "options": [
+      "गुलाब",
+      "ट्यूलिप (Tulip)",
+      "कमल",
+      "गेंदा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "ब्राजील में कॉफी के बागानों (Coffee Estates) को किस नाम से जाना जाता है?",
+    "options": [
+      "फेजेंडा (Fazendas)",
+      "लदांग",
+      "मिलपा",
+      "एस्टेंसिया"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा देश चाय का प्रमुख निर्यातक देश है?",
+    "options": [
+      "फ्रांस",
+      "अर्जेंटीना",
+      "भारत और श्रीलंका",
+      "कनाडा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सहारा मरुस्थल और अरब प्रायद्वीप में कौन-सा पशुचारण मुख्य रूप से किया जाता है?",
+    "options": [
+      "चलवासी पशुचारण",
+      "डेरी फार्मिंग",
+      "वाणिज्यिक पशुधन पालन",
+      "कुक्कुट पालन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सहकारी कृषि (Cooperative Farming) सबसे अधिक सफल किस देश में रही?",
+    "options": [
+      "भारत",
+      "चीन",
+      "रूस",
+      "डेनमार्क"
+    ],
+    "a": 3
+  },
+  {
+    "q": "ऑस्ट्रेलिया के घास के मैदान क्या कहलाते हैं?",
+    "options": [
+      "डाउन्स (Downs)",
+      "पम्पास",
+      "स्टेपिज",
+      "प्रेयरी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "मानव सभ्यता के सबसे प्राचीन आर्थिक व्यवसाय कौन-से माने जाते हैं?",
+    "options": [
+      "आखेट एवं भोजन संग्रहण",
+      "वैज्ञानिक अनुसंधान",
+      "व्यापार और परिवहन",
+      "खनन और उद्योग"
+    ],
+    "a": 0
+  },
+  {
+    "q": "उद्यान कृषि (Market Gardening and Horticulture) में किन चीज़ों की खेती की जाती है?",
+    "options": [
+      "केवल रबर और चाय",
+      "केवल कपास और जूट",
+      "केवल गेहूं और जौ",
+      "फल, सब्जियाँ और फूल"
+    ],
+    "a": 3
+  },
+  {
+    "q": "चलवासी पशुचारण (Nomadic Herding) किस प्रकार की जीवन-निर्वाह गतिविधि है?",
+    "options": [
+      "बाजार आधारित व्यापार",
+      "प्राचीन जीविकोपार्जन/प्राथमिक क्रिया",
+      "वैज्ञानिक अनुसंधान",
+      "आधुनिक औद्योगिक क्रिया"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत के उत्तर-पूर्वी राज्यों (जैसे असम, मेघालय, मिजोरम) में स्थानांतरित कृषि को क्या कहा जाता है?",
+    "options": [
+      "झूमिंग (Jhuming)",
+      "मिलपा",
+      "लदांग",
+      "रोका"
+    ],
+    "a": 0
+  },
+  {
+    "q": "अंगूर की खेती (Viticulture) किस प्रकार की कृषि की विशेषता है?",
+    "options": [
+      "भूमध्यसागरीय कृषि",
+      "गहना निर्वाह कृषि",
+      "विस्तृत अनाज कृषि",
+      "रोपण कृषि"
+    ],
+    "a": 0
+  },
+  {
+    "q": "खनन (Mining) कार्य को प्रभावित करने वाले दो मुख्य कारक कौन-से हैं?",
+    "options": [
+      "केवल धार्मिक और सांस्कृतिक कारक",
+      "केवल भाषा और शिक्षा",
+      "केवल जलवायु और मिट्टी",
+      "भौतिक कारक (निक्षेपों का आकार व गहराई) और आर्थिक कारक (माँग व तकनीक)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत में हिमालय के पर्वतीय क्षेत्रों में कौन-सी जनजातियाँ ऋतु प्रवास करती हैं?",
+    "options": [
+      "भील और गोंड",
+      "गुज्जर, बकरवाल, गद्दी और भूटिया",
+      "नागा और खासी",
+      "संथाल और मुंडा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अर्जेंटीना के घास के मैदानों को क्या कहा जाता है?",
+    "options": [
+      "पम्पास (Pampas)",
+      "प्रेयरी",
+      "वेल्ड्स",
+      "डाउन्स"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विकसित देशों में प्राथमिक क्रियाओं (जैसे कृषि, खनन) में संलग्न श्रम शक्ति का प्रतिशत कैसा है?",
+    "options": [
+      "बहुत कम (लगभग 5% से भी कम)",
+      "80% से अधिक",
+      "50% से अधिक",
+      "100%"
+    ],
+    "a": 0
+  },
+  {
+    "q": "चावल प्रधान गहन निर्वाह कृषि में मुख्य फसल कौन-सी होती है?",
+    "options": [
+      "चावल (धान)",
+      "कपास",
+      "मक्का",
+      "गेहूं"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विस्तृत वाणिज्यिक अनाज कृषि (Extensive Commercial Grain Farming) की प्रमुख फसल कौन-सी है?",
+    "options": [
+      "चावल",
+      "गेहूं",
+      "बाजरा",
+      "मक्का"
+    ],
+    "a": 1
+  },
+  {
+    "q": "मलेशिया और इंडोनेशिया में स्थानांतरित कृषि को क्या कहा जाता है?",
+    "options": [
+      "झूम",
+      "रोका",
+      "मिलपा",
+      "लदांग (Ladang)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "मेक्सिको और मध्य अमेरिका में स्थानांतरित कृषि को किस नाम से जाना जाता है?",
+    "options": [
+      "झूम",
+      "लदांग",
+      "मिलपा (Milpa)",
+      "रोका"
+    ],
+    "a": 2
+  },
+  {
+    "q": "विश्व में वाणिज्यिक पशुधन पालन किन देशों में प्रमुखता से किया जाता है?",
+    "options": [
+      "चीन, वियतनाम और लाओस",
+      "न्यूजीलैंड, ऑस्ट्रेलिया, अर्जेंटीना, उरुग्वे और संयुक्त राज्य अमेरिका",
+      "भारत, बांग्लादेश और नेपाल",
+      "नाइजर, चाड और सोमालिया"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कारखाना कृषि (Factory Farming) में मुख्य रूप से किसका पालन किया जाता है?",
+    "options": [
+      "केवल रेशम के कीड़ों का",
+      "मुर्गी पालन (Poultry) और गाय-सूअर",
+      "केवल मछलियों का",
+      "जंगली जानवरों का"
+    ],
+    "a": 1
+  },
+  {
+    "q": "च्युइंग गम (Chewing Gum) को चूसने के बाद बचे भाग को 'जाइकल' (Chicle) कहते हैं, यह किस वृक्ष के दूध से बनाया जाता है?",
+    "options": [
+      "नारियल वृक्ष",
+      "ताड़ का वृक्ष",
+      "रबर वृक्ष",
+      "जोपोटा (Zapota) वृक्ष"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भोजन संग्रहण (Gathering) किस प्रकार के क्षेत्रों में किया जाता है?",
+    "options": [
+      "अत्यधिक विकसित देशों में",
+      "सघन आबादी वाले मैदानी क्षेत्रों में",
+      "उच्च एवं निम्न अक्षांशों के कठोर जलवायु वाले क्षेत्रों में",
+      "औद्योगिक क्षेत्रों में"
+    ],
+    "a": 2
+  },
+  {
+    "q": "आर्कटिक और उप-ध्रुवीय क्षेत्रों में चलवासी पशुचारकों द्वारा मुख्य रूप से कौन-सा पशु पाला जाता है?",
+    "options": [
+      "ऊँट",
+      "रेंडियर (Reindeer)",
+      "याक",
+      "लामा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "रोपण कृषि (Plantation Agriculture) की शुरुआत विश्व में मुख्य रूप से किन्होंने की थी?",
+    "options": [
+      "एशियाई किसानों ने",
+      "अमरीकी आदिवासियों ने",
+      "अफ्रीकी कबीलों ने",
+      "यूरोपीय उपनिवेशवादियों ने"
+    ],
+    "a": 3
+  },
+  {
+    "q": "दक्षिण अफ्रीका के शीतोष्ण कटिबंधीय घास के मैदानों को क्या कहा जाता है?",
+    "options": [
+      "डाउन्स",
+      "स्टेपिज",
+      "प्रेयरी",
+      "वेल्ड्स (Velds)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सामूहिक कृषि (Collective Farming) का मूल सिद्धांत क्या था?",
+    "options": [
+      "व्यक्तिगत स्वामित्व वाली निजी कृषि",
+      "केवल ठेके पर खेती",
+      "सामाजिक स्वामित्व और सामूहिक श्रम पर आधारित कृषि",
+      "केवल विदेशी कंपनियों द्वारा खेती"
+    ],
+    "a": 2
+  },
+  {
+    "q": "फूलों की कृषि को क्या कहा जाता है?",
+    "options": [
+      "एपीकल्चर",
+      "विटीकल्चर",
+      "फ्लोरीकल्चर (Floriculture)",
+      "सेरीकल्चर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "ऋतु प्रवास (Transhumance) किसे कहते हैं?",
+    "options": [
+      "शहरों से गाँवों की ओर जाना",
+      "एक देश से दूसरे देश जाना",
+      "मौसम के अनुसार पशुचारकों का एक स्थान से दूसरे स्थान (जैसे मैदानों से पर्वतों की ओर) प्रवास",
+      "केवल गर्मियों में यात्रा करना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "मलेशिया में पश्चिमी लोगों द्वारा मुख्य रूप से किस रोपण फसल के बागान लगाए गए थे?",
+    "options": [
+      "गन्ना",
+      "चाय",
+      "कॉफी",
+      "रबर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "ब्राजील में स्थानांतरित कृषि को किस नाम से पुकारा जाता है?",
+    "options": [
+      "लदांग",
+      "मिलपा",
+      "पोडू",
+      "रोका (Roca)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "तिब्बत और एंडीज के पर्वतीय भागों में किन पशुओं को पाला जाता है?",
+    "options": [
+      "याक और लामा",
+      "भेड़ और बकरी",
+      "ऊँट और गाय",
+      "घोड़ा और खच्चर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विश्व में डेरी कृषि का सबसे बड़ा और प्रमुख क्षेत्र कौन-सा है?",
+    "options": [
+      "दक्षिण अमेरिका का उत्तरी भाग",
+      "मध्य अफ्रीका",
+      "उत्तर-पश्चिमी यूरोप",
+      "दक्षिण-पूर्वी एशिया"
+    ],
+    "a": 2
+  },
+  {
+    "q": "कुनैन (Quinine) जो मलेरिया की दवा बनाने के काम आती है, किस वृक्ष की छाल से प्राप्त होती है?",
+    "options": [
+      "नीलगिरी",
+      "ताड़",
+      "जोपोटा",
+      "सिनकोना (Cinchona)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सी एक प्राथमिक क्रिया (Primary Activity) नहीं है?",
+    "options": [
+      "कृषि",
+      "आखेट (Hunting) एवं संग्रहण",
+      "खनन",
+      "विनिर्माण (Manufacturing)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भूमध्यसागरीय कृषि (Mediterranean Agriculture) की सबसे प्रमुख विशेषता क्या है?",
+    "options": [
+      "खट्टे रसीले फलों (जैसे अंगूर, जैतून, अंजीर) का उत्पादन",
+      "केवल चावल की खेती",
+      "केवल गेहूं की खेती",
+      "याक और लामा का पालन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "'ट्रक कृषि' (Truck Farming) का संबंध किससे है?",
+    "options": [
+      "खनिज उत्खनन से",
+      "साग-सब्जियों के उत्पादन से",
+      "भारी मशीनों के निर्माण से",
+      "पशुचारण से"
+    ],
+    "a": 1
+  },
+  {
+    "q": "यूरेशिया के शीतोष्ण घास के मैदानों को क्या कहा जाता है जहाँ विस्तृत अनाज कृषि होती है?",
+    "options": [
+      "प्रेयरी",
+      "स्टेपिज (Steppes)",
+      "डाउन्स",
+      "वेल्ड्स"
+    ],
+    "a": 1
+  },
+  {
+    "q": "वाणिज्यिक पशुधन पालन (Commercial Livestock Rearing) की मुख्य विशेषता क्या है?",
+    "options": [
+      "इसमें तकनीक का उपयोग नहीं होता",
+      "यह पूँजी प्रधान और व्यवस्थित (फॉर्म पर आधारित) होता है",
+      "यह केवल जीवन-निर्वाह के लिए होता है",
+      "इसमें पशुओं को लगातार एक स्थान से दूसरे स्थान घुमाया जाता है"
+    ],
+    "a": 1
+  },
+  {
+    "q": "डेरी कृषि (Dairy Farming) का मुख्य ध्यान किस पर केंद्रित होता है?",
+    "options": [
+      "रेशम कीट पालन पर",
+      "अनाज उत्पादन पर",
+      "दुधारू पशुओं के पालन और दुग्ध उत्पादन पर",
+      "केवल मांस उत्पादन पर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "धरातल के निकट मिलने वाले खनिजों का उत्खनन किस विधि द्वारा किया जाता है?",
+    "options": [
+      "समुद्री खनन",
+      "तेल कूप खनन",
+      "विवृत खनन (Open-cast mining) या धरातलीय खनन",
+      "कूपकी खनन (Shaft mining)"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पूर्व सोवियत संघ (USSR) में सामूहिक कृषि को किस नाम से जाना जाता था?",
+    "options": [
+      "कम्यून",
+      "कोलखोज़ (Kolkhoz)",
+      "फेजेंडा",
+      "सोवखोज़"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सी एक रोपण (Plantation) फसल नहीं है?",
+    "options": [
+      "रबर",
+      "कॉफी",
+      "गेहूं",
+      "चाय"
+    ],
+    "a": 2
+  },
+  {
+    "q": "उत्तरी अमेरिका के शीतोष्ण घास के मैदानों को किस नाम से जाना जाता है?",
+    "options": [
+      "डाउन्स",
+      "पम्पास",
+      "वेल्ड्स",
+      "प्रेयरी (Prairies)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "गहन निर्वाह कृषि (Subsistence Farming) मुख्य रूप से किन क्षेत्रों में की जाती है?",
+    "options": [
+      "अमेज़न बेसिन में",
+      "मानसून एशिया के घने बसे देशों में",
+      "सहारा मरुस्थल में",
+      "कनाडा के प्रेयरी क्षेत्र में"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कर्तन एवं दहन (Slash and Burn) कृषि को अन्य किस नाम से जाना जाता है?",
+    "options": [
+      "रोपण कृषि",
+      "विस्तृत अनाज कृषि",
+      "स्थानांतरित कृषि (Shifting Cultivation) / झूमिंग",
+      "गहन निर्वाह कृषि"
+    ],
+    "a": 2
+  },
+  {
+    "q": "अमेजन बेसिन, उष्णकटिबंधीय अफ्रीका और दक्षिण-पूर्वी एशिया के आंतरिक भागों में कौन-सी प्राथमिक क्रिया प्रमुख है?",
+    "options": [
+      "भोजन संग्रहण और आखेट",
+      "विस्तृत वाणिज्यिक अनाज कृषि",
+      "वाणिज्यिक पशुपालन",
+      "रोपण कृषि"
+    ],
+    "a": 0
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

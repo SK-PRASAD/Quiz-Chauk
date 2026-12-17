@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "किसी देश का अंतर्राष्ट्रीय व्यापार उसके किस स्तर का परिचायक होता है?",
+    "options": [
+      "केवल वर्षा की मात्रा का",
+      "भाषा का",
+      "केवल सैन्य बल का",
+      "आर्थिक विकास और समृद्धि के स्तर का"
+    ],
+    "a": 3
+  },
+  {
+    "q": "अंतर्राष्ट्रीय व्यापार का मूल आधार/कारण क्या है?",
+    "options": [
+      "एक ही प्रकार की मुद्रा का होना",
+      "सभी देशों की समान जनसंख्या होना",
+      "सभी देशों में एक समान जलवायु होना",
+      "संसाधनों और उत्पादन में प्रादेशिक भिन्नता"
+    ],
+    "a": 3
+  },
+  {
+    "q": "अत्यधिक जनसंख्या वाले देश प्रायः आयात में किस प्रकार की वस्तुओं को प्राथमिकता देते हैं?",
+    "options": [
+      "खाद्यान्न और जीवन-रक्षक वस्तुएँ",
+      "खेल सामग्री",
+      "केवल महँगी गाड़ियाँ",
+      "केवल आभूषण"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विकसित देश मुख्यतः किन वस्तुओं का निर्यात करते हैं?",
+    "options": [
+      "केवल जूट और चाय",
+      "केवल कच्चा लोहा",
+      "केवल अप्रशोधित तेल",
+      "निर्मित सामान, औद्योगिक उत्पाद और उच्च तकनीक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "यूरोपीय संघ (European Union - EU) की साझी मुद्रा का नाम क्या है?",
+    "options": [
+      "यूरो (Euro)",
+      "पाउंड",
+      "डॉलर",
+      "फ्रांक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "ओपेक (OPEC) का मुख्यालय कहाँ स्थित है?",
+    "options": [
+      "वियना (ऑस्ट्रिया)",
+      "बगदाद (इराक)",
+      "रियाद (सऊदी अरब)",
+      "जेनेवा (स्विट्जरलैंड)"
+    ],
+    "a": 0
+  },
+  {
+    "q": "प्राचीन 'रेशम मार्ग' की कुल लंबाई लगभग कितनी थी?",
+    "options": [
+      "10,000 किमी",
+      "6,000 किमी",
+      "2,000 किमी",
+      "500 किमी"
+    ],
+    "a": 1
+  },
+  {
+    "q": "विश्व व्यापार में सबसे अधिक भागीदारी किस महाद्वीप/क्षेत्र की है?",
+    "options": [
+      "ओशिनिया",
+      "अफ्रीका",
+      "दक्षिण अमेरिका",
+      "यूरोप"
+    ],
+    "a": 3
+  },
+  {
+    "q": "अंतर्राष्ट्रीय व्यापार में 'विषमता' या घाटा होने का क्या मुख्य दुष्परिणाम है?",
+    "options": [
+      "साक्षरता दर गिरना",
+      "मौसम का बिगड़ना",
+      "विदेशी मुद्रा भंडार का कम होना और कर्ज बढ़ना",
+      "देश में सोने का बढ़ना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "धनात्मक/अनुकूल (Positive/Favourable) व्यापार संतुलन कब माना जाता है?",
+    "options": [
+      "जब आयात निर्यात से अधिक हो",
+      "जब देश में गरीबी हो",
+      "जब केवल आयात किया जाए",
+      "जब निर्यात का मूल्य आयात के मूल्य से अधिक हो"
+    ],
+    "a": 3
+  },
+  {
+    "q": "फारस की खाड़ी पर स्थित 'अबैदान' (Abadan) किस प्रकार का पतन है?",
+    "options": [
+      "नौसेना पतन",
+      "पैकेट स्टेशन",
+      "तेल पतन (Oil Port)",
+      "मार्ग पतन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "ओपेक (OPEC - Organization of the Petroleum Exporting Countries) का मुख्य कार्य क्या है?",
+    "options": [
+      "खनिज तेल के उत्पादन और कीमतों का नियंत्रण व समन्वय करना",
+      "कंप्यूटर सॉफ्टवेयर बनाना",
+      "वस्त्रों का व्यापार करना",
+      "खाद्यान्न का निर्यात करना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विकासशील देश मुख्यतः किन वस्तुओं का निर्यात करते हैं?",
+    "options": [
+      "सॉफ्टवेयर और रोबोट्स",
+      "भारी हथियार",
+      "प्राथमिक उत्पाद (कच्चा माल, कृषि उपज, खनिज)",
+      "उच्च तकनीक वाली मशीनें"
+    ],
+    "a": 2
+  },
+  {
+    "q": "स्वेच्छा से अपने व्यापारिक अवरोधों को हटाना क्या कहलाता है?",
+    "options": [
+      "डंपिंग",
+      "व्यापारिक उदारीकरण (Trade Liberalization)",
+      "संरक्षणवाद",
+      "राष्ट्रीयकरण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अंतर्राष्ट्रीय व्यापार का प्रवेश द्वार (Gateway of International Trade) किन्हें कहा जाता है?",
+    "options": [
+      "हवाई अड्डे",
+      "बस स्टैंड",
+      "पतन/बंदरगाह (Ports)",
+      "रेलवे स्टेशन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "साफ्टा (SAFTA - South Asian Free Trade Agreement) का संबंध किस प्रादेशिक समूह से है?",
+    "options": [
+      "सार्क (SAARC) दक्षिण एशियाई देश",
+      "ओपेक",
+      "यूरोपीय संघ",
+      "आसियान"
+    ],
+    "a": 0
+  },
+  {
+    "q": "आसियान (ASEAN - Association of Southeast Asian Nations) का मुख्यालय कहाँ स्थित है?",
+    "options": [
+      "बैंकॉक (थाईलैंड)",
+      "नई दिल्ली (भारत)",
+      "सिंगापुर",
+      "जकार्ता (इंडोनेशिया)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विश्व व्यापार संगठन (WTO) का मुख्य उद्देश्य क्या है?",
+    "options": [
+      "केवल गरीब देशों पर कर लगाना",
+      "विश्व व्यापार को उदार बनाना और निष्पक्ष नियमों को लागू करना",
+      "केवल विकसित देशों को लाभ पहुँचाना",
+      "केवल युद्ध सामग्री बेचना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पैकेट स्टेशन (Packet Station) / आबरी पतन मुख्य रूप से किस काम आते हैं?",
+    "options": [
+      "छोटी दूरियों को तय करने वाले यात्रियों और डाक को लाने-ले जाने के लिए",
+      "भारी लोहे की ढुलाई के लिए",
+      "केवल युद्धपोत खड़ा करने के लिए",
+      "तेल रिफाइनरी के लिए"
+    ],
+    "a": 0
+  },
+  {
+    "q": "दो या दो से अधिक देशों के बीच होने वाले वस्तुओं और सेवाओं के विनिमय को क्या कहा जाता है?",
+    "options": [
+      "स्थानीय व्यापार",
+      "अंतर्राष्ट्रीय व्यापार",
+      "राष्ट्रीय व्यापार",
+      "आंतरिक व्यापार"
+    ],
+    "a": 1
+  },
+  {
+    "q": "बहुपक्षीय व्यापार (Multilateral Trade) का क्या अर्थ है?",
+    "options": [
+      "बिना करों के होने वाला व्यापार",
+      "केवल दो देशों के बीच व्यापार",
+      "एक देश का अनेक व्यापारिक देशों के साथ होने वाला व्यापार",
+      "केवल कृषि वस्तुओं का व्यापार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत का 'कारवाड़' और 'कोच्चि' किस प्रकार के पतन के उदाहरण हैं?",
+    "options": [
+      "पैकेट स्टेशन",
+      "तेल पतन",
+      "आंत्रपो पतन",
+      "नौसेना पतन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "'आंत्रपो पतन' (Entrepôt Ports) किसे कहते हैं?",
+    "options": [
+      "जो केवल नौसेना के लिए होते हैं",
+      "जहाँ विभिन्न देशों से वस्तुएँ एकत्र की जाती हैं और पुनर्निरियात की जाती हैं",
+      "जो केवल तेल का व्यापार करते हैं",
+      "जो केवल यात्री ले जाते हैं"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सिंगापुर और रोटरडैम (नीदरलैंड) दुनिया के सबसे प्रसिद्ध किस प्रकार के पतन हैं?",
+    "options": [
+      "नौसेना पतन",
+      "आंत्रपो पतन (Entrepôt Ports)",
+      "केवल पैकेट स्टेशन",
+      "केवल शुष्क पतन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "व्यापार संतुलन (Balance of Trade) क्या दर्शाता है?",
+    "options": [
+      "केवल निर्यात की मात्रा",
+      "देश का कुल क्षेत्रफल",
+      "किसी देश के आयात और निर्यात के मूल्यों का अंतर",
+      "देश की कुल जनसंख्या"
+    ],
+    "a": 2
+  },
+  {
+    "q": "'दामों के अंतर पर आधारित व्यापार' का सिद्धांत किसने दिया था?",
+    "options": [
+      "डेविड रिकार्डो",
+      "एडम स्मिथ",
+      "केन्स",
+      "अल्फ्रेड मार्शल"
+    ],
+    "a": 0
+  },
+  {
+    "q": "'तेल पतन' (Oil Ports) का मुख्य कार्य क्या होता है?",
+    "options": [
+      "केवल पर्यटकों को घुमाना",
+      "अनाज का भंडारण करना",
+      "केवल मछलियाँ पकड़ना",
+      "तेल का प्रक्रमण और टैंकरों द्वारा परिवहन करना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "डंपिंग (Dumping) का क्या अर्थ है?",
+    "options": [
+      "कचरा दूसरे देश में फेंकना",
+      "बिना अनुमति के व्यापार करना",
+      "केवल महंगी वस्तुएँ बेचना",
+      "किसी वस्तु को उसकी घरेलू लागत से कम मूल्य पर दूसरे देश में बेचना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "गहरे जल में बने वे पतन जो मूल पतन तक बड़े जहाजों के न पहुँच पाने पर बाहर ही माल प्राप्त करते हैं, कहलाते हैं—",
+    "options": [
+      "बाह्य पतन (Out Ports)",
+      "मार्ग पतन",
+      "आंतरिक पतन",
+      "पैकेट स्टेशन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "15वीं से 17वीं शताब्दी के दौरान दासों का व्यापार (Slave Trade) मुख्य रूप से किन क्षेत्रों के बीच हुआ था?",
+    "options": [
+      "अफ्रीका से अमेरिका और यूरोप",
+      "यूरोप से भारत",
+      "ऑस्ट्रेलिया से अफ्रीका",
+      "एशिया से यूरोप"
+    ],
+    "a": 0
+  },
+  {
+    "q": "रेशम मार्ग (Silk Route) प्राचीन काल में किन दो क्षेत्रों को आपस में जोड़ता था?",
+    "options": [
+      "जापान को अमेरिका से",
+      "भारत को दक्षिण अफ्रीका से",
+      "चीन को भूमध्यसागरीय/यूरोपीय क्षेत्रों से",
+      "ब्रिटेन को ऑस्ट्रेलिया से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "कोलकाता किस नदी पर स्थित एक प्रमुख आंतरिक पतन है?",
+    "options": [
+      "गोदावरी नदी",
+      "गंगा नदी",
+      "ब्रह्मपुत्र नदी",
+      "हुगली नदी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "'मरकोसुर' (MERCOSUR) किस महाद्वीप का प्रमुख क्षेत्रीय व्यापारिक समूह है?",
+    "options": [
+      "एशिया",
+      "यूरोप",
+      "अफ्रीका",
+      "दक्षिण अमेरिका"
+    ],
+    "a": 3
+  },
+  {
+    "q": "'मुक्त व्यापार' (Free Trade / Open Economy) की मुख्य विशेषता क्या है?",
+    "options": [
+      "विदेशी वस्तुओं पर भारी कर लगाना",
+      "आयात पर पूर्ण प्रतिबंध लगाना",
+      "केवल सरकारी कंपनियों द्वारा व्यापार करना",
+      "व्यापारिक तटकरों (Tariffs) और प्रतिबंधों को समाप्त या कम करना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "समुद्र के किनारे स्थित ऐसे पतन जो विशाल मात्रा में सामान्य और विनिर्मित सामान का निपटान करते हैं—",
+    "options": [
+      "औद्योगिक पतन",
+      "केवल तेल पतन",
+      "वाणिज्यिक पतन (Commercial Ports)",
+      "केवल यात्री पतन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "द्विपक्षीय व्यापार (Bilateral Trade) किसे कहते हैं?",
+    "options": [
+      "बहुत से देशों के बीच होने वाला व्यापार",
+      "एक ही देश के दो राज्यों के बीच व्यापार",
+      "दो देशों के बीच आपस में होने वाला व्यापार",
+      "केवल समुद्री व्यापार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "समुद्र तट से दूर स्थल के अंदर नदियों या नहरों के किनारे स्थित पत्तनों को क्या कहा जाता है?",
+    "options": [
+      "नौसेना पतन",
+      "तेल पतन",
+      "बाह्य पतन",
+      "आन्तरिक पतन (Inland Ports)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "अंतर्राष्ट्रीय व्यापार में 'आयात कर' (Custom Duty / Import Tariff) क्यों लगाया जाता है?",
+    "options": [
+      "केवल विदेशी सामान को सस्ता करने के लिए",
+      "दूसरे देशों से दुश्मनी के लिए",
+      "व्यापार को पूरी तरह बंद करने के लिए",
+      "घरेलू उद्योगों को संरक्षण देने और राजस्व जुटाने के लिए"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सामरिक दृष्टि से महत्त्वपूर्ण वे पतन जो केवल युद्धपोतों के ठहराव और मरम्मत के लिए बनाए जाते हैं, क्या कहलाते हैं?",
+    "options": [
+      "आंत्रपो पतन",
+      "वाणिज्यिक पतन",
+      "औद्योगिक पतन",
+      "नौसेना पतन (Naval Ports)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विश्व व्यापार संगठन (WTO) की स्थापना किस वर्ष हुई थी?",
+    "options": [
+      "1 जनवरी 1990",
+      "15 अगस्त 1947",
+      "1 जनवरी 1995",
+      "24 अक्टूबर 1945"
+    ],
+    "a": 2
+  },
+  {
+    "q": "व्यापारिक जहाजों के बेड़े द्वारा एक वर्ष में ले जाए गए माल के कुल भार को क्या कहते हैं?",
+    "options": [
+      "जनघनत्व",
+      "कार्गो / व्यापारिक मात्रा",
+      "सकल घरेलू उत्पाद",
+      "निवल आय"
+    ],
+    "a": 1
+  },
+  {
+    "q": "विश्व व्यापार संगठन (WTO) का मुख्यालय कहाँ स्थित है?",
+    "options": [
+      "न्यूयार्क (USA)",
+      "जेनेवा (स्विट्जरलैंड)",
+      "पेरिस (फ्रांस)",
+      "लंदन (UK)"
+    ],
+    "a": 1
+  },
+  {
+    "q": "WTO से पहले अंतर्राष्ट्रीय व्यापार से संबंधित कौन-सी संस्था कार्यरत थी?",
+    "options": [
+      "अंतर्राष्ट्रीय मुद्रा कोष",
+      "संयुक्त राष्ट्र संघ",
+      "गैट (GATT - General Agreement on Tariffs and Trade)",
+      "विश्व बैंक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "ऋणात्मक/अनुकूल नहीं (Negative/Unfavourable) व्यापार संतुलन कब होता है?",
+    "options": [
+      "जब आयात और निर्यात बराबर हों",
+      "जब कोई व्यापार न हो",
+      "जब आयात का मूल्य निर्यात के मूल्य से अधिक हो",
+      "जब निर्यात आयात से अधिक हो"
+    ],
+    "a": 2
+  },
+  {
+    "q": "नाफ्टा (NAFTA) का नया रूप / समझौता किन देशों के बीच है?",
+    "options": [
+      "संयुक्त राज्य अमेरिका, कनाडा और मेक्सिको",
+      "भारत, पाकिस्तान और बांग्लादेश",
+      "ब्रिटेन, फ्रांस और जर्मनी",
+      "ब्राजील, अर्जेंटीना और चिली"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इंग्लिश चैनल के पास स्थित 'डोवर' (Dover) और फ्रांस का 'कैले' (Calais) किस प्रकार के पतन हैं?",
+    "options": [
+      "नौसेना पतन",
+      "आंत्रपो पतन",
+      "तेल पतन",
+      "पैकेट स्टेशन (Packet Station)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "अंतर्राष्ट्रीय व्यापार में 'कोटा' (Quota) का क्या अर्थ है?",
+    "options": [
+      "कर पूरी तरह से माफ करना",
+      "केवल नकद भुगतान लेना",
+      "आयात की जाने वाली वस्तु की मात्रा की सीमा तय करना",
+      "वस्तुओं को मुफ्त में बाँटना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "यूरोपीय संघ (EU) का मुख्यालय कहाँ स्थित है?",
+    "options": [
+      "ब्रुसेल्स (बेल्जियम)",
+      "पेरिस",
+      "बर्लिन",
+      "एम्स्टर्डम"
+    ],
+    "a": 0
+  },
+  {
+    "q": "अवस्थितिक महत्त्व या कार्य के आधार पर 'मार्ग पतन' (Call of Ports) का उदाहरण कौन-सा है?",
+    "options": [
+      "अदन, होनोलूलू और सिंगापुर",
+      "मुंबई",
+      "कोलकाता",
+      "लंदन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "गैट (GATT) का गठन किस वर्ष किया गया था?",
+    "options": [
+      "1948",
+      "1950",
+      "1995",
+      "1960"
+    ],
+    "a": 0
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

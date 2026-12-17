@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "1857 का विद्रोह कब शुरू हुआ?",
+    "options": [
+      "1905",
+      "1875",
+      "1850",
+      "1857"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विद्रोह का सामाजिक प्रभाव क्या था?",
+    "options": [
+      "व्यापार",
+      "शिक्षा",
+      "अज्ञान",
+      "जागरूकता"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विद्रोह का प्रमुख उद्देश्य क्या था?",
+    "options": [
+      "धर्म",
+      "व्यापार",
+      "ब्रिटिश शासन का विरोध",
+      "शिक्षा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "विद्रोह का मुख्य कारण क्या था?",
+    "options": [
+      "असंतोष और शोषण",
+      "शिक्षा",
+      "उद्योग",
+      "व्यापार"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विद्रोह का प्रभाव किस पर पड़ा?",
+    "options": [
+      "ब्रिटिश शासन पर",
+      "उद्योग",
+      "शिक्षा",
+      "व्यापार"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विद्रोह का नेतृत्व किसने किया?",
+    "options": [
+      "व्यापारियों ने",
+      "विभिन्न नेताओं ने",
+      "अंग्रेजों ने",
+      "केवल एक नेता ने"
+    ],
+    "a": 1
+  },
+  {
+    "q": "1857 के विद्रोह का प्रमुख केंद्र कौन सा था?",
+    "options": [
+      "दक्षिण भारत",
+      "पश्चिम भारत",
+      "पूर्वोत्तर",
+      "उत्तर भारत"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विद्रोह का मुख्य केंद्र कौन था?",
+    "options": [
+      "कोलकाता",
+      "मुंबई",
+      "मद्रास",
+      "दिल्ली"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विद्रोह किस वर्ष समाप्त हुआ?",
+    "options": [
+      "1858",
+      "1860",
+      "1857",
+      "1870"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विद्रोह का प्रमुख कारण क्या था?",
+    "options": [
+      "शिक्षा",
+      "उद्योग",
+      "व्यापार",
+      "असंतोष"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विद्रोह में किसानों की भूमिका क्या थी?",
+    "options": [
+      "तटस्थ",
+      "विरोधी",
+      "नगण्य",
+      "महत्वपूर्ण"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विद्रोह का प्रभाव किस पर पड़ा?",
+    "options": [
+      "उद्योग",
+      "भारतीय समाज",
+      "व्यापार",
+      "शिक्षा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "विद्रोह के समय संचार का साधन क्या था?",
+    "options": [
+      "डाक और संदेशवाहक",
+      "मोबाइल",
+      "टेलीफोन",
+      "इंटरनेट"
+    ],
+    "a": 0
+  },
+  {
+    "q": "झाँसी में विद्रोह की नेता कौन थी?",
+    "options": [
+      "अवंतीबाई",
+      "बेगम हजरत महल",
+      "झलकारी बाई",
+      "रानी लक्ष्मीबाई"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विद्रोह का परिणाम क्या हुआ?",
+    "options": [
+      "कंपनी शासन समाप्त",
+      "व्यापार",
+      "स्वतंत्रता",
+      "शिक्षा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "1857 में दिल्ली का नेता कौन बना?",
+    "options": [
+      "बहादुर शाह जफर",
+      "रानी लक्ष्मीबाई",
+      "नाना साहेब",
+      "तात्या टोपे"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विद्रोह का स्वरूप कैसा था?",
+    "options": [
+      "मिश्रित (सैनिक + किसान)",
+      "केवल सैनिक",
+      "केवल किसान",
+      "केवल व्यापारी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विद्रोह किसके खिलाफ था?",
+    "options": [
+      "मराठा",
+      "राजपूत",
+      "ब्रिटिश शासन",
+      "मुगल"
+    ],
+    "a": 2
+  },
+  {
+    "q": "विद्रोह का सामाजिक कारण क्या था?",
+    "options": [
+      "उद्योग",
+      "जाति और धर्म हस्तक्षेप",
+      "व्यापार",
+      "शिक्षा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "विद्रोह के बाद सेना में क्या बदलाव हुआ?",
+    "options": [
+      "समाप्ति",
+      "विस्तार",
+      "पुनर्गठन",
+      "कोई नहीं"
+    ],
+    "a": 2
+  },
+  {
+    "q": "विद्रोह में महिलाओं की भूमिका कौन थी?",
+    "options": [
+      "महत्वपूर्ण",
+      "तटस्थ",
+      "नगण्य",
+      "विरोधी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विद्रोह का सबसे बड़ा कारण क्या था?",
+    "options": [
+      "व्यापार",
+      "उद्योग",
+      "शिक्षा",
+      "सैनिक असंतोष"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विद्रोह की शुरुआत कहाँ हुई?",
+    "options": [
+      "कानपुर",
+      "लखनऊ",
+      "दिल्ली",
+      "मेरठ छावनी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "1857 का विद्रोह किस प्रकार का आंदोलन था?",
+    "options": [
+      "राष्ट्रीय विद्रोह",
+      "व्यापारिक",
+      "धार्मिक",
+      "सामाजिक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विद्रोह का राजनीतिक कारण क्या था?",
+    "options": [
+      "धर्म",
+      "व्यापार",
+      "शिक्षा",
+      "डलहौजी की नीतियाँ"
+    ],
+    "a": 3
+  },
+  {
+    "q": "रानी लक्ष्मीबाई कहाँ की थीं?",
+    "options": [
+      "दिल्ली",
+      "झाँसी",
+      "लखनऊ",
+      "कानपुर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "विद्रोह का मुख्य कारण क्या था?",
+    "options": [
+      "शिक्षा",
+      "व्यापार",
+      "धर्म परिवर्तन",
+      "ब्रिटिश नीतियाँ और असंतोष"
+    ],
+    "a": 3
+  },
+  {
+    "q": "झाँसी पर अंग्रेजों ने कब कब्जा किया?",
+    "options": [
+      "समझौते से",
+      "युद्ध के बाद",
+      "हड़प नीति के तहत",
+      "व्यापार से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "हड़प नीति किसने लागू की?",
+    "options": [
+      "लॉर्ड डलहौजी",
+      "कैनिंग",
+      "कॉर्नवालिस",
+      "वेलेजली"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विद्रोह का विस्तार कहाँ तक हुआ?",
+    "options": [
+      "केवल पंजाब",
+      "दक्षिण भारत",
+      "केवल बंगाल",
+      "उत्तर और मध्य भारत"
+    ],
+    "a": 3
+  },
+  {
+    "q": "1857 का विद्रोह किस प्रकार का था?",
+    "options": [
+      "धार्मिक आंदोलन",
+      "शांत आंदोलन",
+      "व्यापारिक आंदोलन",
+      "सशस्त्र विद्रोह"
+    ],
+    "a": 3
+  },
+  {
+    "q": "तात्या टोपे किससे जुड़े थे?",
+    "options": [
+      "व्यापार",
+      "उद्योग",
+      "शिक्षा",
+      "विद्रोह"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विद्रोह का मुख्य कारण किससे जुड़ा था?",
+    "options": [
+      "उद्योग",
+      "व्यापार",
+      "शिक्षा",
+      "सैनिक असंतोष"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विद्रोह का परिणाम क्या हुआ?",
+    "options": [
+      "स्वतंत्रता",
+      "व्यापार वृद्धि",
+      "ईस्ट इंडिया कंपनी का अंत",
+      "शिक्षा सुधार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "डलहौजी किस नीति के लिए प्रसिद्ध था?",
+    "options": [
+      "मनसब",
+      "इक्ता",
+      "हड़प नीति (Doctrine of Lapse)",
+      "जागीर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "विद्रोह का स्वरूप कैसा था?",
+    "options": [
+      "कमजोर",
+      "असंगठित",
+      "सीमित",
+      "व्यापक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विद्रोह में कौन शामिल थे?",
+    "options": [
+      "केवल व्यापारी",
+      "सभी वर्ग",
+      "केवल किसान",
+      "केवल सैनिक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "बहादुर शाह जफर को कहाँ निर्वासित किया गया?",
+    "options": [
+      "कानपुर",
+      "दिल्ली",
+      "रंगून",
+      "लखनऊ"
+    ],
+    "a": 2
+  },
+  {
+    "q": "लखनऊ में विद्रोह का नेतृत्व किसने किया?",
+    "options": [
+      "तात्या टोपे",
+      "नाना साहेब",
+      "बेगम हजरत महल",
+      "बहादुर शाह"
+    ],
+    "a": 2
+  },
+  {
+    "q": "विद्रोह का आर्थिक कारण क्या था?",
+    "options": [
+      "भारी कर",
+      "उद्योग",
+      "शिक्षा",
+      "रेल"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विद्रोह का ऐतिहासिक महत्व क्या है?",
+    "options": [
+      "शिक्षा",
+      "स्वतंत्रता संघर्ष की शुरुआत",
+      "व्यापार",
+      "उद्योग"
+    ],
+    "a": 1
+  },
+  {
+    "q": "विद्रोह का प्रभाव कहाँ सबसे अधिक था?",
+    "options": [
+      "दक्षिण भारत",
+      "पश्चिम भारत",
+      "उत्तर भारत",
+      "पूर्व भारत"
+    ],
+    "a": 2
+  },
+  {
+    "q": "विद्रोह का सबसे बड़ा परिणाम क्या था?",
+    "options": [
+      "व्यापार वृद्धि",
+      "शिक्षा सुधार",
+      "स्वतंत्रता",
+      "शासन परिवर्तन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विद्रोह में सैनिक कौन थे?",
+    "options": [
+      "जमींदार",
+      "सिपाही",
+      "राजा",
+      "व्यापारी"
+    ],
+    "a": 1
+  },
+  {
+    "q": "1857 का विद्रोह किस नाम से भी जाना जाता है?",
+    "options": [
+      "सामाजिक सुधार आंदोलन",
+      "प्रथम स्वतंत्रता संग्राम",
+      "किसान आंदोलन",
+      "औद्योगिक क्रांति"
+    ],
+    "a": 1
+  },
+  {
+    "q": "विद्रोह का राजनीतिक परिणाम क्या था?",
+    "options": [
+      "मुगल शासन",
+      "मराठा शासन",
+      "स्वतंत्रता",
+      "सत्ता ब्रिटिश क्राउन के पास गई"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विद्रोह का अंतिम परिणाम क्या था?",
+    "options": [
+      "मराठा शासन",
+      "मुगल शासन",
+      "स्वतंत्रता",
+      "ब्रिटिश राज स्थापित"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विद्रोह के समय भारत का गवर्नर जनरल कौन था?",
+    "options": [
+      "लॉर्ड डलहौजी",
+      "लॉर्ड कैनिंग",
+      "कॉर्नवालिस",
+      "लॉर्ड वेलेजली"
+    ],
+    "a": 1
+  },
+  {
+    "q": "बिहार में विद्रोह का नेता कौन था?",
+    "options": [
+      "कुंवर सिंह",
+      "बहादुर शाह",
+      "नाना साहेब",
+      "लक्ष्मीबाई"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विद्रोह के बाद अंग्रेजों ने क्या किया?",
+    "options": [
+      "कठोर शासन लागू किया",
+      "शिक्षा दी",
+      "व्यापार बढ़ाया",
+      "स्वतंत्रता दी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "1858 में भारत का शासन किसके हाथ में गया?",
+    "options": [
+      "ब्रिटिश क्राउन",
+      "मराठा",
+      "मुगल",
+      "कंपनी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "1857 के बाद क्या स्थापित हुआ?",
+    "options": [
+      "मराठा शासन",
+      "स्वतंत्रता",
+      "मुगल शासन",
+      "ब्रिटिश राज (Crown Rule)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "1857 के विद्रोह में कौन शामिल थे?",
+    "options": [
+      "केवल सैनिक",
+      "केवल किसान",
+      "सैनिक, किसान, जमींदार",
+      "केवल व्यापारी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "विद्रोह का तात्कालिक कारण क्या था?",
+    "options": [
+      "शिक्षा नीति",
+      "कर",
+      "रेल",
+      "एनफील्ड राइफल की कारतूस"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विद्रोह के बाद क्या समाप्त हुआ?",
+    "options": [
+      "मराठा",
+      "मुगल शासन",
+      "ईस्ट इंडिया कंपनी",
+      "ब्रिटिश राज"
+    ],
+    "a": 2
+  },
+  {
+    "q": "विद्रोह का मुख्य कारण क्या था?",
+    "options": [
+      "व्यापार",
+      "ब्रिटिश नीतियों से असंतोष",
+      "शिक्षा",
+      "धर्म"
+    ],
+    "a": 1
+  },
+  {
+    "q": "विद्रोह के समय अंतिम मुगल सम्राट कौन था?",
+    "options": [
+      "शाहजहाँ",
+      "औरंगजेब",
+      "अकबर",
+      "बहादुर शाह जफर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "1857 का विद्रोह कहाँ से शुरू हुआ?",
+    "options": [
+      "दिल्ली",
+      "कानपुर",
+      "लखनऊ",
+      "मेरठ"
+    ],
+    "a": 3
+  },
+  {
+    "q": "1857 का विद्रोह किससे संबंधित था?",
+    "options": [
+      "मराठा",
+      "ब्रिटिश ईस्ट इंडिया कंपनी",
+      "मुगल",
+      "गुप्त"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कानपुर में विद्रोह का नेता कौन था?",
+    "options": [
+      "बेगम हजरत महल",
+      "तात्या टोपे",
+      "नाना साहेब",
+      "कुंवर सिंह"
+    ],
+    "a": 2
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

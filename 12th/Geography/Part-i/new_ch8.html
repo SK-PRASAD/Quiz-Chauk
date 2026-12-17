@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "मुंबई बंदरगाह के दबाव को कम करने के लिए उसके पास ही कौन-सा आधुनिक बंदरगाह विकसित किया गया है?",
+    "options": [
+      "जवाहरलाल नेहरू बंदरगाह (न्हावा शेवा / Nhava Sheva)",
+      "कोच्चि",
+      "मर्मगाओ",
+      "कांडला"
+    ],
+    "a": 0
+  },
+  {
+    "q": "1869 में किस प्रसिद्ध नहर के खुलने से भारत और यूरोप के बीच दूरी काफी कम हो गई?",
+    "options": [
+      "स्वेज नहर (Suez Canal)",
+      "कील नहर",
+      "शारदा नहर",
+      "पनामा नहर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "नई दिल्ली में स्थित अंतर्राष्ट्रीय हवाई अड्डे का नाम क्या है?",
+    "options": [
+      "इंदिरा गांधी अंतर्राष्ट्रीय हवाई अड्डा (IGIA)",
+      "अन्ना अंतर्राष्ट्रीय हवाई अड्डा",
+      "छत्रपति शिवाजी महाराज अंतर्राष्ट्रीय हवाई अड्डा",
+      "नेताजी सुभाष चंद्र बोस हवाई अड्डा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत में पहला विशेष आर्थिक क्षेत्र (SEZ) / निर्यात प्रसंस्करण क्षेत्र (EPZ) कहाँ स्थापित किया गया था?",
+    "options": [
+      "कांडला (गुजरात - 1965)",
+      "सांताक्रूज़",
+      "फलटा",
+      "नोएडा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "गोवा में स्थित कौन-सा बंदरगाह लौह अयस्क के निर्यात के लिए विश्व प्रसिद्ध है?",
+    "options": [
+      "न्यू मंगलौर",
+      "एन्नौर",
+      "मर्मगाओ (Marmagao Port)",
+      "कोच्चि"
+    ],
+    "a": 2
+  },
+  {
+    "q": "मुंबई में स्थित प्रसिद्ध अंतर्राष्ट्रीय हवाई अड्डे का नाम क्या है?",
+    "options": [
+      "इंदिरा गांधी हवाई अड्डा",
+      "राजीव गांधी हवाई अड्डा",
+      "केम्पेगौड़ा हवाई अड्डा",
+      "छत्रपति शिवाजी महाराज अंतर्राष्ट्रीय हवाई अड्डा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पश्चिम बंगाल में हुगली नदी के तट पर स्थित नदीय बंदरगाह (Inland Riverine Port) कौन-सा है?",
+    "options": [
+      "कोलकाता बंदरगाह (Kolkata Port)",
+      "पारादीप",
+      "विशाखापत्तनम",
+      "चेन्नई"
+    ],
+    "a": 0
+  },
+  {
+    "q": "यदि किसी देश का आयात मूल्य उसके निर्यात मूल्य से अधिक हो, तो व्यापार संतुलन कैसा होगा?",
+    "options": [
+      "प्रतिकूल / घाटे का व्यापार संतुलन (Negative / Unfavourable)",
+      "अनुकूल व्यापार संतुलन",
+      "शून्य",
+      "संतुलित"
+    ],
+    "a": 0
+  },
+  {
+    "q": "कोलकाता में स्थित अंतर्राष्ट्रीय हवाई अड्डे का नाम क्या है?",
+    "options": [
+      "बाबा साहेब आंबेडकर हवाई अड्डा",
+      "दमदम",
+      "नेताजी सुभाष चंद्र बोस अंतर्राष्ट्रीय हवाई अड्डा",
+      "राजा सांसी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "तमिलनाडु के दक्षिण-पूर्वी तट पर स्थित 'तूतीकोरिन बंदरगाह' (V.O. Chidambaranar Port) किस खाड़ी के पास स्थित है?",
+    "options": [
+      "खंभात की खाड़ी",
+      "कच्छ की खाड़ी",
+      "कैम्बे की खाड़ी",
+      "मन्नार की खाड़ी (Gulf of Mannar)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "कांडला बंदरगाह किस प्रकार का बंदरगाह है?",
+    "options": [
+      "कृत्रिम बंदरगाह",
+      "नदीय बंदरगाह",
+      "ज्वारीय बंदरगाह (Tidal Port)",
+      "नौसेना अड्डा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत का सबसे पुराना कृत्रिम (Artificial) बंदरगाह कौन-सा है?",
+    "options": [
+      "चेन्नई बंदरगाह (Chennai Port)",
+      "कांडला",
+      "कोच्चि",
+      "मर्मगाओ"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत के विदेश व्यापार का अधिकांश भाग (मूल्य और परिमाण के आधार पर) किस मार्ग से होता है?",
+    "options": [
+      "केवल रेल मार्ग",
+      "केवल पाइपलाइन",
+      "केवल सड़क मार्ग",
+      "समुद्री मार्ग और वायु मार्ग"
+    ],
+    "a": 3
+  },
+  {
+    "q": "असम में स्थित गुवाहाटी (लोकप्रिय गोपीनाथ बोरदोलोई) हवाई अड्डा किसलिए महत्वपूर्ण है?",
+    "options": [
+      "उत्तर-पूर्वी भारत का मुख्य अंतर्राष्ट्रीय हवाई संपर्क केंद्र",
+      "बंद हवाई अड्डा",
+      "केवल सैन्य बेस के लिए",
+      "केवल निजी विमानों के लिए"
+    ],
+    "a": 0
+  },
+  {
+    "q": "स्वेज नहर (Suez Canal) के खुलने से भारत का व्यापार किस महाद्वीप/क्षेत्र के साथ काफी आसान और सुगम हो गया?",
+    "options": [
+      "दक्षिण अमेरिका",
+      "पूर्वी एशिया",
+      "ऑस्ट्रेलिया",
+      "यूरोप और उत्तर अमेरिका"
+    ],
+    "a": 3
+  },
+  {
+    "q": "1950-51 की तुलना में भारत के अंतर्राष्ट्रीय व्यापार का आकार (परिमाण और मूल्य) कैसा हुआ है?",
+    "options": [
+      "स्थिर रहा है",
+      "घट गया है",
+      "शून्य हो गया है",
+      "अत्यधिक वृद्धि हुई है"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पतन के पीछे का वह भू-भाग जो बंदरगाह को वस्तुएं प्रदान करता है और आयातित वस्तुओं का उपभोग करता है, क्या कहलाता है?",
+    "options": [
+      "पृष्ठप्रदेश (Hinterland)",
+      "तटीय क्षेत्र",
+      "सीमांत क्षेत्र",
+      "द्वीप"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत का अंतर्राष्ट्रीय व्यापार मुख्य रूप से कुल परिमाण का लगभग कितना प्रतिशत समुद्री मार्ग द्वारा होता है?",
+    "options": [
+      "10%",
+      "50%",
+      "लगभग 95% (मूल्य का लगभग 68%)",
+      "20%"
+    ],
+    "a": 2
+  },
+  {
+    "q": "चेन्नई में स्थित अंतर्राष्ट्रीय हवाई अड्डे को किस नाम से जाना जाता है?",
+    "options": [
+      "सांताक्रूज़",
+      "पालम",
+      "बेगमपेट",
+      "चेन्नई / अन्ना अंतर्राष्ट्रीय हवाई अड्डा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "चेन्नई बंदरगाह के दबाव को कम करने के लिए तमिलनाडु में कौन-सा नया और आधुनिक निगमित (Corporatised) बंदरगाह विकसित किया गया है?",
+    "options": [
+      "मसूलीपट्टनम",
+      "तूतीकोरिन",
+      "काकीनाडा",
+      "एन्नौर / कामराजार बंदरगाह (Ennore Port)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "कोच्चि बंदरगाह को किस उपनाम से भी जाना जाता है?",
+    "options": [
+      "भारत का द्वार",
+      "पूर्व का वेनिस",
+      "नीला बंदरगाह",
+      "अरब सागर की रानी (Queen of Arabian Sea)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "मुक्त व्यापार क्षेत्र (Free Trade Zone / SEZ) स्थापित करने का मुख्य उद्देश्य क्या होता है?",
+    "options": [
+      "कृषि बंद करना",
+      "विदेशी निवेश को बढ़ावा देना और निर्यात उन्मुख उत्पादन को प्रोत्साहन देना",
+      "केवल कर वसूलना",
+      "आयात पर प्रतिबंध लगाना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत में अंतर्राष्ट्रीय हवाई अड्डों का संचालन और प्रबंधन मुख्य रूप से किसके द्वारा किया जाता है?",
+    "options": [
+      "नीति आयोग",
+      "रेल मंत्रालय",
+      "सीमा सड़क संगठन",
+      "भारतीय विमानपत्तन प्राधिकरण (AAI - Airports Authority of India)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "हवाई मार्ग द्वारा अंतर्राष्ट्रीय व्यापार का मुख्य लाभ क्या है?",
+    "options": [
+      "सबसे सस्ता होना",
+      "उच्च मूल्य वाली और शीघ्र नष्ट होने वाली (Perishable) वस्तुओं का तीव्र परिवहन",
+      "भारी कोयले का परिवहन करना",
+      "असीमित क्षमता होना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत के आयात संगठन में किस गैर-तेल मद की भारी माँग रहती है?",
+    "options": [
+      "गेहूं और चावल",
+      "मसाले",
+      "पूँजीगत वस्तुएं (मशीनरी, उपकरण), इलेक्ट्रॉनिक्स, सोना व मोती",
+      "जूट"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत का सबसे बड़ा और प्राकृतिक रूप से सुरक्षित पोताश्रय (Natural Harbour) कौन-सा है?",
+    "options": [
+      "विशाखापत्तनम",
+      "कोलकाता",
+      "चेन्नई",
+      "मुंबई बंदरगाह (Mumbai Port)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "केरल के वेम्बनाड कयाल (लगून) के मुहाने पर स्थित प्राकृतिक बंदरगाह कौन-सा है?",
+    "options": [
+      "तूतीकोरिन",
+      "चेन्नई",
+      "कोच्चि बंदरगाह (Kochchi Port)",
+      "पारादीप"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत के पश्चिमी तट पर स्थित बंदरगाह किस जल निकाय के किनारे स्थित हैं?",
+    "options": [
+      "अरब सागर (Arabian Sea)",
+      "भूमध्य सागर",
+      "बंगाल की खाड़ी",
+      "प्रशांत महासागर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "कोलकाता बंदरगाह के दबाव को कम करने और बड़े जहाजों के लिए हुगली नदी के मुहाने पर कौन-सा सहायक बंदरगाह बनाया गया है?",
+    "options": [
+      "पारादीप",
+      "एन्नौर",
+      "हल्दीया बंदरगाह (Haldia Port)",
+      "काकीनाडा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत के आयात (Imports) में सबसे बड़ा हिस्सा किस मद/वस्तु का है?",
+    "options": [
+      "चाय",
+      "पेट्रोलियम, तेल और लुब्रिकेंट्स (POL - Petroleum, Oil & Lubricants)",
+      "कपड़े",
+      "खाद्यान्न"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत में कितने प्रमुख/बडे़ बंदरगाह (Major Ports) हैं?",
+    "options": [
+      "5",
+      "12 (या 13) प्रमुख बंदरगाह",
+      "25",
+      "50"
+    ],
+    "a": 1
+  },
+  {
+    "q": "NCERT कक्षा 12 भूगोल (भाग-2: भारत - लोग और अर्थव्यवस्था) के अध्याय 8: अंतर्राष्ट्रीय व्यापार (International Trade) से संबंधित 50 अति महत्वपूर्ण वस्तुनिष्ठ (Objective/MCQ) प्रश्न: अंतर्राष्ट्रीय व्यापार (International Trade) किसे कहते हैं?",
+    "options": [
+      "दो शहरों के बीच व्यापार को",
+      "गाँव और शहर के बीच व्यापार को",
+      "दो या दो से अधिक देशों के बीच वस्तुओं और सेवाओं के आदान-प्रदान को",
+      "दो राज्यों के बीच व्यापार को"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत के निर्यात व्यापार (Exports) की संरचना में पिछले कुछ दशकों में क्या प्रमुख बदलाव आया है?",
+    "options": [
+      "केवल खाद्यान्न का निर्यात बढ़ा है",
+      "कृषि व पारंपरिक वस्तुओं का हिस्सा घटा है तथा विनिर्मित वस्तुओं और इंजीनियरिंग सामान का हिस्सा बढ़ा है",
+      "केवल कच्चे माल का निर्यात बढ़ा है",
+      "कोई बदलाव नहीं आया है"
+    ],
+    "a": 1
+  },
+  {
+    "q": "समुद्री पत्तनों (Ports) को अंतर्राष्ट्रीय व्यापार का क्या कहा जाता है?",
+    "options": [
+      "प्रवेश द्वार (Gateways of International Trade)",
+      "रुकावट बिंदु",
+      "बाज़ार",
+      "अंतिम छोर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "हैदराबाद में स्थित आधुनिक अंतर्राष्ट्रीय हवाई अड्डे का क्या नाम है?",
+    "options": [
+      "सरदार वल्लभभाई पटेल हवाई अड्डा",
+      "डाबोलिम हवाई अड्डा",
+      "राजीव गांधी अंतर्राष्ट्रीय हवाई अड्डा",
+      "केम्पेगौड़ा अंतर्राष्ट्रीय हवाई अड्डा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "बेंगलुरु में स्थित अंतर्राष्ट्रीय हवाई अड्डे का क्या नाम है?",
+    "options": [
+      "केम्पेगौड़ा अंतर्राष्ट्रीय हवाई अड्डा (Kempegowda)",
+      "त्रिवेंद्रम हवाई अड्डा",
+      "राजीव गांधी हवाई अड्डा",
+      "कोचिंग हवाई अड्डा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "अमृतसर (पंजाब) में स्थित अंतर्राष्ट्रीय हवाई अड्डे का क्या नाम है?",
+    "options": [
+      "श्री गुरु रामदास जी अंतर्राष्ट्रीय हवाई अड्डा (राजा सांसी)",
+      "चौधरी चरण सिंह हवाई अड्डा",
+      "बीजू पटनायक हवाई अड्डा",
+      "लाल बहादुर शास्त्री हवाई अड्डा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत के व्यापारिक साझेदारों में वर्तमान में सबसे प्रमुख क्षेत्रीय समूह कौन-सा है?",
+    "options": [
+      "केवल अंटार्कटिका",
+      "केवल अफ्रीका",
+      "केवल लैटिन अमेरिका",
+      "एशिया और आसियान (ASEAN) देश, यूरोप और उत्तरी अमेरिका"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत का सबसे गहरा और स्थल-रुद्ध (Land-locked) सुरक्षित बंदरगाह कौन-सा है?",
+    "options": [
+      "विशाखापत्तनम (Visakhapatnam Port)",
+      "चेन्नई",
+      "मुंबई",
+      "कोलकाता"
+    ],
+    "a": 0
+  },
+  {
+    "q": "कर्नाटक में स्थित 'न्यू मंगलौर बंदरगाह' मुख्य रूप से किस खदान से निकलने वाले लौह अयस्क का निर्यात करता है?",
+    "options": [
+      "मयूरभंज",
+      "बैलाडिला",
+      "कुद्रेमुख (Kudremukh)",
+      "झरिया"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत की कुल तटरेखा की लंबाई (द्वीपों सहित) कितनी है?",
+    "options": [
+      "6,100 किमी",
+      "10,000 किमी",
+      "5,000 किमी",
+      "7,516.6 किमी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत का व्यापार संतुलन सामान्यतः किस प्रकार का रहता है?",
+    "options": [
+      "स्थिर",
+      "ऋणात्मक / घाटे का (अनुकूल नहीं)",
+      "बराबर",
+      "धनात्मक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत के कुल निर्यात में किस क्षेत्र/वस्तु समूह की हिस्सेदारी सबसे अधिक है?",
+    "options": [
+      "जूट का सामान",
+      "कच्चा कपास",
+      "चाय और कॉफी",
+      "विनिर्मित वस्तुएं (Manufactured Goods) जैसे रत्न व आभूषण, रसायन, इंजीनियरिंग सामान"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत में स्थल-रुद्ध राज्यों (Landlocked States) के लिए अंतर्राष्ट्रीय व्यापार का मुख्य साधन क्या है?",
+    "options": [
+      "पाइपलाइन",
+      "केवल नाव",
+      "केवल हेलीकॉप्टर",
+      "शुष्क पत्तन / ड्राई पोर्ट (Dry Ports / ICD - Inland Container Depots)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "व्यापार की दिशा (Direction of Trade) का क्या अर्थ है?",
+    "options": [
+      "उत्तर से दक्षिण की ओर व्यापार",
+      "जहाजों के चलने का रास्ता",
+      "समुद्री हवाओं की दिशा",
+      "उन देशों के समूह से जिनके साथ कोई देश अपने व्यापारिक संबंध रखता है"
+    ],
+    "a": 3
+  },
+  {
+    "q": "ओडिशा में स्थित 'पारादीप बंदरगाह' (Paradeep Port) मुख्य रूप से किस वस्तु के निर्यात के लिए प्रसिद्ध है?",
+    "options": [
+      "पेट्रोलियम",
+      "लौह अयस्क (जापान को निर्यात)",
+      "मसाले",
+      "चाय"
+    ],
+    "a": 1
+  },
+  {
+    "q": "व्यापार संतुलन (Balance of Trade) क्या दर्शाता है?",
+    "options": [
+      "केवल घरेलू व्यापार का लेखा-जोखा",
+      "किसी देश के कुल निर्यात मूल्य और कुल आयात मूल्य का अंतर",
+      "देश में उत्पादित कुल अनाज",
+      "केवल देश की जनसंख्या"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत के पूर्वी तट पर स्थित बंदरगाह मुख्य रूप से किस जल निकाय में खुलते हैं?",
+    "options": [
+      "अरब सागर",
+      "लाल सागर",
+      "बंगाल की खाड़ी (Bay of Bengal)",
+      "हिंद महासागर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सॉफ्टवेयर और आईटी सेवाओं के निर्यात में भारत की वैश्विक स्थिति कैसी है?",
+    "options": [
+      "कोई स्थान नहीं है",
+      "बहुत पिछड़ा हुआ है",
+      "भारत केवल आयात करता है",
+      "भारत एक अग्रणी और प्रमुख निर्यातक देश है"
+    ],
+    "a": 3
+  },
+  {
+    "q": "गुजरात में स्थित 'कांडला बंदरगाह' (Kandla Port - दीनदयाल पोर्ट) का विकास मुख्य रूप से किसलिए किया गया था?",
+    "options": [
+      "केवल कोयला आयात करने के लिए",
+      "देश विभाजन के बाद कराची बंदरगाह की क्षतिपूर्ति और उत्तर भारत की आवश्यकताओं को पूरा करने के लिए",
+      "पर्यटन के लिए",
+      "केवल मछली पकड़ने के लिए"
+    ],
+    "a": 1
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

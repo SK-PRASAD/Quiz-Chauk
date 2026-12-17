@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "'ब्रॉड गेज' (Broad Gauge) रेल पटरियों के बीच की चौड़ाई कितनी होती है?",
+    "options": [
+      "0.762 मीटर",
+      "1.676 मीटर",
+      "2.000 मीटर",
+      "1.000 मीटर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सीमा सड़क संगठन (BRO) का मुख्य उद्देश्य क्या है?",
+    "options": [
+      "केवल शहरों में ओवरब्रिज बनाना",
+      "उत्तर तथा उत्तर-पूर्वी सीमावर्ती क्षेत्रों में सामरिक दृष्टि से महत्वपूर्ण सड़कों का निर्माण व रखरखाव",
+      "केवल राष्ट्रीय राजमार्ग बनाना",
+      "केवल गाँवों में सड़कें बनाना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "संचार साधनों को व्यक्तिगत आवश्यकताओं और जन-संचार के आधार पर मुख्यतः किन दो श्रेणियों में बाँटा जाता है?",
+    "options": [
+      "डिजिटल और एनालॉग",
+      "मौखिक और लिखित",
+      "व्यक्तिगत संचार और जनसंचार (Mass Communication)",
+      "राष्ट्रीय और अंतर्राष्ट्रीय"
+    ],
+    "a": 2
+  },
+  {
+    "q": "'उत्तर-दक्षिण कॉरिडोर' (North-South Corridor) किन दो शहरों को आपस में जोड़ता है?",
+    "options": [
+      "श्रीनगर (जम्मू-कश्मीर) को कन्याकुमारी (तमिलनाडु) से",
+      "शिमला को कोच्चि से",
+      "दिल्ली को चेन्नई से",
+      "लेह को तिरुवनंतपुरम से"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सड़क जाल की कुल लंबाई के मामले में भारत का विश्व में कौन-सा स्थान है?",
+    "options": [
+      "दूसरा सबसे बड़ा स्थान",
+      "पाँचवाँ स्थान",
+      "दसवाँ स्थान",
+      "पहला स्थान"
+    ],
+    "a": 0
+  },
+  {
+    "q": "राष्ट्रीय जलमार्ग संख्या-2 (NW-2) किस नदी में स्थित है?",
+    "options": [
+      "ब्रह्मपुत्र नदी (सदिया से धुबरी, 891 किमी)",
+      "गंगा नदी",
+      "कृष्णा नदी",
+      "कावेरी नदी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "एशिया की पहली क्रॉस-कंट्री पाइपलाइन असम के नाहरकटिया तेल क्षेत्र से किस स्थान तक बनाई गई थी?",
+    "options": [
+      "हल्दिया",
+      "बरौनी (बिहार)",
+      "डिगबोई",
+      "कानपुर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "राष्ट्रीय जलमार्ग संख्या-1 (NW-1) किस नदी पर और किन दो स्थानों के बीच स्थित है?",
+    "options": [
+      "नर्मदा नदी पर",
+      "गोदावरी नदी पर",
+      "ब्रह्मपुत्र नदी पर (सदिया से धुबरी)",
+      "गंगा नदी पर (हल्दिया से प्रयागराज, 1620 किमी)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "'मीटर गेज' (Meter Gauge) पटरियों के बीच की दूरी कितनी होती है?",
+    "options": [
+      "1.000 मीटर",
+      "0.610 मीटर",
+      "0.762 मीटर",
+      "1.676 मीटर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "'INSAT' (इंडियन नेशनल सैटेलाइट सिस्टम) का मुख्य उपयोग किसमें होता है?",
+    "options": [
+      "केवल रिमोट सेंसिंग",
+      "केवल नक्शा बनाने में",
+      "दूरसंचार, मौसम संबंधी अवलोकन और आपदा चेतावनी",
+      "केवल सैन्य टोही"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भौतिक माध्यम के आधार पर परिवहन के मुख्य मार्ग कौन-से हैं?",
+    "options": [
+      "स्थल, जल, वायु और पाइपलाइन",
+      "केवल रेल और सड़क",
+      "केवल जल मार्ग",
+      "केवल हवाई मार्ग"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत की कुल तटीय सीमा (मुख्य भूमि और द्वीपों सहित) लगभग कितनी लंबी है?",
+    "options": [
+      "7,516.6 किमी",
+      "5,000 किमी",
+      "6,100 किमी",
+      "10,000 किमी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पटरियों की चौड़ाई के आधार पर भारतीय रेल को मुख्य रूप से किन तीन श्रेणियों में बाँटा जाता है?",
+    "options": [
+      "इलेक्ट्रिक, डीजल और स्टीम",
+      "ब्रॉड गेज (बड़ी लाइन), मीटर गेज और नैरो गेज (छोटी लाइन)",
+      "अर्बन, सब-अर्बन और रूरल",
+      "एक्सप्रेस, सुपरफास्ट और पैसेंजर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "प्रशासनिक सुविधा के लिए भारतीय रेल को कितने मंडलों (Zones) में विभाजित किया गया है?",
+    "options": [
+      "12",
+      "25",
+      "10",
+      "16 (वर्तमान में 18/19 जोन)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "दुर्गम और पहाड़ी क्षेत्रों (जैसे पूर्वोत्तर भारत, जम्मू-कश्मीर) में आपातकालीन और हेलीकॉप्टर सेवाएँ कौन प्रदान करता है?",
+    "options": [
+      "बोइंग",
+      "पवन हंस लिमिटेड (Pawan Hans Limited)",
+      "इंडिगो",
+      "स्पाइसजेट"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कोंकण रेलवे का निर्माण किस वर्ष पूरा हुआ था?",
+    "options": [
+      "1998",
+      "2005",
+      "1985",
+      "1990"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सीमा सड़क संगठन (Bro - Border Roads Organisation) की स्थापना किस वर्ष की गई थी?",
+    "options": [
+      "1947",
+      "1985",
+      "1971",
+      "मई 1960"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परिवहन का सबसे तीव्रतम (Fastest) लेकिन सबसे महँगा साधन कौन-सा है?",
+    "options": [
+      "सड़क परिवहन",
+      "जल परिवहन",
+      "रेल परिवहन",
+      "वायु परिवहन (Air Transport)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत में दूरदर्शन (TV) की शुरुआत एक प्रायोगिक सेवा के रूप में किस वर्ष हुई थी?",
+    "options": [
+      "1959 (नई दिल्ली)",
+      "1990",
+      "1972",
+      "1982"
+    ],
+    "a": 0
+  },
+  {
+    "q": "तेल, प्राकृतिक गैस और तरल पदार्थों के परिवहन के लिए सबसे सुविधाजनक और सुरक्षित साधन कौन-सा है?",
+    "options": [
+      "रेल मार्ग",
+      "जल मार्ग",
+      "सड़क मार्ग",
+      "पाइपलाइन (Pipeline)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "हिमाचल प्रदेश में मनाली को लेह (लद्दाख) से जोड़ने वाला राजमार्ग किस संगठन द्वारा निर्मित एक महत्वपूर्ण सड़क मार्ग है?",
+    "options": [
+      "रेलवे",
+      "NHAI",
+      "सीमा सड़क संगठन (BRO)",
+      "पीडब्ल्यूडी (PWD)"
+    ],
+    "a": 2
+  },
+  {
+    "q": "'स्वर्णिम चतुर्भुज' (Golden Quadrilateral) महामार्ग किन चार प्रमुख महानगरों को आपस में जोड़ता है?",
+    "options": [
+      "दिल्ली, जयपुर, अहमदाबाद और मुंबई",
+      "दिल्ली, पटना, कोलकाता और हैदराबाद",
+      "बेंगलुरु, चेन्नई, हैदराबाद और मुंबई",
+      "दिल्ली, मुंबई, चेन्नई और कोलकाता"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा 'जनसंचार' (Mass Communication) का प्रमुख माध्यम है?",
+    "options": [
+      "पत्र",
+      "टेलीग्राम",
+      "रेडियो, टेलीविजन, समाचार पत्र और इंटरनेट",
+      "फैक्स"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा 'व्यक्तिगत संचार' (Personal Communication) का साधन है?",
+    "options": [
+      "टेलीविजन",
+      "समाचार पत्र",
+      "पत्र, टेलीफोन, मोबाइल और ईमेल",
+      "रेडियो"
+    ],
+    "a": 2
+  },
+  {
+    "q": "'IRS' (इंडियन रिमोट सेंसिंग सैटेलाइट) का मुख्य कार्य क्या है?",
+    "options": [
+      "रेडियो स्टेशन संचालित करना",
+      "फोन कॉल कनेक्ट करना",
+      "प्राकृतिक संसाधनों का सर्वेक्षण, प्रबंधन और निगरानी",
+      "टीवी पर मैच दिखाना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "नागपुर योजना के बाद सड़कों को बेहतर बनाने के लिए 1961 में कौन-सी 20-वर्षीय सड़क योजना शुरू की गई थी?",
+    "options": [
+      "कोलकाता योजना",
+      "दिल्ली सड़क योजना",
+      "चेन्नई योजना",
+      "मुंबई सड़क योजना (Bombay Plan)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "उपग्रह संचार (Satellite Communication) प्रणाली में भारत की उपग्रह प्रणाली को किन दो भागों में बाँटा गया है?",
+    "options": [
+      "इनसैट और स्पुतनिक",
+      "रोहिणी और आर्यभट्ट",
+      "INSAT (इनसेट) और IRS (आई.आर.एस.)",
+      "जीएसएलवी और पीएसएलवी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सड़क दुर्घटनाओं को कम करने और यातायात नियमों के प्रति जागरूकता के लिए भारत में कौन-सा अभियान चलाया जाता है?",
+    "options": [
+      "स्वच्छ भारत अभियान",
+      "डिजिटल इंडिया",
+      "राष्ट्रीय सड़क सुरक्षा सप्ताह / अभियान",
+      "मेक इन इंडिया"
+    ],
+    "a": 2
+  },
+  {
+    "q": "जल परिवहन को किन दो मुख्य भागों में वर्गीकृत किया जाता है?",
+    "options": [
+      "राष्ट्रीय और अंतर्राष्ट्रीय मार्ग",
+      "आंतरिक जलमार्ग और महासागरीय जलमार्ग",
+      "तटीय मार्ग और खाड़ी मार्ग",
+      "नदी मार्ग और नहर मार्ग"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत का पहला कृत्रिम उपग्रह 'आर्यभट्ट' (Aryabhata) किस वर्ष प्रक्षेपित किया गया था?",
+    "options": [
+      "1983",
+      "1992",
+      "1969",
+      "1975 (19 अप्रैल 1975)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारतीय अंतर्देशीय जलमार्ग प्राधिकरण (IWAI) की स्थापना किस वर्ष की गई थी?",
+    "options": [
+      "1992",
+      "2000",
+      "1975",
+      "1986"
+    ],
+    "a": 3
+  },
+  {
+    "q": "'साइबर स्पेस' (Cyber Space) क्या है?",
+    "options": [
+      "एक उपग्रह",
+      "एक प्रकार की केबल",
+      "इंटरनेट और कंप्यूटर नेटवर्क द्वारा निर्मित डिजिटल दुनिया",
+      "बाहरी अंतरिक्ष"
+    ],
+    "a": 2
+  },
+  {
+    "q": "'कोंकण रेलवे' (Konkan Railway) किन दो स्थानों के बीच रोहा (महाराष्ट्र) से होकर गुजरती है?",
+    "options": [
+      "मुंबई से गोवा",
+      "रत्नागिरी से कोच्चि",
+      "गोवा से कन्याकुमारी",
+      "रोहा (महाराष्ट्र) से मंगलुरु (कर्नाटक)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "NCERT कक्षा 12 भूगोल (भाग-2: भारत - लोग और अर्थव्यवस्था) के अध्याय 7: परिवहन तथा संचार (Transport and Communication) से संबंधित 50 अति महत्वपूर्ण वस्तुनिष्ठ (Objective/MCQ) प्रश्न: परिवहन (Transport) का मुख्य कार्य क्या है?",
+    "options": [
+      "केवल संदेश भेजना",
+      "व्यक्तियों और वस्तुओं को एक स्थान से दूसरे स्थान तक पहुँचाना",
+      "बिजली का उत्पादन करना",
+      "केवल खनिजों का भंडारण करना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत में पहली रेलगाड़ी किस वर्ष और किन दो स्टेशनों के बीच चली थी?",
+    "options": [
+      "1925 में (मुंबई से कुर्ला)",
+      "1853 में (बॉम्बे से ठाणे, 34 किमी)",
+      "1901 में (दिल्ली से आगरा)",
+      "1854 में (हावड़ा से हुगली)"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कोंकण रेलवे इंजीनियरिंग का एक अद्भुत नमूना क्यों माना जाता है?",
+    "options": [
+      "यह सबसे तेज चलती है",
+      "यह भारत की सबसे पुरानी रेलवे है",
+      "यह पश्चिमी घाट के दुर्गम पर्वतीय क्षेत्र, नदियों और सुरंगों से होकर गुजरती है",
+      "यह केवल मैदानी भाग में बनी है"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत में राष्ट्रीय राजमार्गों (National Highways) के निर्माण और रखरखाव की जिम्मेदारी किसकी है?",
+    "options": [
+      "ग्राम पंचायत",
+      "नगर निगम",
+      "राज्य सरकार",
+      "केंद्र सरकार / NHAI (भारतीय राष्ट्रीय राजमार्ग प्राधिकरण)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत में टीवी पर रंगीन प्रसारण (Color Telecast) की शुरुआत किस वर्ष हुई?",
+    "options": [
+      "1975",
+      "2000",
+      "1982 (एशियाई खेलों के दौरान)",
+      "1991"
+    ],
+    "a": 2
+  },
+  {
+    "q": "राष्ट्रीय जलमार्ग संख्या-3 (NW-3) किस राज्य में स्थित है?",
+    "options": [
+      "ओडिशा",
+      "तमिलनाडु",
+      "केरल (कोट्टापुरम से कोल्लाम तक उद्योगमंडल व चंपकारा नहरों के साथ)",
+      "पश्चिम बंगाल"
+    ],
+    "a": 2
+  },
+  {
+    "q": "'पूर्व-पश्चिम कॉरिडोर' (East-West Corridor) किन दो स्थानों को जोड़ता है?",
+    "options": [
+      "कोलकाता को सूरत से",
+      "ईटानगर को जामनगर से",
+      "गुवाहाटी को अहमदाबाद से",
+      "सिलचर (असम) को पोरबंदर (गुजरात) से"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत में प्रथम सड़क विकास योजना 'नागपुर योजना' (Nagpur Plan) किस वर्ष बनाई गई थी?",
+    "options": [
+      "1961",
+      "1943",
+      "1951",
+      "1975"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत में अंतर-देशीय और अंतर्राष्ट्रीय वायु सेवाओं के प्रबंधन के लिए किस प्राधिकरण का गठन किया गया है?",
+    "options": [
+      "एयर इंडिया",
+      "भारतीय विमानपत्तन प्राधिकरण (AAI - Airport Authority of India)",
+      "इसरो",
+      "डीजीसीए"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत की सबसे प्रसिद्ध क्रॉस-कंट्री प्राकृतिक गैस पाइपलाइन कौन-सी है?",
+    "options": [
+      "एच.वी.जे. पाइपलाइन (HVJ - हजीरा-विजयपुर-जगदीशपुर)",
+      "मुंबई-पुणे पाइपलाइन",
+      "गुवाहाटी पाइपलाइन",
+      "तापी पाइपलाइन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत में 'ऑल इंडिया रेडियो' (AIR) का नाम बदलकर 'आकाशवाणी' किस वर्ष रखा गया था?",
+    "options": [
+      "1965",
+      "1936",
+      "1950",
+      "1957"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारतीय राष्ट्रीय राजमार्ग प्राधिकरण (NHAI) का परिचालन किस वर्ष शुरू हुआ था?",
+    "options": [
+      "2010",
+      "1985",
+      "2001",
+      "1995"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत में वायु परिवहन की शुरुआत किस वर्ष हुई थी (इलाहाबाद से नैनी के बीच डाक सेवा)?",
+    "options": [
+      "1935",
+      "1947",
+      "1911",
+      "1921"
+    ],
+    "a": 2
+  },
+  {
+    "q": "राज्य के भीतर राजधानी को विभिन्न जिला मुख्यालयों से जोड़ने वाली सड़कों को क्या कहा जाता है?",
+    "options": [
+      "राष्ट्रीय राजमार्ग",
+      "सीमावर्ती सड़कें",
+      "एक्सप्रेस-वे",
+      "राज्य महामार्ग (State Highways)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत में राष्ट्रीय जलमार्गों के विकास, रखरखाव और नियमन के लिए कौन-सी संस्था जिम्मेदार है?",
+    "options": [
+      "DGCA",
+      "IWAI (भारतीय अंतर्देशीय जलमार्ग प्राधिकरण)",
+      "NHAI",
+      "AAI"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परिवहन का सबसे सस्ता साधन कौन-सा माना जाता है, विशेषकर भारी और स्थूल सामान के लिए?",
+    "options": [
+      "सड़क परिवहन",
+      "जल परिवहन (Water Transport)",
+      "वायु परिवहन",
+      "रेल परिवहन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इंटरनेट आधारित सूचना प्रणाली 'NICNET' (राष्ट्रीय सूचना विज्ञान केंद्र नेटवर्क) की शुरुआत कब की गई?",
+    "options": [
+      "1995",
+      "1978",
+      "2001",
+      "1987"
+    ],
+    "a": 3
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

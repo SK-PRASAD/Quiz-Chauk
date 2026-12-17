@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "'अम्लीय वर्षा' इमारतों और मूर्तियों (जैसे संगमरमर) को नुकसान पहुँचाती है, इस प्रक्रिया को क्या कहा जाता है?",
+    "options": [
+      "ऑक्सीकरण",
+      "जंग लगना",
+      "मार्बल कैंसर (Marble Cancer)",
+      "क्षरण"
+    ],
+    "a": 2
+  },
+  {
+    "q": "जल में घुलित ऑक्सीजन (DO) की कमी से किस प्रकार के जीवों पर जीवन संकट उत्पन्न होता है?",
+    "options": [
+      "केवल पक्षियों पर",
+      "केवल कीड़े-मकोड़ों पर",
+      "जलीय जीव-जंतुओं और मछलियों पर",
+      "केवल स्थलीय पशुओं पर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "धुआँ और कोहरा (Smog) मिलकर क्या बनाते हैं जो सर्दियों में शहरों में दृश्यता कम कर देता है?",
+    "options": [
+      "चक्रवात",
+      "धुंध / स्मॉग (Smog)",
+      "बादल",
+      "ओस"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत में कौन-सी दो नदियाँ सबसे अधिक प्रदूषित मानी जाती हैं?",
+    "options": [
+      "ब्रह्मपुत्र और सतलुज",
+      "गोदावरी और कृष्णा",
+      "नर्मदा और तापी",
+      "गंगा और यमुना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "शहरों में उत्पन्न सीवेज (गंदे पानी) को नदियों में छोड़ने से पहले कहाँ उपचारित किया जाना चाहिए?",
+    "options": [
+      "वॉटर पार्क में",
+      "खेतों में",
+      "सीवेज ट्रीटमेंट प्लांट (STP) में",
+      "कुएँ में"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पहाड़ी ढलानों पर भूमि अपरदन को रोकने के लिए किस प्रकार की कृषि विधि अपनाई जाती है?",
+    "options": [
+      "झूम कृषि",
+      "सोपान कृषि / सीढ़ीदार खेती (Terrace Farming) और समोच्च जुताई",
+      "सघन कृषि",
+      "रोपण कृषि"
+    ],
+    "a": 1
+  },
+  {
+    "q": "रालेगण सिद्धि में किसके नेतृत्व में जल-छाजन विकास और सामाजिक क्रांति का सफल प्रयोग हुआ?",
+    "options": [
+      "सुंदरलाल बहुगुणा",
+      "बाबा आम्टे",
+      "अन्ना हजारे (Anna Hazare)",
+      "मेधा पाटकर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "'स्वच्छ भारत मिशन' (शहरी व ग्रामीण) का शुभारंभ कब किया गया था?",
+    "options": [
+      "26 जनवरी 2016",
+      "2 अक्टूबर 2014",
+      "14 नवंबर 2014",
+      "15 अगस्त 2015"
+    ],
+    "a": 1
+  },
+  {
+    "q": "ग्रामीण क्षेत्रों से नगरीय क्षेत्रों की ओर होने वाले प्रवास (Rural to Urban Migration) का मुख्य कारण क्या है?",
+    "options": [
+      "शुद्ध वायु की तलाश",
+      "केवल घूमने जाना",
+      "केवल खेती करना",
+      "शहरों में रोजगार, शिक्षा और बेहतर नागरिक सुविधाओं के अवसर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "उत्पत्ति और माध्यम के आधार पर प्रदूषण को मुख्यतः किन प्रकारों में वर्गीकृत किया जाता है?",
+    "options": [
+      "केवल ठोस और द्रव प्रदूषण",
+      "जल प्रदूषण, वायु प्रदूषण, भू-प्रदूषण और ध्वनि प्रदूषण",
+      "केवल जैविक और अजैविक प्रदूषण",
+      "केवल घरेलू और औद्योगिक प्रदूषण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "औद्योगिक नगरों में वायु प्रदूषण को कम करने के लिए कारखानों में क्या लगाना अनिवार्य किया गया है?",
+    "options": [
+      "केवल ऊँची दीवारें",
+      "जनरेटर",
+      "बड़े पंखे",
+      "इलेक्ट्रोस्टैटिक प्रेसिपिटेटर और स्क्रबर (Pollution Control Equipment)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "मृदा अपरदन (Soil Erosion) को रोकने का सबसे प्रभावी प्राकृतिक उपाय क्या है?",
+    "options": [
+      "जंगलों को जलाना",
+      "वृक्षारोपण (Afforestation) और वन संरक्षण",
+      "गहरी जुताई",
+      "कीटनाशकों का प्रयोग"
+    ],
+    "a": 1
+  },
+  {
+    "q": "मरुस्थलीकरण (Desertification) को रोकने के लिए मरुस्थलीय सीमाओं पर क्या किया जाता है?",
+    "options": [
+      "तालाब खोदना",
+      "रक्षक मेखला (Shelterbelts) के रूप में कतारों में पेड़ लगाना",
+      "सड़कें बनाना",
+      "सीमेंट की दीवारें बनाना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "गंदी बस्तियों (Slums) की मुख्य विशेषताएँ क्या होती हैं?",
+    "options": [
+      "जर्जर मकान, पीने के साफ पानी और शौचालयों की कमी, तथा अत्यधिक भीड़भाड़",
+      "बहुमंज़िला वातानुकूलित भवन",
+      "चौड़ी सड़कें और पार्क",
+      "केवल औद्योगिक कारखाने"
+    ],
+    "a": 0
+  },
+  {
+    "q": "'नमामि गंगे' कार्यक्रम की शुरुआत किस वर्ष की गई थी?",
+    "options": [
+      "2010",
+      "जून 2014",
+      "2019",
+      "2005"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पर्यावरण संरक्षण और प्रदूषण नियंत्रण के लिए सबसे प्रभावी और दीर्घकालिक कदम क्या है?",
+    "options": [
+      "जन-जागरूकता, सततपोषणीय विकास और जन-सहभागिता",
+      "केवल जुर्माना लगाना",
+      "उद्योगों को पूरी तरह बंद करना",
+      "केवल नियम बनाना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "गंगा नदी की स्वच्छता और पुनरुद्धार के लिए केंद्र सरकार द्वारा शुरू किए गए प्रमुख अभियान का नाम क्या है?",
+    "options": [
+      "स्वच्छ भारत मिशन",
+      "जल शक्ति अभियान",
+      "गंगा बचाओ योजना",
+      "नमामि गंगे कार्यक्रम (Namami Gange Programme)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "अत्यधिक सिंचाई के कारण मिट्टी में कौन-सी गंभीर समस्या उत्पन्न हो जाती है?",
+    "options": [
+      "जैविक तत्वों का बढ़ना",
+      "क्षारीयता और लवणता (Salinization) तथा जलाक्रांतता",
+      "मिट्टी का उपजाऊ होना",
+      "मिट्टी का लाल होना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "प्लास्टिक कचरे का सबसे हानिकारक पहलू क्या है?",
+    "options": [
+      "यह जल में घुल जाता है",
+      "यह गैर-बायोडिग्रेडेबल (अजैव-निम्नीकरणीय) है और सैकड़ों वर्षों तक नष्ट नहीं होता",
+      "यह भारी होता है",
+      "यह महँगा होता है"
+    ],
+    "a": 1
+  },
+  {
+    "q": "झाबुआ जिले में राजीव गांधी मिशन के तहत किस कार्य द्वारा भू-निम्नीकरण को रोका गया?",
+    "options": [
+      "केवल बड़े बांध बनाकर",
+      "रासायनिक खाद बाँटकर",
+      "जल-संभर विकास (Watershed Development) और सामुदायिक सहभागिता द्वारा",
+      "केवल बोरवेल खोदकर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "अनियंत्रित नगरीकरण (Uncontrolled Urbanisation) से शहरों में कौन-सी प्रमुख समस्या जन्म लेती है?",
+    "options": [
+      "वनों का विस्तार",
+      "प्रदूषण का समाप्त होना",
+      "कृषि भूमि का बढ़ना",
+      "गंदी बस्तियों (Slums) का विकास और बुनियादी सुविधाओं का अभाव"
+    ],
+    "a": 3
+  },
+  {
+    "q": "अत्यधिक ध्वनि प्रदूषण से मानव पर क्या शारीरिक प्रभाव पड़ता है?",
+    "options": [
+      "पीलिया",
+      "मोटापा",
+      "दृष्टिहीनता",
+      "बहरापन, मानसिक तनाव, उच्च रक्तचाप और अनिद्रा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "2 ​ ), नाइट्रोजन ऑक्साइड (NO x ​ ), कार्बन मोनोऑक्साइड (CO) और सीसा अम्लीय वर्षा (Acid Rain) मुख्य रूप से वायुमंडल में किन गैसों की सांद्रता बढ़ने से होती है?",
+    "options": [
+      "हीलियम और आर्गन",
+      "कार्बन डाइऑक्साइड और ऑक्सीजन",
+      "मीथेन और ओजोन",
+      "सल्फर डाइऑक्साइड और नाइट्रोजन ऑक्साइड"
+    ],
+    "a": 3
+  },
+  {
+    "q": "प्रदूषित जल के सेवन से मानव में कौन-सी जलजन्य (Water-borne) बीमारियाँ फैलती हैं?",
+    "options": [
+      "हैजा, आंत्रशोथ (दस्त), पीलिया (हेपेटाइटिस) और टाइफाइड",
+      "टीबी और दमा",
+      "स्कर्वी और रिकेट्स",
+      "मलेरिया और डेंगू"
+    ],
+    "a": 0
+  },
+  {
+    "q": "स्वच्छ भारत मिशन (Clean India Mission) का मुख्य उद्देश्य क्या था?",
+    "options": [
+      "केवल कारखाने बंद करना",
+      "केवल पेड़ लगाना",
+      "खुले में शौच से मुक्ति (ODF) और नगरीय ठोस अपशिष्ट का वैज्ञानिक प्रबंधन",
+      "केवल नदियाँ साफ करना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भू-निम्नीकरण के मुख्य मानव निर्मित कारण कौन-से हैं?",
+    "options": [
+      "फसल चक्र",
+      "अति-पशुचारण, वनों की कटाई, अत्यधिक सिंचाई और रसायनों का अत्यधिक उपयोग",
+      "वृक्षारोपण",
+      "जैविक खेती"
+    ],
+    "a": 1
+  },
+  {
+    "q": "ठोस अपशिष्ट के अनुचित निपटान से कौन-सी समस्या उत्पन्न होती है?",
+    "options": [
+      "वर्षा होना",
+      "ताजी हवा मिलना",
+      "मिट्टी की उर्वरता बढ़ना",
+      "बदबू, बीमारियों के जीवाणुओं का पनपना और भू-जल प्रदूषण"
+    ],
+    "a": 3
+  },
+  {
+    "q": "ताजमहल के पीले पड़ने और क्षतिग्रस्त होने का मुख्य कारण कौन-सा प्रदूषण है?",
+    "options": [
+      "भू-प्रदूषण",
+      "ध्वनि प्रदूषण",
+      "यमुना का जल प्रदूषण",
+      "मथुरा रिफाइनरी से निकलने वाली SO 2 ​ गैस के कारण वायु प्रदूषण"
+    ],
+    "a": 3
+  },
+  {
+    "q": "झाबुआ (Jhabua) जिला जो जल-संभर प्रबंधन और पर्यावरण सुधार के लिए प्रसिद्ध उदाहरण बना, किस राज्य में स्थित है?",
+    "options": [
+      "मध्य प्रदेश",
+      "उत्तर प्रदेश",
+      "राजस्थान",
+      "गुजरात"
+    ],
+    "a": 0
+  },
+  {
+    "q": "जल प्रदूषण का सबसे प्रमुख मानव निर्मित स्रोत कौन-सा है?",
+    "options": [
+      "समुद्री लहरें",
+      "पिघलती हुई बर्फ",
+      "औद्योगिक अपशिष्ट, घरेलू सीवर का पानी और कृषि में रसायनों का प्रयोग",
+      "वर्षा का पानी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भू-निम्नीकरण (Land Degradation) का क्या अर्थ है?",
+    "options": [
+      "नई मिट्टी का बनना",
+      "खेतों में सिंचाई करना",
+      "मृदा की गुणवत्ता और उसकी उत्पादकता क्षमता में लगातार कमी आना",
+      "जंगलों का बढ़ना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "वायु प्रदूषण का मुख्य कारण क्या है?",
+    "options": [
+      "सौर ऊर्जा का उपयोग",
+      "पौधों द्वारा श्वसन",
+      "जीवाश्म ईंधनों का दहन, खनन, और उद्योगों व वाहनों से निकलने वाला धुआँ",
+      "वनीकरण"
+    ],
+    "a": 2
+  },
+  {
+    "q": "यमुना नदी किस खंड (क्षेत्र) में सबसे अधिक प्रदूषित है?",
+    "options": [
+      "दिल्ली से इटावा के बीच",
+      "यमुनोत्री से उत्तरकाशी",
+      "आगरा से मथुरा के बीच ही केवल",
+      "प्रयागराज के पास"
+    ],
+    "a": 0
+  },
+  {
+    "q": "राजस्थान और गुजरात के शुष्क क्षेत्रों में भूमि निम्नीकरण का मुख्य कारण क्या है?",
+    "options": [
+      "अत्यधिक वर्षा",
+      "झूम कृषि",
+      "बर्फ जमना",
+      "पवन अपरदन (Wind Erosion) और अति-पशुचारण"
+    ],
+    "a": 3
+  },
+  {
+    "q": "2 ​ गैस के कारण वायु प्रदूषण केंद्रीय प्रदूषण नियंत्रण बोर्ड (CPCB) की स्थापना किस वर्ष की गई थी?",
+    "options": [
+      "1986",
+      "1991",
+      "1974",
+      "1981"
+    ],
+    "a": 2
+  },
+  {
+    "q": "प्रदूषक (Pollutants) क्या होते हैं?",
+    "options": [
+      "वे पदार्थ या ऊर्जा रूप जो पर्यावरण में मिलकर उसे दूषित करते हैं",
+      "शुद्ध जल और वायु",
+      "प्राकृतिक खाद",
+      "सौर ऊर्जा के कण"
+    ],
+    "a": 0
+  },
+  {
+    "q": "ध्वनि प्रदूषण के मुख्य स्रोत कौन-से हैं?",
+    "options": [
+      "हवा की सरसराहट",
+      "वाहन (हॉर्न), हवाई जहाज, औद्योगिक मशीनें, लाउडस्पीकर और निर्माण कार्य",
+      "पक्षियों की चहचहाहट",
+      "बहती नदी की आवाज"
+    ],
+    "a": 1
+  },
+  {
+    "q": "नगरीय क्षेत्रों में जल भराव और बाढ़ की स्थिति (Urban Floods) का मुख्य कारण क्या है?",
+    "options": [
+      "नदियों का सूखना",
+      "केवल अत्यधिक पेड़ होना",
+      "कम वर्षा होना",
+      "अनियोजित निर्माण, प्राकृतिक जल निकासी मार्गों का अवरुद्ध होना और कंक्रीट का फैलाव"
+    ],
+    "a": 3
+  },
+  {
+    "q": "वायु प्रदूषण के कारण मानव स्वास्थ्य पर कौन-सा बुरा प्रभाव पड़ता है?",
+    "options": [
+      "रतौंधी",
+      "पेट का अल्सर",
+      "श्वसन संबंधी रोग (दमा, ब्रोंकाइटिस), फेफड़ों का कैंसर और हृदय रोग",
+      "हड्डियों की कमजोरी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इलेक्ट्रॉनिक कचरे (E-Waste) में मुख्य रूप से कौन-से हानिकारक तत्व पाए जाते हैं?",
+    "options": [
+      "केवल कार्बन",
+      "केवल लोहा और तांबा",
+      "केवल प्लास्टिक",
+      "सीसा (Lead), पारा (Mercury), कैडमियम और बेरिलियम"
+    ],
+    "a": 3
+  },
+  {
+    "q": "नगरों में उत्पन्न होने वाले ठोस कचरे (Solid Waste) को क्या कहा जाता है?",
+    "options": [
+      "खतरनाक रसायन",
+      "नगरीय ठोस अपशिष्ट (Municipal Solid Waste)",
+      "ई-कचरा केवल",
+      "जैविक कचरा केवल"
+    ],
+    "a": 1
+  },
+  {
+    "q": "रालेगण सिद्धि (Ralegan Siddhi) गाँव पर्यावरण संरक्षण और सतत विकास के लिए विश्वभर में प्रसिद्ध है, यह किस राज्य में स्थित है?",
+    "options": [
+      "कर्नाटक",
+      "पंजाब",
+      "महाराष्ट्र (अहमदनगर जिला)",
+      "गुजरात"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पंजाब, हरियाणा और पश्चिमी उत्तर प्रदेश में मृदा निम्नीकरण का सबसे बड़ा कारण क्या है?",
+    "options": [
+      "अत्यधिक सिंचाई (Over-irrigation)",
+      "खनन",
+      "पवन अपरदन",
+      "झूम खेती"
+    ],
+    "a": 0
+  },
+  {
+    "q": "'धारावी' (Dharavi) जो एशिया की सबसे बड़ी गंदी बस्तियों (Slums) में से एक है, किस शहर में स्थित है?",
+    "options": [
+      "कोलकाता",
+      "दिल्ली",
+      "चेन्नई",
+      "मुंबई"
+    ],
+    "a": 3
+  },
+  {
+    "q": "झारखंड, छत्तीसगढ़ और मध्य प्रदेश में भू-निम्नीकरण का प्रमुख कारण कौन-सा है?",
+    "options": [
+      "समुद्री तूफान",
+      "नमक की परत",
+      "ओवर-इरिगेशन",
+      "खनन कार्य (Mining activities) और वनोन्मूलन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "गंगा नदी कानपुर और वाराणसी के बीच मुख्य रूप से किस कारण से अत्यधिक प्रदूषित है?",
+    "options": [
+      "केवल सिंचाई से",
+      "चमड़ा उद्योग, औद्योगिक कचरा और घरेलू सीवर के बहाव से",
+      "केवल नौकायन से",
+      "केवल धार्मिक स्नान से"
+    ],
+    "a": 1
+  },
+  {
+    "q": "NCERT कक्षा 12 भूगोल (भाग-2: भारत - लोग और अर्थव्यवस्था) के अध्याय 9: भौगोलिक परिप्रेक्ष्य में चयनित कुछ मुद्दे एवं समस्याएं (Geographical Perspectives on Selected Issues and Problems) से संबंधित 50 अति महत्वपूर्ण वस्तुनिष्ठ (Objective/MCQ) प्रश्न: पर्यावरणीय प्रदूषण (Environmental Pollution) किसे कहते हैं?",
+    "options": [
+      "केवल पेड़-पौधे लगाना",
+      "केवल वर्षा का होना",
+      "वायु में ऑक्सीजन का बढ़ना",
+      "प्राकृतिक पर्यावरण में हानिकारक या विषैले पदार्थों का मिलना जिससे पारिस्थितिकी संतुलन बिगड़ता है"
+    ],
+    "a": 3
+  },
+  {
+    "q": "वायु प्रदूषण के लिए उत्तरदायी प्रमुख विषैली गैसें कौन-सी हैं?",
+    "options": [
+      "ऑक्सीजन और नाइट्रोजन",
+      "जलवाष्प",
+      "सल्फर डाइऑक्साइड (SO 2 ​ ), नाइट्रोजन ऑक्साइड (NO x ​ ), कार्बन मोनोऑक्साइड (CO) और सीसा",
+      "आर्गन और हीलियम"
+    ],
+    "a": 2
+  },
+  {
+    "q": "कीटनाशकों और रासायनिक उर्वरकों के लगातार अत्यधिक प्रयोग से मिट्टी और खाद्य श्रृंखला में कौन-सा ज़हरीला प्रभाव उत्पन्न होता है?",
+    "options": [
+      "नाइट्रोजन स्थिरीकरण",
+      "जैव-आवर्धन (Biomagnification)",
+      "वाष्पोत्सर्जन",
+      "प्रकाश संश्लेषण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "ध्वनि प्रदूषण (Noise Pollution) की माप किस इकाई (Unit) में की जाती है?",
+    "options": [
+      "डेसिबल (dB)",
+      "वाट",
+      "पास्कल",
+      "मीटर"
+    ],
+    "a": 0
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

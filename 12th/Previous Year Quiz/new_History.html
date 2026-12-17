@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../index.html" style="text-decoration:none"><img src="../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "गांधी जी का जन्म कहाँ हुआ?",
+    "options": [
+      "दिल्ली",
+      "मुंबई",
+      "पोरबंदर",
+      "लखनऊ"
+    ],
+    "a": 2
+  },
+  {
+    "q": "गांधी पत्रिकाएँ?",
+    "options": [
+      "सभी",
+      "हरिजन",
+      "यंग इंडिया",
+      "नवजीवन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "संविधान गठन?",
+    "options": [
+      "1945",
+      "1948",
+      "1946",
+      "1947"
+    ],
+    "a": 2
+  },
+  {
+    "q": "नमक सत्याग्रह कहाँ से शुरू हुआ?",
+    "options": [
+      "वर्धा",
+      "साबरमती",
+      "दांडी",
+      "चंपारण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "स्वदेशी आंदोलन कब शुरू हुआ?",
+    "options": [
+      "1907",
+      "1910",
+      "1903",
+      "1905"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत के राष्ट्रपिता कौन हैं?",
+    "options": [
+      "नेहरू",
+      "गांधी जी",
+      "पटेल",
+      "बोस"
+    ],
+    "a": 1
+  },
+  {
+    "q": "मुस्लिम लीग की स्थापना कब हुई?",
+    "options": [
+      "1908",
+      "1907",
+      "1906",
+      "1905"
+    ],
+    "a": 2
+  },
+  {
+    "q": "गांधी-इरविन समझौता कब हुआ?",
+    "options": [
+      "1931",
+      "1930",
+      "1933",
+      "1932"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत का संविधान कब लागू हुआ?",
+    "options": [
+      "26 जनवरी 1949",
+      "1951",
+      "15 अगस्त 1947",
+      "26 जनवरी 1950"
+    ],
+    "a": 3
+  },
+  {
+    "q": "संविधान सभा की अंतिम बैठक कब हुई?",
+    "options": [
+      "26 नवम्बर 1949",
+      "24 जनवरी 1950",
+      "24 नवम्बर 1949",
+      "26 जनवरी 1950"
+    ],
+    "a": 0
+  },
+  {
+    "q": "अंतिम बैठक?",
+    "options": [
+      "26 Jan",
+      "26 Nov",
+      "24 Jan",
+      "24 Nov"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भगत सिंह को फाँसी कब दी गई?",
+    "options": [
+      "1932",
+      "1933",
+      "1930",
+      "1931"
+    ],
+    "a": 3
+  },
+  {
+    "q": "स्वराज पार्टी के संस्थापक कौन थे?",
+    "options": [
+      "मोतीलाल नेहरू",
+      "कोई नहीं",
+      "दोनों",
+      "चित्तरंजन दास"
+    ],
+    "a": 2
+  },
+  {
+    "q": "संविधान कब लागू हुआ?",
+    "options": [
+      "15 अगस्त 1947",
+      "26 जनवरी 1949",
+      "26 जनवरी 1950",
+      "2 अक्टूबर 1950"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भगत सिंह का जन्म कहाँ हुआ?",
+    "options": [
+      "कराची",
+      "लाहौर",
+      "अमृतसर",
+      "दिल्ली"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कांग्रेस के लाहौर अधिवेशन के अध्यक्ष कौन थे?",
+    "options": [
+      "बोस",
+      "पटेल",
+      "गांधी जी",
+      "नेहरू"
+    ],
+    "a": 3
+  },
+  {
+    "q": "द्वितीय विश्व युद्ध कब शुरू हुआ?",
+    "options": [
+      "1935",
+      "1941",
+      "1937",
+      "1939"
+    ],
+    "a": 3
+  },
+  {
+    "q": "दांडी यात्रा किसने शुरू की?",
+    "options": [
+      "नेहरू",
+      "गांधी जी",
+      "पटेल",
+      "बोस"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत की राजधानी दिल्ली कब बनी?",
+    "options": [
+      "1913",
+      "1910",
+      "1912",
+      "1911"
+    ],
+    "a": 3
+  },
+  {
+    "q": "‘What Congress and Gandhi Have Done…’ किसने लिखा?",
+    "options": [
+      "अंबेडकर",
+      "नेहरू",
+      "गांधी जी",
+      "बोस"
+    ],
+    "a": 0
+  },
+  {
+    "q": "स्वतंत्र भारत के प्रथम गृह मंत्री कौन थे?",
+    "options": [
+      "राजेंद्र प्रसाद",
+      "नेहरू",
+      "पटेल",
+      "राजगोपालाचारी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "1857 की क्रांति को क्या कहा जाता है?",
+    "options": [
+      "विद्रोह",
+      "स्वतंत्रता संग्राम",
+      "युद्ध",
+      "प्रथम स्वतंत्रता संग्राम"
+    ],
+    "a": 3
+  },
+  {
+    "q": "संविधान बनाने में कितना समय लगा?",
+    "options": [
+      "2 वर्ष",
+      "2 वर्ष 11 माह 18 दिन",
+      "3 वर्ष",
+      "2 वर्ष 10 माह"
+    ],
+    "a": 1
+  },
+  {
+    "q": "संविधान कब लागू हुआ?",
+    "options": [
+      "26 जनवरी 1950",
+      "26 जनवरी 1949",
+      "2 अक्टूबर 1950",
+      "15 अगस्त 1947"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सविनय अवज्ञा आंदोलन कब हुआ?",
+    "options": [
+      "1942",
+      "1930",
+      "1947",
+      "1920"
+    ],
+    "a": 1
+  },
+  {
+    "q": "गांधी जी की मृत्यु कब हुई?",
+    "options": [
+      "1948",
+      "1950",
+      "1949",
+      "1947"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भगत सिंह को फाँसी कब दी गई?",
+    "options": [
+      "1930",
+      "1932",
+      "1931",
+      "1933"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भगत सिंह का जन्म कहाँ हुआ?",
+    "options": [
+      "कराची",
+      "अमृतसर",
+      "लाहौर",
+      "दिल्ली"
+    ],
+    "a": 2
+  },
+  {
+    "q": "संविधान सभा का गठन कब हुआ?",
+    "options": [
+      "1947",
+      "1946",
+      "1945",
+      "1948"
+    ],
+    "a": 1
+  },
+  {
+    "q": "गांधी जी का जन्म कहाँ हुआ?",
+    "options": [
+      "लखनऊ",
+      "मुंबई",
+      "दिल्ली",
+      "पोरबंदर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "गांधी जी ने किस आश्रम की स्थापना की?",
+    "options": [
+      "सेवाग्राम",
+      "दोनों",
+      "कोई नहीं",
+      "साबरमती"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत का पहला प्रधानमंत्री कौन था?",
+    "options": [
+      "नेहरू",
+      "पटेल",
+      "राजेंद्र प्रसाद",
+      "बोस"
+    ],
+    "a": 0
+  },
+  {
+    "q": "कांग्रेस की स्थापना किसने की?",
+    "options": [
+      "एलन ऑक्टेवियन ह्यूम",
+      "गांधी",
+      "नेहरू",
+      "बोस"
+    ],
+    "a": 0
+  },
+  {
+    "q": "संविधान का निर्माण किसने किया?",
+    "options": [
+      "संविधान सभा",
+      "राजा",
+      "ब्रिटिश सरकार",
+      "संसद"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत छोड़ो आंदोलन का नारा क्या था?",
+    "options": [
+      "वंदे मातरम्",
+      "जय हिंद",
+      "स्वराज",
+      "करो या मरो"
+    ],
+    "a": 3
+  },
+  {
+    "q": "संविधान सभा का गठन किस योजना से हुआ?",
+    "options": [
+      "साइमन कमीशन",
+      "क्रिप्स मिशन",
+      "माउंटबेटन योजना",
+      "कैबिनेट मिशन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "दांडी मार्च किसके विरोध में था?",
+    "options": [
+      "नमक कर",
+      "शिक्षा नीति",
+      "रेल कर",
+      "कर व्यवस्था"
+    ],
+    "a": 0
+  },
+  {
+    "q": "संविधान सभा का गठन किस योजना से हुआ?",
+    "options": [
+      "क्रिप्स मिशन",
+      "कैबिनेट मिशन",
+      "माउंटबेटन योजना",
+      "साइमन कमीशन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "“जब पूरा राष्ट्र उठ खड़ा होता है…” यह कथन किसका है?",
+    "options": [
+      "गांधी जी",
+      "नेहरू",
+      "तिलक",
+      "सुभाष चंद्र बोस"
+    ],
+    "a": 3
+  },
+  {
+    "q": "असहयोग आंदोलन कब समाप्त हुआ?",
+    "options": [
+      "1922",
+      "1926",
+      "1924",
+      "1920"
+    ],
+    "a": 0
+  },
+  {
+    "q": "मजबूत केंद्र के समर्थक कौन थे?",
+    "options": [
+      "बोस",
+      "के. संथानम",
+      "नेहरू",
+      "पटेल"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सविनय अवज्ञा आंदोलन किसने शुरू किया?",
+    "options": [
+      "बोस",
+      "पटेल",
+      "गांधी जी",
+      "नेहरू"
+    ],
+    "a": 2
+  },
+  {
+    "q": "दांडी यात्रा किसने शुरू की?",
+    "options": [
+      "नेहरू",
+      "पटेल",
+      "बोस",
+      "गांधी जी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत का विभाजन कब हुआ?",
+    "options": [
+      "1946",
+      "1947",
+      "1945",
+      "1948"
+    ],
+    "a": 1
+  },
+  {
+    "q": "क्रिप्स मिशन भारत कब आया?",
+    "options": [
+      "1946",
+      "1940",
+      "1944",
+      "1942"
+    ],
+    "a": 3
+  },
+  {
+    "q": "नमक सत्याग्रह कहाँ से शुरू हुआ?",
+    "options": [
+      "चंपारण",
+      "दांडी",
+      "साबरमती",
+      "वर्धा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "कैबिनेट मिशन के सदस्य नहीं थे?",
+    "options": [
+      "माउंटबेटन",
+      "अलेक्जेंडर",
+      "क्रिप्स",
+      "लॉरेंस"
+    ],
+    "a": 0
+  },
+  {
+    "q": "संविधान सभा के मुख्य मसौदा समिति अध्यक्ष कौन थे?",
+    "options": [
+      "राजेंद्र प्रसाद",
+      "नेहरू",
+      "अंबेडकर",
+      "पटेल"
+    ],
+    "a": 2
+  },
+  {
+    "q": "संविधान सभा के अध्यक्ष कौन थे?",
+    "options": [
+      "राजेंद्र प्रसाद",
+      "नेहरू",
+      "अंबेडकर",
+      "पटेल"
+    ],
+    "a": 0
+  },
+  {
+    "q": "बंगाल विभाजन कब हुआ?",
+    "options": [
+      "1903",
+      "1907",
+      "1910",
+      "1905"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पूर्ण स्वराज का प्रस्ताव कब पारित हुआ?",
+    "options": [
+      "1930",
+      "1929",
+      "1928",
+      "1927"
+    ],
+    "a": 1
+  },
+  {
+    "q": "मजबूत केंद्र किसने कहा?",
+    "options": [
+      "संथानम",
+      "नेहरू",
+      "बोस",
+      "पटेल"
+    ],
+    "a": 0
+  },
+  {
+    "q": "INA के नेता कौन थे?",
+    "options": [
+      "गांधी जी",
+      "नेहरू",
+      "पटेल",
+      "सुभाष चंद्र बोस"
+    ],
+    "a": 3
+  },
+  {
+    "q": "गांधी जी ने असहयोग आंदोलन कब शुरू किया?",
+    "options": [
+      "1920",
+      "1930",
+      "1942",
+      "1919"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘हिंद स्वराज’ का विषय क्या है?",
+    "options": [
+      "युद्ध",
+      "धर्म",
+      "शिक्षा",
+      "स्वराज"
+    ],
+    "a": 3
+  },
+  {
+    "q": "स्वतंत्र भारत के प्रथम गृह मंत्री कौन थे?",
+    "options": [
+      "राजेंद्र प्रसाद",
+      "पटेल",
+      "राजगोपालाचारी",
+      "नेहरू"
+    ],
+    "a": 1
+  },
+  {
+    "q": "प्लासी का युद्ध कब हुआ?",
+    "options": [
+      "1755",
+      "1764",
+      "1757",
+      "1760"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत स्वतंत्र कब हुआ?",
+    "options": [
+      "1945",
+      "1946",
+      "26 जनवरी 1950",
+      "15 अगस्त 1947"
+    ],
+    "a": 3
+  },
+  {
+    "q": "चौरी-चौरा कांड कब हुआ?",
+    "options": [
+      "1920",
+      "1922",
+      "1924",
+      "1926"
+    ],
+    "a": 1
+  },
+  {
+    "q": "संविधान सभा का गठन कब हुआ?",
+    "options": [
+      "1945",
+      "1947",
+      "1948",
+      "1946"
+    ],
+    "a": 3
+  },
+  {
+    "q": "गांधी जी की पत्रिकाएँ कौन सी हैं?",
+    "options": [
+      "सभी",
+      "हरिजन",
+      "यंग इंडिया",
+      "नवजीवन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "संविधान लागू कब हुआ?",
+    "options": [
+      "26 जनवरी 1950",
+      "15 अगस्त 1947",
+      "26 जनवरी 1949",
+      "1951"
+    ],
+    "a": 0
+  },
+  {
+    "q": "कांग्रेस की स्थापना कब हुई?",
+    "options": [
+      "1910",
+      "1905",
+      "1885",
+      "1890"
+    ],
+    "a": 2
+  },
+  {
+    "q": "संविधान सभा के अध्यक्ष कौन थे?",
+    "options": [
+      "राजेंद्र प्रसाद",
+      "पटेल",
+      "नेहरू",
+      "अंबेडकर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "गांधी जी को महात्मा किसने कहा?",
+    "options": [
+      "नेहरू",
+      "पटेल",
+      "टैगोर",
+      "बोस"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत का पहला आम चुनाव कब हुआ?",
+    "options": [
+      "1950",
+      "1952",
+      "1951",
+      "1953"
+    ],
+    "a": 1
+  },
+  {
+    "q": "1922 में गांधी जी के खिलाफ राजद्रोह का मुकदमा किसने चलाया?",
+    "options": [
+      "विलियम्स",
+      "जॉन ड्यूई",
+      "बूमफील्ड",
+      "लुई फिशर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "कैबिनेट मिशन के सदस्य नहीं थे?",
+    "options": [
+      "लॉरेंस",
+      "अलेक्जेंडर",
+      "क्रिप्स",
+      "माउंटबेटन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "जलियाँवाला बाग हत्याकांड कब हुआ?",
+    "options": [
+      "1923",
+      "1917",
+      "1921",
+      "1919"
+    ],
+    "a": 3
+  },
+  {
+    "q": "द्वितीय गोलमेज सम्मेलन के समय वायसराय कौन थे?",
+    "options": [
+      "वेवेल",
+      "विलिंगडन",
+      "चेम्सफोर्ड",
+      "इरविन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "संविधान सभा के अध्यक्ष कौन थे?",
+    "options": [
+      "राजेंद्र प्रसाद",
+      "नेहरू",
+      "पटेल",
+      "अंबेडकर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "संविधान कब लागू हुआ?",
+    "options": [
+      "15 अगस्त 1947",
+      "26 जनवरी 1949",
+      "26 जनवरी 1950",
+      "2 अक्टूबर 1950"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भगत सिंह को फाँसी कब दी गई?",
+    "options": [
+      "1933",
+      "1931",
+      "1930",
+      "1932"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कांग्रेस के लाहौर अधिवेशन के अध्यक्ष कौन थे?",
+    "options": [
+      "बोस",
+      "पटेल",
+      "नेहरू",
+      "गांधी जी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘What Congress and Gandhi Have Done…’ किसने लिखा?",
+    "options": [
+      "नेहरू",
+      "बोस",
+      "गांधी जी",
+      "अंबेडकर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत छोड़ो आंदोलन कब हुआ?",
+    "options": [
+      "1930",
+      "1940",
+      "1947",
+      "1942"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत के प्रथम राष्ट्रपति कौन थे?",
+    "options": [
+      "अंबेडकर",
+      "राजेंद्र प्रसाद",
+      "नेहरू",
+      "पटेल"
+    ],
+    "a": 1
+  },
+  {
+    "q": "संविधान बनाने में कितना समय लगा?",
+    "options": [
+      "2 वर्ष",
+      "3 वर्ष",
+      "2 वर्ष 10 माह",
+      "2 वर्ष 11 माह 18 दिन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "1929 के लाहौर अधिवेशन के अध्यक्ष कौन थे?",
+    "options": [
+      "बोस",
+      "पटेल",
+      "जवाहरलाल नेहरू",
+      "गांधी जी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "संविधान सभा के अध्यक्ष कौन थे?",
+    "options": [
+      "पटेल",
+      "राजेंद्र प्रसाद",
+      "अंबेडकर",
+      "नेहरू"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत का संविधान किस देश से प्रेरित है?",
+    "options": [
+      "अमेरिका",
+      "सभी",
+      "ब्रिटेन",
+      "फ्रांस"
+    ],
+    "a": 1
+  },
+  {
+    "q": "‘जन गण मन’ किसने लिखा?",
+    "options": [
+      "प्रेमचंद",
+      "दिनकर",
+      "टैगोर",
+      "निराला"
+    ],
+    "a": 2
+  },
+  {
+    "q": "संविधान सभा की अंतिम बैठक कब हुई?",
+    "options": [
+      "24 नवम्बर 1949",
+      "26 नवम्बर 1949",
+      "26 जनवरी 1950",
+      "15 अगस्त 1947"
+    ],
+    "a": 1
+  },
+  {
+    "q": "‘हिंद स्वराज’ का विषय क्या है?",
+    "options": [
+      "शिक्षा",
+      "युद्ध",
+      "स्वराज",
+      "धर्म"
+    ],
+    "a": 2
+  },
+  {
+    "q": "साइमन कमीशन भारत कब आया?",
+    "options": [
+      "1925",
+      "1927",
+      "1930",
+      "1928"
+    ],
+    "a": 1
+  },
+  {
+    "q": "दांडी कहाँ स्थित है?",
+    "options": [
+      "राजस्थान",
+      "गुजरात",
+      "महाराष्ट्र",
+      "पंजाब"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत छोड़ो आंदोलन कब हुआ?",
+    "options": [
+      "1947",
+      "1942",
+      "1940",
+      "1930"
+    ],
+    "a": 1
+  },
+  {
+    "q": "‘हिंद स्वराज’ किसने लिखा?",
+    "options": [
+      "सुभाष चंद्र बोस",
+      "अंबेडकर",
+      "गांधी जी",
+      "तिलक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "संविधान सभा अध्यक्ष?",
+    "options": [
+      "नेहरू",
+      "राजेंद्र प्रसाद",
+      "पटेल",
+      "अंबेडकर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "दांडी यात्रा का उद्देश्य क्या था?",
+    "options": [
+      "कर वृद्धि",
+      "स्वतंत्रता",
+      "नमक कानून तोड़ना",
+      "शिक्षा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "गांधी जी द्वारा संपादित पत्रिकाएँ कौन-सी हैं?",
+    "options": [
+      "हरिजन",
+      "सभी",
+      "नवजीवन",
+      "यंग इंडिया"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कैबिनेट मिशन के सदस्य नहीं थे?",
+    "options": [
+      "क्रिप्स",
+      "अलेक्जेंडर",
+      "लॉरेंस",
+      "माउंटबेटन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "दांडी राज्य?",
+    "options": [
+      "Punjab",
+      "Maharashtra",
+      "Gujarat",
+      "Rajasthan"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘अछूतों के साथ कांग्रेस और गांधी ने क्या किया’ किसने लिखा?",
+    "options": [
+      "सुभाष",
+      "नेहरू",
+      "अंबेडकर",
+      "गांधी जी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "मजबूत केंद्र किसने कहा?",
+    "options": [
+      "संथानम",
+      "पटेल",
+      "बोस",
+      "नेहरू"
+    ],
+    "a": 0
+  },
+  {
+    "q": "स्वतंत्र भारत के प्रथम गृह मंत्री कौन थे?",
+    "options": [
+      "नेहरू",
+      "राजेंद्र प्रसाद",
+      "पटेल",
+      "राजगोपालाचारी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "दांडी किस राज्य में है?",
+    "options": [
+      "राजस्थान",
+      "पंजाब",
+      "महाराष्ट्र",
+      "गुजरात"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत के प्रथम राष्ट्रपति कौन थे?",
+    "options": [
+      "अंबेडकर",
+      "पटेल",
+      "राजेंद्र प्रसाद",
+      "नेहरू"
+    ],
+    "a": 2
+  },
+  {
+    "q": "ब्रिटिश शासन की शुरुआत कब मानी जाती है?",
+    "options": [
+      "1757",
+      "1857",
+      "1947",
+      "1600"
+    ],
+    "a": 0
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

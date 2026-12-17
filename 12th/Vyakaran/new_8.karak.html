@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../index.html" style="text-decoration:none"><img src="../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "अपादान कारक का विभक्ति-चिह्न क्या है?",
+    "options": [
+      "को",
+      "का",
+      "पर",
+      "से"
+    ],
+    "a": 3
+  },
+  {
+    "q": "'कलम से पत्र लिखा गया।' में करण कारक कौन है?",
+    "options": [
+      "पत्र",
+      "गया",
+      "लिखा",
+      "कलम"
+    ],
+    "a": 3
+  },
+  {
+    "q": "'किताब मेज पर है।' में अधिकरण कारक कौन है?",
+    "options": [
+      "मेज पर",
+      "है",
+      "पर",
+      "किताब"
+    ],
+    "a": 0
+  },
+  {
+    "q": "संबोधन कारक का सामान्य चिह्न है—",
+    "options": [
+      "हे!, अरे!, ओ!",
+      "से",
+      "को",
+      "का"
+    ],
+    "a": 0
+  },
+  {
+    "q": "'दिल्ली से पटना गया।' में अपादान कारक कौन है?",
+    "options": [
+      "पटना",
+      "गया",
+      "दिल्ली",
+      "दिल्ली से"
+    ],
+    "a": 3
+  },
+  {
+    "q": "करण कारक का विभक्ति-चिह्न क्या है?",
+    "options": [
+      "को",
+      "में",
+      "का",
+      "से"
+    ],
+    "a": 3
+  },
+  {
+    "q": "'मैंने गरीब को भोजन दिया।' में संप्रदान कारक कौन है?",
+    "options": [
+      "दिया",
+      "गरीब को",
+      "मैंने",
+      "भोजन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "'हे भगवान!' में कौन-सा कारक है?",
+    "options": [
+      "अधिकरण",
+      "कर्ता",
+      "संबोधन",
+      "कर्म"
+    ],
+    "a": 2
+  },
+  {
+    "q": "कारक का संबंध मुख्यतः किससे होता है?",
+    "options": [
+      "विशेषण",
+      "अव्यय",
+      "संज्ञा",
+      "क्रिया"
+    ],
+    "a": 3
+  },
+  {
+    "q": "कर्म कारक का विभक्ति-चिह्न क्या है?",
+    "options": [
+      "को",
+      "से",
+      "पर",
+      "में"
+    ],
+    "a": 0
+  },
+  {
+    "q": "'कमरे में छात्र बैठे हैं।' में अधिकरण कारक कौन है?",
+    "options": [
+      "हैं",
+      "कमरे में",
+      "छात्र",
+      "बैठे"
+    ],
+    "a": 1
+  },
+  {
+    "q": "'पेड़ से फल गिरा।' में अपादान कारक कौन है?",
+    "options": [
+      "पेड़ से",
+      "फल",
+      "गिरा",
+      "पेड़"
+    ],
+    "a": 0
+  },
+  {
+    "q": "कारक के कितने विभक्ति-चिह्न प्रमुख हैं?",
+    "options": [
+      "7",
+      "6",
+      "8",
+      "9"
+    ],
+    "a": 2
+  },
+  {
+    "q": "'राम ने रावण को बाण से मारा।' में करण कारक कौन है?",
+    "options": [
+      "राम",
+      "रावण",
+      "मारा",
+      "बाण से"
+    ],
+    "a": 3
+  },
+  {
+    "q": "'पेड़ से पत्ते गिरे।' में अपादान कारक कौन है?",
+    "options": [
+      "गिरे",
+      "पेड़",
+      "पेड़ से",
+      "पत्ते"
+    ],
+    "a": 2
+  },
+  {
+    "q": "हिंदी में कारकों की संख्या कितनी मानी जाती है?",
+    "options": [
+      "7",
+      "8",
+      "6",
+      "9"
+    ],
+    "a": 1
+  },
+  {
+    "q": "संबंध कारक का विभक्ति-चिह्न क्या है?",
+    "options": [
+      "पर",
+      "को",
+      "से",
+      "का, के, की"
+    ],
+    "a": 3
+  },
+  {
+    "q": "'शिक्षक ने छात्र को पुरस्कार दिया।' में संप्रदान कारक कौन है?",
+    "options": [
+      "दिया",
+      "पुरस्कार",
+      "शिक्षक",
+      "छात्र को"
+    ],
+    "a": 3
+  },
+  {
+    "q": "'मोहन ने गेंद फेंकी।' में कर्ता कारक कौन है?",
+    "options": [
+      "फेंकी",
+      "मोहन",
+      "गेंद",
+      "ने"
+    ],
+    "a": 1
+  },
+  {
+    "q": "'राम का घर' में संबंध कारक कौन है?",
+    "options": [
+      "राम",
+      "राम का",
+      "का",
+      "घर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "क्रिया को करने वाला क्या कहलाता है?",
+    "options": [
+      "कर्म",
+      "संप्रदान",
+      "कर्ता",
+      "करण"
+    ],
+    "a": 2
+  },
+  {
+    "q": "'ने' किस कारक का चिह्न है?",
+    "options": [
+      "कर्ता",
+      "करण",
+      "संबंध",
+      "कर्म"
+    ],
+    "a": 0
+  },
+  {
+    "q": "क्रिया के आधार या स्थान को बताने वाला कारक है—",
+    "options": [
+      "अधिकरण",
+      "करण",
+      "कर्म",
+      "संप्रदान"
+    ],
+    "a": 0
+  },
+  {
+    "q": "'का, के, की' किस कारक के चिह्न हैं?",
+    "options": [
+      "संप्रदान",
+      "संबंध",
+      "करण",
+      "कर्म"
+    ],
+    "a": 1
+  },
+  {
+    "q": "दो संज्ञाओं के संबंध को बताने वाला कारक है—",
+    "options": [
+      "करण",
+      "अधिकरण",
+      "कर्म",
+      "संबंध"
+    ],
+    "a": 3
+  },
+  {
+    "q": "'वह बस से गया।' में करण कारक कौन है?",
+    "options": [
+      "गया",
+      "बस",
+      "वह",
+      "से"
+    ],
+    "a": 1
+  },
+  {
+    "q": "'गुरु ने शिष्य को ज्ञान दिया।' में कर्म कारक कौन है?",
+    "options": [
+      "शिष्य को",
+      "ज्ञान",
+      "गुरु",
+      "दिया"
+    ],
+    "a": 1
+  },
+  {
+    "q": "'राम ने पत्र लिखा।' में कर्ता कारक कौन है?",
+    "options": [
+      "पत्र",
+      "लिखा",
+      "ने",
+      "राम"
+    ],
+    "a": 3
+  },
+  {
+    "q": "जिस पर क्रिया का फल पड़ता है, वह कहलाता है—",
+    "options": [
+      "कर्ता",
+      "करण",
+      "अपादान",
+      "कर्म"
+    ],
+    "a": 3
+  },
+  {
+    "q": "संप्रदान कारक का विभक्ति-चिह्न क्या है?",
+    "options": [
+      "पर",
+      "से",
+      "में",
+      "को, के लिए"
+    ],
+    "a": 3
+  },
+  {
+    "q": "अलग होने का भाव किस कारक से व्यक्त होता है?",
+    "options": [
+      "संबंध",
+      "करण",
+      "अपादान",
+      "कर्म"
+    ],
+    "a": 2
+  },
+  {
+    "q": "'को' मुख्यतः किस कारक का चिह्न है?",
+    "options": [
+      "अधिकरण",
+      "करण",
+      "कर्म",
+      "संबंध"
+    ],
+    "a": 2
+  },
+  {
+    "q": "'सीता ने पत्र लिखा।' में कर्म कारक कौन है?",
+    "options": [
+      "ने",
+      "लिखा",
+      "सीता",
+      "पत्र"
+    ],
+    "a": 3
+  },
+  {
+    "q": "हिंदी में कुल कितने कारक हैं?",
+    "options": [
+      "8",
+      "6",
+      "7",
+      "9"
+    ],
+    "a": 0
+  },
+  {
+    "q": "'अरे मित्र! इधर आओ।' में संबोधन कारक कौन है?",
+    "options": [
+      "इधर",
+      "आओ",
+      "मित्र",
+      "अरे"
+    ],
+    "a": 2
+  },
+  {
+    "q": "हिंदी व्याकरण में कारक का अध्ययन किस भाग में किया जाता है?",
+    "options": [
+      "छंद-विचार",
+      "शब्द-विचार",
+      "वर्ण-विचार",
+      "वाक्य-विचार"
+    ],
+    "a": 1
+  },
+  {
+    "q": "संज्ञा या सर्वनाम का क्रिया से संबंध बताने वाले रूप को क्या कहते हैं?",
+    "options": [
+      "कारक",
+      "समास",
+      "काल",
+      "वाच्य"
+    ],
+    "a": 0
+  },
+  {
+    "q": "'भारत का संविधान' में संबंध कारक कौन है?",
+    "options": [
+      "संविधान",
+      "भारत",
+      "भारत का",
+      "का"
+    ],
+    "a": 2
+  },
+  {
+    "q": "'माँ ने बच्चे को दूध दिया।' में संप्रदान कारक कौन है?",
+    "options": [
+      "माँ",
+      "बच्चे को",
+      "दूध",
+      "दिया"
+    ],
+    "a": 1
+  },
+  {
+    "q": "'हे राम! मेरी सहायता करो।' में संबोधन कारक कौन है?",
+    "options": [
+      "सहायता",
+      "राम",
+      "करो",
+      "हे"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अधिकरण कारक का विभक्ति-चिह्न क्या है?",
+    "options": [
+      "से",
+      "में, पर",
+      "का",
+      "को"
+    ],
+    "a": 1
+  },
+  {
+    "q": "'में, पर' किस कारक के चिह्न हैं?",
+    "options": [
+      "अपादान",
+      "अधिकरण",
+      "कर्म",
+      "कर्ता"
+    ],
+    "a": 1
+  },
+  {
+    "q": "'राम कलम से लिखता है।' में करण कारक कौन है?",
+    "options": [
+      "कलम",
+      "लिखता",
+      "राम",
+      "से"
+    ],
+    "a": 0
+  },
+  {
+    "q": "'सीता की पुस्तक' में संबंध कारक कौन है?",
+    "options": [
+      "पुस्तक",
+      "सीता की",
+      "सीता",
+      "की"
+    ],
+    "a": 1
+  },
+  {
+    "q": "'मंदिर में पूजा होती है।' में अधिकरण कारक कौन है?",
+    "options": [
+      "पूजा",
+      "मंदिर में",
+      "है",
+      "होती"
+    ],
+    "a": 1
+  },
+  {
+    "q": "'राम ने मोहन को बुलाया।' में कर्म कारक कौन है?",
+    "options": [
+      "राम",
+      "ने",
+      "बुलाया",
+      "मोहन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "जिसके लिए कार्य किया जाए, वह कौन-सा कारक है?",
+    "options": [
+      "संप्रदान",
+      "अधिकरण",
+      "करण",
+      "संबंध"
+    ],
+    "a": 0
+  },
+  {
+    "q": "कर्ता कारक का विभक्ति-चिह्न क्या है?",
+    "options": [
+      "को",
+      "का",
+      "ने",
+      "से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "जिस साधन से कार्य किया जाए, वह कौन-सा कारक है?",
+    "options": [
+      "करण",
+      "अपादान",
+      "अधिकरण",
+      "कर्म"
+    ],
+    "a": 0
+  },
+  {
+    "q": "संबोधन कारक का प्रयोग किसके लिए होता है?",
+    "options": [
+      "संबंध बताने के लिए",
+      "पुकारने के लिए",
+      "साधन बताने के लिए",
+      "स्थान बताने के लिए"
+    ],
+    "a": 1
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

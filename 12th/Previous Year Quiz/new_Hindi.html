@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../index.html" style="text-decoration:none"><img src="../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "‘जूठन’ विधा?",
+    "options": [
+      "नाटक",
+      "शब्दचित्र",
+      "रेखाचित्र",
+      "आत्मकथा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "‘पेड़ से पत्ता गिरा’ कारक?",
+    "options": [
+      "करण",
+      "संबंध",
+      "कर्ता",
+      "अपादान"
+    ],
+    "a": 3
+  },
+  {
+    "q": "‘लेखक’ संज्ञा?",
+    "options": [
+      "व्यक्तिवाचक",
+      "जातिवाचक",
+      "समूहवाचक",
+      "भाववाचक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "विनय पत्रिका?",
+    "options": [
+      "नाभादास",
+      "सूरदास",
+      "तुलसीदास",
+      "भूषण"
+    ],
+    "a": 2
+  },
+  {
+    "q": "चातकी?",
+    "options": [
+      "स्वाति नक्षत्र",
+      "अन्य",
+      "भरणी",
+      "चित्रा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "गैंग्रीन?",
+    "options": [
+      "तिरिछ",
+      "शिक्षा",
+      "उसने कहा था",
+      "रोज"
+    ],
+    "a": 0
+  },
+  {
+    "q": "शुद्ध शब्द?",
+    "options": [
+      "परिक्षण",
+      "प्रसाद",
+      "प्रनाम",
+      "परीक्षण"
+    ],
+    "a": 3
+  },
+  {
+    "q": "तुलसीदास का जन्म किस वर्ष हुआ था?",
+    "options": [
+      "1545 ई०",
+      "1643 ई०",
+      "1443 ई०",
+      "1543 ई०"
+    ],
+    "a": 3
+  },
+  {
+    "q": "नामवर सिंह जन्म?",
+    "options": [
+      "राँची",
+      "लखनऊ",
+      "वाराणसी",
+      "पटना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘अभ्यागत’ संधि?",
+    "options": [
+      "अभी+आगत",
+      "अभिक+गत",
+      "अभि+गत",
+      "अभि+आगत"
+    ],
+    "a": 3
+  },
+  {
+    "q": "‘प्रथम’ का विशेषण?",
+    "options": [
+      "प्रार्थना",
+      "प्राथमिक",
+      "पृथक",
+      "प्रयास"
+    ],
+    "a": 1
+  },
+  {
+    "q": "रघुवीर सहाय के अनुसार कौन अपनी जय-जयकार कराता है?",
+    "options": [
+      "जनता",
+      "कृषक",
+      "अधिनायक",
+      "हरचना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘खिलौना’ कविता?",
+    "options": [
+      "गाँव का घर",
+      "हार-जीत",
+      "पुत्र-वियोग",
+      "अधिनायक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘ष’ का स्थान?",
+    "options": [
+      "मूर्धा",
+      "कंठ",
+      "तालु",
+      "दन्त"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘उपवन’ उपसर्ग?",
+    "options": [
+      "वन",
+      "उप",
+      "उद",
+      "आ"
+    ],
+    "a": 1
+  },
+  {
+    "q": "‘उसने कहा था’ पाठ का कौन पात्र नहीं है?",
+    "options": [
+      "वीरम सिंह",
+      "पोल्हुराम",
+      "वजीरा सिंह",
+      "बोधा सिंह"
+    ],
+    "a": 3
+  },
+  {
+    "q": "चतुर का पर्याय?",
+    "options": [
+      "भूषण",
+      "प्रवीण",
+      "वेदना",
+      "संवेदना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "‘एक पंथ दो काज’ अर्थ?",
+    "options": [
+      "लाभ",
+      "एक साथ दो काम",
+      "असंभव कार्य",
+      "यात्रा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "राष्ट्रकवि के रूप में कौन प्रसिद्ध हुए?",
+    "options": [
+      "रघुवीर सहाय",
+      "निराला",
+      "रामधारी सिंह दिनकर",
+      "जयशंकर प्रसाद"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘आँखों से देखा’ कारक?",
+    "options": [
+      "कर्म",
+      "संबंध",
+      "करण",
+      "कर्ता"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘कौन आ रहा है’— किस सर्वनाम का उदाहरण है?",
+    "options": [
+      "संबंधवाचक",
+      "निजवाचक",
+      "पुरुषवाचक",
+      "प्रश्नवाचक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "‘तिरिछ’ पाठ की विधा क्या है?",
+    "options": [
+      "रेखाचित्र",
+      "ऐतिहासिक पत्र",
+      "संस्मरण",
+      "कहानी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "‘आलोक पढ़कर गया’ क्रिया?",
+    "options": [
+      "नामबोधक",
+      "अकर्मक",
+      "पूर्वकालिक",
+      "प्रेरणार्थक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘राम ने कहा होगा’ वाक्य?",
+    "options": [
+      "इच्छा",
+      "संदेह",
+      "आज्ञा",
+      "निषेध"
+    ],
+    "a": 1
+  },
+  {
+    "q": "विसर्ग संधि?",
+    "options": [
+      "महर्षि",
+      "यशोधरा",
+      "गायक",
+      "सज्जन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘कृपणता’ किस संज्ञा का उदाहरण?",
+    "options": [
+      "समूहवाचक",
+      "व्यक्तिवाचक",
+      "भाववाचक",
+      "जातिवाचक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘यह नया माल है’— ‘नया’?",
+    "options": [
+      "सर्वनाम",
+      "संज्ञा",
+      "क्रिया",
+      "विशेषण"
+    ],
+    "a": 3
+  },
+  {
+    "q": "शब्द के बाद लगने वाला?",
+    "options": [
+      "उपसर्ग",
+      "अव्यय",
+      "प्रत्यय",
+      "वचन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘खिचड़ी’ शब्द?",
+    "options": [
+      "तत्सम",
+      "देशज",
+      "विदेशी",
+      "तद्भव"
+    ],
+    "a": 1
+  },
+  {
+    "q": "चेखव किस देश के निवासी थे?",
+    "options": [
+      "जापान",
+      "ब्रिटेन",
+      "रूस",
+      "अमेरिका"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘गाँव का घर’ कविता के कवि कौन हैं?",
+    "options": [
+      "अशोक वाजपेयी",
+      "भूषण",
+      "रघुवीर सहाय",
+      "ज्ञानेन्द्रपति"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किरण का पर्याय?",
+    "options": [
+      "आदित्य",
+      "ज्योति",
+      "अम्बर",
+      "पद्मा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "वर्ग का उच्चारण स्थान?",
+    "options": [
+      "तालु",
+      "कंठ",
+      "मूर्धा",
+      "ओष्ठ"
+    ],
+    "a": 1
+  },
+  {
+    "q": "‘मोती’ संज्ञा?",
+    "options": [
+      "समूहवाचक",
+      "व्यक्तिवाचक",
+      "जातिवाचक",
+      "द्रव्यवाचक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "वाच्य के कितने भेद हैं?",
+    "options": [
+      "तीन",
+      "पाँच",
+      "आठ",
+      "छह"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सुभद्रा कुमारी चौहान के पिता का नाम क्या था?",
+    "options": [
+      "ठाकुर रामनाथ सिंह",
+      "ठाकुर शंभुनाथ सिंह",
+      "ठाकुर रामानंद सिंह",
+      "ठाकुर शंभु सिंह"
+    ],
+    "a": 1
+  },
+  {
+    "q": "मोहन राकेश जन्म?",
+    "options": [
+      "अमृतसर",
+      "जयपुर",
+      "प्रयागराज",
+      "इलाहाबाद"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘अंडे के छिलके’ लेखक?",
+    "options": [
+      "अशोक वाजपेयी",
+      "मोहन राकेश",
+      "ज्ञानेन्द्रपति",
+      "रघुवीर सहाय"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘अभिलाषा’ उपसर्ग?",
+    "options": [
+      "लाशा",
+      "अभि",
+      "अव",
+      "अ"
+    ],
+    "a": 1
+  },
+  {
+    "q": "‘राष्ट्र’ विशेषण?",
+    "options": [
+      "राजकीय",
+      "देसी",
+      "राष्ट्रीय",
+      "राष्ट्राध्यक्ष"
+    ],
+    "a": 2
+  },
+  {
+    "q": "वैशाली महोत्सव?",
+    "options": [
+      "दिनकर",
+      "नागार्जुन",
+      "रघुवीर सहाय",
+      "माथुर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "‘सिपाही की माँ’ विधा?",
+    "options": [
+      "एकांकी",
+      "कहानी",
+      "रेखाचित्र",
+      "निबंध"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कामायनी पात्र नहीं?",
+    "options": [
+      "इड़ा",
+      "सरस्वती",
+      "श्रद्धा",
+      "मनु"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कारक के भेद?",
+    "options": [
+      "तीन",
+      "पाँच",
+      "छह",
+      "आठ"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इवान दिमित्रिच चेखव पेशे से क्या था?",
+    "options": [
+      "क्लर्क",
+      "डॉक्टर",
+      "प्रोफेसर",
+      "अभिनेता"
+    ],
+    "a": 0
+  },
+  {
+    "q": "शुद्ध शब्द?",
+    "options": [
+      "समीती",
+      "हिंदुस्तान",
+      "कवियत्री",
+      "ज्येष्ठ"
+    ],
+    "a": 3
+  },
+  {
+    "q": "वात्सल्य भाव के श्रेष्ठ कवि कौन हैं?",
+    "options": [
+      "सूरदास",
+      "कबीरदास",
+      "जायसी",
+      "भूषण"
+    ],
+    "a": 0
+  },
+  {
+    "q": "तत्सम शब्द?",
+    "options": [
+      "तत्सम",
+      "तद्भव",
+      "विदेशी",
+      "देशज"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘वृष्टि का अभाव’?",
+    "options": [
+      "अतिवृष्टि",
+      "आशातीत",
+      "अनावृष्टि",
+      "अप्रत्याशित"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘चतुर्भुज’ समास?",
+    "options": [
+      "बहुव्रीहि",
+      "कर्मधारय",
+      "तत्पुरुष",
+      "द्वंद्व"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भगत सिंह पत्र?",
+    "options": [
+      "बिस्मिल",
+      "सुखदेव",
+      "अशफाक",
+      "राजगुरु"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘रसोईघर’ समास?",
+    "options": [
+      "तत्पुरुष",
+      "अव्ययीभाव",
+      "द्विगु",
+      "बहुव्रीहि"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘जल’ शब्द क्या है?",
+    "options": [
+      "उभयलिंग",
+      "इनमें से कोई नहीं",
+      "स्त्रीलिंग",
+      "पुल्लिंग"
+    ],
+    "a": 3
+  },
+  {
+    "q": "ओमप्रकाश वाल्मीकि जन्म?",
+    "options": [
+      "बनारस",
+      "मुजफ्फरनगर",
+      "प्रयागराज",
+      "अमृतसर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "रामधारी सिंह दिनकर किस युग के कवि हैं?",
+    "options": [
+      "छायावादोत्तर युग",
+      "द्विवेदी युग",
+      "प्रयोगवाद",
+      "भारतेन्दु युग"
+    ],
+    "a": 0
+  },
+  {
+    "q": "अष्टयाम भाषा?",
+    "options": [
+      "राजस्थानी",
+      "मैथिली",
+      "खड़ीबोली",
+      "ब्रजभाषा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "दलित साहित्य?",
+    "options": [
+      "नाटक",
+      "उपन्यास",
+      "आलोचना",
+      "निबंध"
+    ],
+    "a": 1
+  },
+  {
+    "q": "‘देश-विदेश’ समास?",
+    "options": [
+      "अव्ययीभाव",
+      "तत्पुरुष",
+      "कर्मधारय",
+      "द्वंद्व"
+    ],
+    "a": 3
+  },
+  {
+    "q": "राजा नंददेव किस राजवंश से संबंधित थे?",
+    "options": [
+      "चोलवंश",
+      "पालवंश",
+      "कर्णाट वंश",
+      "मल्ल राजवंश"
+    ],
+    "a": 3
+  },
+  {
+    "q": "‘गोली से घायल बच्चे की हालत खराब है’— रेखांकित अंश किस पदबंध का उदाहरण है?",
+    "options": [
+      "संज्ञा",
+      "क्रियाविशेषण",
+      "विशेषण",
+      "सर्वनाम"
+    ],
+    "a": 2
+  },
+  {
+    "q": "जयप्रकाश नारायण का जन्म वर्ष क्या है?",
+    "options": [
+      "1902 ई०",
+      "1910 ई०",
+      "1912 ई०",
+      "1909 ई०"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘ओ सदानीरा’ हिंदी साहित्य में किस विधा के अंतर्गत है?",
+    "options": [
+      "उपन्यास",
+      "नाटक",
+      "यात्रा-वृत्तांत",
+      "निबंध"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘कुछ खा लो’ किस सर्वनाम का उदाहरण है?",
+    "options": [
+      "अनिश्चयवाचक",
+      "निजवाचक",
+      "प्रश्नवाचक",
+      "निश्चयवाचक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "शमशेर बहादुर सिंह?",
+    "options": [
+      "उषा",
+      "संध्या",
+      "दोपहर",
+      "रजनी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "रघुवीर सहाय जन्म?",
+    "options": [
+      "लखनऊ",
+      "पटना",
+      "इलाहाबाद",
+      "वाराणसी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘प्रेम के पीर’ के कवि कौन हैं?",
+    "options": [
+      "जायसी",
+      "कबीरदास",
+      "तुलसीदास",
+      "सूरदास"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘मनुष्य’ किस संज्ञा का उदाहरण?",
+    "options": [
+      "व्यक्तिवाचक",
+      "जातिवाचक",
+      "गुणवाचक",
+      "द्रव्यवाचक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कौन लेखक कभी मंत्री, शिक्षामंत्री और प्रधानमंत्री रह चुके हैं?",
+    "options": [
+      "गाइ द मोपासां",
+      "इनमें से कोई नहीं",
+      "हेनरी लोपेज",
+      "अंतोन चेखव"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सर्वनाम के कितने भेद होते हैं?",
+    "options": [
+      "चार",
+      "छह",
+      "पाँच",
+      "दो"
+    ],
+    "a": 1
+  },
+  {
+    "q": "‘सब धन’ कौन विशेषण है?",
+    "options": [
+      "गुणवाचक",
+      "सार्वनामिक",
+      "परिमाण",
+      "संख्यावाचक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "तुलसीदास पिता?",
+    "options": [
+      "आत्माराम पंडित",
+      "आत्माराम मिश्र",
+      "आत्माराम तिवारी",
+      "आत्माराम दुबे"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पुल्लिंग शब्द?",
+    "options": [
+      "सहयोग",
+      "क़मीज़",
+      "टोप",
+      "संस्था"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘ओ सदानीरा’",
+    "options": [
+      "रोज",
+      "ओ सदानीरा",
+      "तिरिछ",
+      "सिपाही की माँ"
+    ],
+    "a": 1
+  },
+  {
+    "q": "रानी खेत किस पाठ में?",
+    "options": [
+      "ओ सदानीरा",
+      "रोज",
+      "हँसते हुए मेरा अकेलापन",
+      "सिपाही की माँ"
+    ],
+    "a": 3
+  },
+  {
+    "q": "नामवर सिंह पुरस्कार?",
+    "options": [
+      "सरस्वती",
+      "साहित्य अकादमी",
+      "ज्ञानपीठ",
+      "व्यास"
+    ],
+    "a": 1
+  },
+  {
+    "q": "‘दिन’ विशेषण?",
+    "options": [
+      "सुदिन",
+      "दैनिक",
+      "दिनभर",
+      "दिवाकर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भगत सिंह के चाचा अजीत सिंह ने किस आंदोलन का संचालन किया?",
+    "options": [
+      "प्रभुद्ध भारत",
+      "मुक्ति संग्राम",
+      "युवा संग्राम",
+      "स्वदेशी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "अभिमान का पर्याय?",
+    "options": [
+      "अहंकार",
+      "अरण्य",
+      "तिमिर",
+      "कृतज्ञता"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘कौमुदी’ कविता केंद्र की स्थापना किसने की?",
+    "options": [
+      "अशोक वाजपेयी",
+      "रघुवीर सहाय",
+      "अज्ञेय",
+      "दिनकर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "मोहन राकेश माता?",
+    "options": [
+      "निर्मला कौर",
+      "प्रकाश कौर",
+      "भावना कौर",
+      "बच्चन कौर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "द्वंद्व समास?",
+    "options": [
+      "राजपुर",
+      "फल-फूल",
+      "जलघर",
+      "रामराज"
+    ],
+    "a": 1
+  },
+  {
+    "q": "विनोद कुमार शुक्ल किस विश्वविद्यालय में एसोसिएट प्रोफेसर रहे?",
+    "options": [
+      "इंदिरा गांधी कृषि विश्वविद्यालय",
+      "डॉ. राजेंद्र प्रसाद केंद्रीय कृषि विश्वविद्यालय",
+      "बिहार कृषि विश्वविद्यालय",
+      "पंजाब कृषि विश्वविद्यालय"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सेना का पर्याय?",
+    "options": [
+      "तात",
+      "पुष्प",
+      "भवानी",
+      "वाहिनी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "‘कौन’ किस सर्वनाम का उदाहरण है?",
+    "options": [
+      "प्रश्नवाचक",
+      "संबंधवाचक",
+      "निजवाचक",
+      "पुरुषवाचक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "प्रत्यय?",
+    "options": [
+      "य",
+      "व",
+      "आ",
+      "त्व"
+    ],
+    "a": 3
+  },
+  {
+    "q": "‘बोलने से मनुष्य…’",
+    "options": [
+      "बातचीत",
+      "जूठन",
+      "रोज",
+      "तिरिछ"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भूषण के आश्रयदाता?",
+    "options": [
+      "शहूजी",
+      "सभी",
+      "छत्रसाल",
+      "शिवाजी"
+    ],
+    "a": 1
+  },
+  {
+    "q": "‘मील का पत्थर’ कहानी?",
+    "options": [
+      "पंच परमेश्वर",
+      "रोज",
+      "तिरिछ",
+      "उसने कहा था"
+    ],
+    "a": 1
+  },
+  {
+    "q": "‘अच्छाई’ संज्ञा?",
+    "options": [
+      "समूहवाचक",
+      "जातिवाचक",
+      "व्यक्तिवाचक",
+      "भाववाचक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "नामवर सिंह पिता?",
+    "options": [
+      "रामनगर सिंह",
+      "नागेश्वर सिंह",
+      "नारायण सिंह",
+      "नागर सिंह"
+    ],
+    "a": 2
+  },
+  {
+    "q": "शुद्ध वाक्य कौन सा है?",
+    "options": [
+      "विकृत विकल्प",
+      "तुम, मैं और वह चलेगा",
+      "विकृत विकल्प",
+      "मैं सारी पुस्तक पढ़ डाली"
+    ],
+    "a": 3
+  },
+  {
+    "q": "‘बंधी हुई मुट्ठियाँ’?",
+    "options": [
+      "उषा",
+      "अधिनायक",
+      "पुत्र-वियोग",
+      "जन-जन का चेहरा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "मुक्तिबोध आत्मा?",
+    "options": [
+      "मूर्त",
+      "एक",
+      "अनेक",
+      "अमूर्त"
+    ],
+    "a": 3
+  },
+  {
+    "q": "‘जीव-जन्तु’ समास?",
+    "options": [
+      "द्विगु",
+      "अव्ययीभाव",
+      "कर्मधारय",
+      "द्वंद्व"
+    ],
+    "a": 3
+  },
+  {
+    "q": "‘नायक’ स्त्रीलिंग?",
+    "options": [
+      "नटकी",
+      "अभिनेत्री",
+      "नायकी",
+      "नायिका"
+    ],
+    "a": 3
+  },
+  {
+    "q": "‘दिनेश पढ़ रहा है’ काल?",
+    "options": [
+      "संदिग्ध",
+      "सामान्य",
+      "पूर्ण वर्तमान",
+      "तात्कालिक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "‘बादल घिरे और मोर नाचने लगे’— कौन वाक्य है?",
+    "options": [
+      "संयुक्त",
+      "इनमें से कोई नहीं",
+      "सरल",
+      "मिश्र"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘कार मेन’ किस कहानी का पात्र है?",
+    "options": [
+      "क्लर्क की मौत",
+      "रोज",
+      "पेशगी",
+      "तिरिछ"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘त्रिकोण’ समास?",
+    "options": [
+      "तत्पुरुष",
+      "द्वंद्व",
+      "द्विगु",
+      "नञ"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘पुष्प’ विशेषण?",
+    "options": [
+      "पुष्पित",
+      "पुष्पमाला",
+      "पुष्पा",
+      "फूलमाला"
+    ],
+    "a": 0
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

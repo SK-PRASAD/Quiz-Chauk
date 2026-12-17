@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "पेट्रो-रसायन उद्योग के लिए सबसे महत्त्वपूर्ण कच्चा माल क्या है?",
+    "options": [
+      "कपास",
+      "बॉक्साइट",
+      "खनिज तेल (क्रूड ऑयल)",
+      "चूना पत्थर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "प्लास्टिक किस उद्योग का उत्पाद है?",
+    "options": [
+      "धातु उद्योग",
+      "कृषि आधारित उद्योग",
+      "वन आधारित उद्योग",
+      "पेट्रो-रसायन (Petro-chemical) उद्योग"
+    ],
+    "a": 3
+  },
+  {
+    "q": "आकार के आधार पर उद्योगों को कितने भागों में बाँटा गया है?",
+    "options": [
+      "3",
+      "4",
+      "2",
+      "5"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा खनिज आधारित उद्योग (Mineral-based Industry) है?",
+    "options": [
+      "सूती वस्त्र उद्योग",
+      "चमड़ा उद्योग",
+      "ताँबा प्रगलन उद्योग",
+      "कागज़ उद्योग"
+    ],
+    "a": 2
+  },
+  {
+    "q": "द्वितीयक क्रियाओं (Secondary Activities) का मुख्य कार्य क्या है?",
+    "options": [
+      "प्राकृतिक संसाधनों का मूल्य संवर्धन और रूप परिवर्तन करना",
+      "कच्चे माल को बिना बदले बेचना",
+      "केवल परिवहन सेवा प्रदान करना",
+      "फसलों का उत्पादन करना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "'स्वच्छंद उद्योग' (Footloose Industries) की मुख्य विशेषता क्या है?",
+    "options": [
+      "इनमें बहुत अधिक प्रदूषण होता है",
+      "ये केवल खानों के पास लगाए जाते हैं",
+      "ये किसी विशिष्ट कच्चे माल पर निर्भर नहीं होते और कहीं भी स्थापित किए जा सकते हैं",
+      "इनमें केवल भारी कच्चे माल का उपयोग होता है"
+    ],
+    "a": 2
+  },
+  {
+    "q": "'सफेद कॉलर' (White Collar) श्रमिक किन्हें कहा जाता है?",
+    "options": [
+      "कारखाने में शारीरिक श्रम करने वाले मज़दूरों को",
+      "खेत में काम करने वाले किसानों को",
+      "खानों में काम करने वाले श्रमिकों को",
+      "व्यावसायिक एवं उच्च प्रशासनिक कार्यों में लगे कर्मचारियों को"
+    ],
+    "a": 3
+  },
+  {
+    "q": "'संबद्धता/समुच्चयन अर्थव्यवस्था' (Agglomeration Economies) का क्या अर्थ है?",
+    "options": [
+      "विदेशों में उद्योग लगाना",
+      "कई उद्योगों का एक स्थान पर एकत्र होकर एक-दूसरे के लाभ एवं सुविधाओं का उपयोग करना",
+      "केवल कृषि और उद्योगों का मिलन",
+      "उद्योगों का अलग-अलग दूर होना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सिलिकॉन वैली (Silicon Valley) कहाँ स्थित है और यह किस उद्योग के लिए प्रसिद्ध है?",
+    "options": [
+      "बर्लिन (जर्मनी) — रसायन उद्योग",
+      "लंदन (UK) — वस्त्र उद्योग",
+      "सैन फ्रांसिस्को के पास (USA) — उच्च प्रौद्योगिकी/सॉफ्टवेयर उद्योग",
+      "टोक्यो (जापान) — ऑटोमोबाइल उद्योग"
+    ],
+    "a": 2
+  },
+  {
+    "q": "'नीला कॉलर' (Blue Collar) श्रमिक किन्हें कहा जाता है?",
+    "options": [
+      "डॉक्टरों और वकीलों को",
+      "शोधकर्ताओं को",
+      "कंप्यूटर प्रोग्रामरों को",
+      "प्रत्यक्ष रूप से उत्पादन (शारीरिक श्रम) करने वाले श्रमिकों को"
+    ],
+    "a": 3
+  },
+  {
+    "q": "कुटीर उद्योग की प्रमुख विशेषता क्या है?",
+    "options": [
+      "इसमें बड़ी-बड़ी मशीनों और भारी पूँजी का प्रयोग होता है",
+      "इसमें हज़ारों मज़दूर काम करते हैं",
+      "इसमें परिवार के सदस्य स्थानीय कच्चे माल से घर पर ही वस्तुएँ बनाते हैं",
+      "इसमें विदेशों से कच्चा माल मंगाया जाता है"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इलेक्ट्रॉनिक्स उद्योग किस प्रकार के उद्योग का उदाहरण है?",
+    "options": [
+      "स्वच्छंद उद्योग (Footloose Industry)",
+      "कुटीर उद्योग",
+      "प्राथमिक उद्योग",
+      "भारी खनिज उद्योग"
+    ],
+    "a": 0
+  },
+  {
+    "q": "वस्त्र निर्माण उद्योग में प्रयुक्त 'कॉटन जिनिंग' (Cotton Ginning) का क्या अर्थ है?",
+    "options": [
+      "कपास से बिनौले/बीज अलग करना",
+      "धागा बेचना",
+      "कपड़ों की सिलाई करना",
+      "कपड़ों की रंगाई करना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से किस महाद्वीप में उद्योगों का सबसे अधिक संकेंद्रण/विकास पाया जाता है?",
+    "options": [
+      "उत्तर अमेरिका और यूरोप",
+      "ऑस्ट्रेलिया",
+      "अफ्रीका",
+      "अंटार्कटिका"
+    ],
+    "a": 0
+  },
+  {
+    "q": "'जंग का कटोरा' (Rust Bowl) संयुक्त राज्य अमेरिका के किस औद्योगिक प्रदेश को कहा जाता है?",
+    "options": [
+      "शिकागो क्षेत्र",
+      "कैलिफोर्निया क्षेत्र",
+      "पिट्सबर्ग (Pittsburgh) क्षेत्र",
+      "न्यूयार्क क्षेत्र"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा एक उपभोक्ता वस्तु उद्योग (Consumer Goods Industry) है?",
+    "options": [
+      "चाय, ब्रेड और बिस्कुट उद्योग",
+      "लोहा-इस्पात उद्योग",
+      "एल्युमिनियम प्रगलन",
+      "भारी मशीनरी उद्योग"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सामूहिक स्वामित्व वाला 'सहकारी क्षेत्र' (Cooperative Sector) उद्योग का उदाहरण कौन-सा है?",
+    "options": [
+      "भिलाई इस्पात संयंत्र",
+      "अमूल (AMUL) और महाराष्ट्र की चीनी मिलें",
+      "टाटा स्टील",
+      "रिलायंस इंडस्ट्रीज"
+    ],
+    "a": 1
+  },
+  {
+    "q": "स्वच्छंद उद्योगों में मुख्य बल किस पर होता है?",
+    "options": [
+      "कोयले की उपलब्धता पर",
+      "संघटक पुर्जों और सड़क/परिवहन की पहुँच पर",
+      "लोहे की उपलब्धता पर",
+      "जल स्रोतों पर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा एक विनिर्माण उद्योग का उदाहरण है?",
+    "options": [
+      "लोहा-इस्पात उद्योग",
+      "मछली पकड़ना",
+      "कृषि कार्य",
+      "पशुचारण"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विकासशील देशों में विनिर्माण उद्योग का मुख्य लक्ष्य क्या होता है?",
+    "options": [
+      "उद्योगों को बंद करना",
+      "केवल विदेशों को कच्चा माल भेजना",
+      "रोजगार सृजन और आर्थिक स्वावलंबन",
+      "केवल पर्यावरण को बढ़ावा देना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "जर्मनी का 'रुहर कोयला क्षेत्र' (Ruhr Region) किस उद्योग के लिए विश्व प्रसिद्ध रहा है?",
+    "options": [
+      "सूती वस्त्र उद्योग",
+      "लोहा-इस्पात उद्योग",
+      "चाय उद्योग",
+      "जूट उद्योग"
+    ],
+    "a": 1
+  },
+  {
+    "q": "आधुनिक बड़े पैमाने पर होने वाले विनिर्माण की मुख्य विशेषता क्या है?",
+    "options": [
+      "बिना बिजली के काम करना",
+      "एकरूपी सामान का बड़े पैमाने पर उत्पादन और विशिष्टीकरण",
+      "केवल हाथ से सामान बनाना",
+      "केवल घरेलू बाज़ार के लिए उत्पादन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "लोहा-इस्पात उद्योग को किस प्रकार का उद्योग माना जाता है?",
+    "options": [
+      "स्वच्छंद उद्योग",
+      "उपभोक्ता उद्योग",
+      "आधारभूत उद्योग (Basic Industry)",
+      "कुटीर उद्योग"
+    ],
+    "a": 2
+  },
+  {
+    "q": "'लघु पैमाने के उद्योग' (Small Scale Industries) की मुख्य विशेषता क्या है?",
+    "options": [
+      "केवल घर के सदस्यों का काम करना",
+      "छोटी मशीनों, स्थानीय एवं बाहरी कच्चे माल तथा वेतनभोगी श्रमिकों का प्रयोग",
+      "केवल विदेशी निवेश",
+      "रोबोटिक्स का प्रयोग"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा एक कुटीर उद्योग का उत्पाद है?",
+    "options": [
+      "कार",
+      "हवाई जहाज",
+      "सीमेंट",
+      "मिट्टी के बर्तन, टोकरियाँ और चटाइयाँ"
+    ],
+    "a": 3
+  },
+  {
+    "q": "उद्योगों की अवस्थिति (Location of Industries) को प्रभावित करने वाला सबसे महत्त्वपूर्ण कारक कौन-सा है?",
+    "options": [
+      "केवल मौसम",
+      "केवल ऐतिहासिक इमारतें",
+      "केवल भाषा",
+      "कच्चे माल तक पहुँच, बाज़ार, श्रम, ऊर्जा और परिवहन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विश्व का सबसे बड़ा सूती वस्त्र उत्पादक देश कौन-सा है?",
+    "options": [
+      "चीन",
+      "रूस",
+      "ऑस्ट्रेलिया",
+      "ब्रिटेन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "उद्योगों का सबसे छोटा रूप कौन-सा है?",
+    "options": [
+      "संयुक्त क्षेत्र के उद्योग",
+      "सार्वजनिक क्षेत्र के उद्योग",
+      "कुटीर उद्योग (Household/Cottage Industry)",
+      "बड़े पैमाने के उद्योग"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा पशु आधारित उद्योग (Animal-based Industry) है?",
+    "options": [
+      "चमड़ा और ऊनी वस्त्र उद्योग",
+      "प्लास्टिक उद्योग",
+      "रबड़ उद्योग",
+      "लोहे का उद्योग"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निजी क्षेत्र (Private Sector) के उद्योगों का प्रबंधन किसके हाथ में होता है?",
+    "options": [
+      "केवल सेना के पास",
+      "व्यक्ति या व्यक्तिगत निवेशकों/कंपनियों के पास",
+      "केवल राज्य सरकार के पास",
+      "ग्राम पंचायत के पास"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारी और भार-ह्रास (Weight-losing) वाले कच्चे माल पर आधारित उद्योग कहाँ स्थापित होते हैं?",
+    "options": [
+      "बाज़ार से बहुत दूर",
+      "कच्चे माल के स्रोत के निकट",
+      "कहीं भी",
+      "केवल बंदरगाहों पर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "लोहा-इस्पात उद्योग को भारी उद्योग क्यों कहा जाता है?",
+    "options": [
+      "क्योंकि इसमें भारी मात्रा में धन लगता है",
+      "क्योंकि इसकी मशीनें केवल लोहे की होती हैं",
+      "क्योंकि इसमें प्रयुक्त कच्चा माल और तैयार माल दोनों ही भारी होते हैं",
+      "क्योंकि यह केवल पहाड़ों पर लगाया जाता है"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत में 'भिलाई', 'राउरकेला' और 'दुर्गापुर' के इस्पात संयंत्र किस क्षेत्र के अंतर्गत आते हैं?",
+    "options": [
+      "निजी क्षेत्र",
+      "सहकारी क्षेत्र",
+      "सार्वजनिक क्षेत्र",
+      "संयुक्त क्षेत्र"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पारंपरिक औद्योगिक प्रदेशों (Traditional Industrial Regions) की पहचान क्या है?",
+    "options": [
+      "बहुत साफ़-सुथरा वातावरण",
+      "भारी उद्योग, कोयले की खदानों के पास स्थिति, धुआँ और प्रदूषण",
+      "बिना धुएँ के कारखाने",
+      "केवल सॉफ्टवेयर कंपनियाँ"
+    ],
+    "a": 1
+  },
+  {
+    "q": "विनिर्माण (Manufacturing) का शाब्दिक अर्थ क्या है?",
+    "options": [
+      "खेतों में उगाना",
+      "समुद्र से निकालना",
+      "हाथ से बनाना",
+      "मशीनों से बेचना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "आधारभूत उद्योग किसे कहते हैं?",
+    "options": [
+      "जिनके उत्पाद अन्य उद्योगों के लिए कच्चे माल के रूप में प्रयोग होते हैं",
+      "जो केवल गाँवों में स्थित होते हैं",
+      "जिनमें कोई लागत नहीं आती",
+      "जो सीधे उपभोक्ताओं द्वारा इस्तेमाल किए जाते हैं"
+    ],
+    "a": 0
+  },
+  {
+    "q": "उद्योगों में श्रम लागत को घटाने के लिए मशीनों द्वारा स्वतः काम करने की प्रक्रिया को क्या कहते हैं?",
+    "options": [
+      "वैश्वीकरण",
+      "स्वचालन (Automation)",
+      "विश्राम",
+      "शहरीकरण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस्पात बनाने के लिए लोहे के अलावा किन प्रमुख चीज़ों की आवश्यकता होती है?",
+    "options": [
+      "कोकिंग कोयला, चूना पत्थर और मैंगनीज",
+      "केवल सोना और चाँदी",
+      "केवल ताँबा और एल्युमिनियम",
+      "लकड़ी और मिट्टी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "संयुक्त राज्य अमेरिका में सूती वस्त्र उद्योग मुख्य रूप से किस ओर स्थानांतरित हुआ है?",
+    "options": [
+      "उत्तर से ध्रुवीय क्षेत्र की ओर",
+      "न्यू इंग्लैंड राज्यों से दक्षिणी राज्यों की ओर",
+      "केवल कैलिफोर्निया की ओर",
+      "पश्चिम से पूर्व की ओर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा एक कृषि आधारित उद्योग (Agro-based Industry) है?",
+    "options": [
+      "पेट्रो-रसायन उद्योग",
+      "सीमेंट उद्योग",
+      "चीनी उद्योग",
+      "लोहा-इस्पात उद्योग"
+    ],
+    "a": 2
+  },
+  {
+    "q": "हथकरघा (Handloom) और पावरलूम (Powerloom) किस उद्योग से संबंधित हैं?",
+    "options": [
+      "कपड़ा (वस्त्र) उद्योग",
+      "रसायन उद्योग",
+      "सीमेंट उद्योग",
+      "लोहा उद्योग"
+    ],
+    "a": 0
+  },
+  {
+    "q": "उच्च प्रौद्योगिकी उद्योग जब एक जगह समूहित होकर योजनाबद्ध तरीके से बसते हैं, तो उन्हें क्या कहते हैं?",
+    "options": [
+      "प्रौद्योगिकी ध्रुव (Technopolis)",
+      "व्यापारिक मंडी",
+      "कुटीर केंद्र",
+      "औद्योगिक बस्ती"
+    ],
+    "a": 0
+  },
+  {
+    "q": "उच्च प्रौद्योगिकी (High Technology / Hi-Tech) उद्योग की मुख्य पहचान क्या है?",
+    "options": [
+      "केवल पारंपरिक ज्ञान",
+      "भारी श्रम और कम तकनीक",
+      "उन्नत वैज्ञानिक और इंजीनियरिंग अनुसंधान एवं विकास (R&D)",
+      "केवल धुएँदार कारखाने"
+    ],
+    "a": 2
+  },
+  {
+    "q": "स्वामित्व के आधार पर उद्योगों को किन वर्गों में बाँटा जाता है?",
+    "options": [
+      "ग्रामीण और शहरी क्षेत्र",
+      "भारी और हल्के क्षेत्र",
+      "सार्वजनिक, निजी और संयुक्त क्षेत्र",
+      "प्राथमिक और द्वितीयक क्षेत्र"
+    ],
+    "a": 2
+  },
+  {
+    "q": "टाटा आयरन एंड स्टील कंपनी (TISCO) किस क्षेत्र का उद्योग है?",
+    "options": [
+      "संयुक्त क्षेत्र",
+      "सार्वजनिक क्षेत्र",
+      "सहकारी क्षेत्र",
+      "निजी क्षेत्र"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सार्वजनिक क्षेत्र (Public Sector) के उद्योगों पर किसका नियंत्रण होता है?",
+    "options": [
+      "एक व्यक्ति का",
+      "किसान समूहों का",
+      "विदेशी कंपनियों का",
+      "सरकार का"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा एक रसायन आधारित उद्योग (Chemical-based Industry) है?",
+    "options": [
+      "सूती कपड़ा",
+      "कृत्रिम रेशे, प्लास्टिक और पेट्रो-रसायन",
+      "ऊनी वस्त्र",
+      "लकड़ी के फर्नीचर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा एक वन आधारित उद्योग (Forest-based Industry) है?",
+    "options": [
+      "सीमेंट उद्योग",
+      "कागज़ और लाख उद्योग",
+      "पेट्रो-रसायन उद्योग",
+      "सूती वस्त्र उद्योग"
+    ],
+    "a": 1
+  },
+  {
+    "q": "'बाज़ार आधारित उद्योग' वे होते हैं जिनका कच्चा माल होता है—",
+    "options": [
+      "केवल लकड़ी",
+      "केवल भारी लोहा",
+      "शीघ्र नष्ट होने वाला या हल्का (जिसका रूप परिवर्तन आसान हो)",
+      "केवल खनिज तेल"
+    ],
+    "a": 2
+  },
+  {
+    "q": "कच्चे माल के आधार पर उद्योगों को किन श्रेणियों में विभाजित किया जाता है?",
+    "options": [
+      "कृषि आधारित, खनिज आधारित, रसायन आधारित, वनों पर आधारित, पशु आधारित",
+      "केवल देशी और विदेशी उद्योग",
+      "केवल भारी और हल्के उद्योग",
+      "केवल निजी और सरकारी उद्योग"
+    ],
+    "a": 0
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

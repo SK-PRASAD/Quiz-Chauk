@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "हम्पी किस राज्य में स्थित है?",
+    "options": [
+      "कर्नाटक",
+      "राजस्थान",
+      "यूपी",
+      "बिहार"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विजयनगर में कौन सा विदेशी व्यापारी आया था?",
+    "options": [
+      "मार्को पोलो",
+      "अल-बिरूनी",
+      "ह्वेनसांग",
+      "निकोलो कोंटी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विजयनगर की शक्ति का आधार क्या था?",
+    "options": [
+      "व्यापार",
+      "सेना और कृषि",
+      "धर्म",
+      "शिक्षा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "विजयनगर में कौन सा शहर प्रमुख था?",
+    "options": [
+      "आगरा",
+      "काशी",
+      "हम्पी",
+      "दिल्ली"
+    ],
+    "a": 2
+  },
+  {
+    "q": "विजयनगर में नदियाँ किस लिए उपयोग होती थीं?",
+    "options": [
+      "व्यापार",
+      "युद्ध",
+      "शिक्षा",
+      "सिंचाई"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विजयनगर साम्राज्य का मुख्य उद्देश्य क्या था?",
+    "options": [
+      "शिक्षा",
+      "व्यापार",
+      "धर्म परिवर्तन",
+      "दक्षिण भारत में शक्ति स्थापित करना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विजयनगर में कौन सा त्यौहार प्रसिद्ध था?",
+    "options": [
+      "धार्मिक उत्सव",
+      "व्यापार मेला",
+      "खेल",
+      "युद्ध"
+    ],
+    "a": 0
+  },
+  {
+    "q": "कृष्णदेव राय किस वंश से संबंधित थे?",
+    "options": [
+      "तुलुव वंश",
+      "संगम वंश",
+      "मौर्य वंश",
+      "सुल्तान वंश"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विजयनगर साम्राज्य के खिलाफ कौन थे?",
+    "options": [
+      "मौर्य",
+      "बहमनी सुल्तान",
+      "अंग्रेज",
+      "गुप्त"
+    ],
+    "a": 1
+  },
+  {
+    "q": "विजयनगर साम्राज्य के संस्थापक कौन थे?",
+    "options": [
+      "कृष्णदेव राय",
+      "हरिहर और बुक्का",
+      "अशोक",
+      "अकबर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "विजयनगर की अर्थव्यवस्था में क्या महत्वपूर्ण था?",
+    "options": [
+      "मशीन",
+      "लोहा उद्योग",
+      "कपड़ा उद्योग",
+      "घोड़े का व्यापार"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विजयनगर में कौन सा समाज था?",
+    "options": [
+      "कृषि आधारित",
+      "औद्योगिक",
+      "आधुनिक",
+      "घुमंतू"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विजयनगर में व्यापार कैसे होता था?",
+    "options": [
+      "समुद्री और स्थलीय",
+      "केवल स्थलीय",
+      "बंद",
+      "केवल समुद्री"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विजयनगर में प्रमुख धर्म क्या था?",
+    "options": [
+      "हिंदू धर्म",
+      "इस्लाम",
+      "जैन धर्म",
+      "बौद्ध धर्म"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विजयनगर की राजधानी हम्पी किसके लिए प्रसिद्ध है?",
+    "options": [
+      "व्यापार",
+      "युद्ध",
+      "खंडहरों के लिए",
+      "शिक्षा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "विजयनगर का पतन किस कारण हुआ?",
+    "options": [
+      "व्यापार",
+      "अकाल",
+      "बाढ़",
+      "तालीकोटा युद्ध में हार"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विजयनगर में कौन सा राजवंश सबसे प्रसिद्ध था?",
+    "options": [
+      "गुप्त",
+      "मौर्य",
+      "शुंग",
+      "तुलुव वंश"
+    ],
+    "a": 3
+  },
+  {
+    "q": "तालीकोटा का युद्ध किससे संबंधित है?",
+    "options": [
+      "मुगल और राजपूत",
+      "अंग्रेज और मराठा",
+      "मौर्य और गुप्त",
+      "विजयनगर और दक्कन सुल्तान"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विजयनगर में मंदिरों का महत्व क्या था?",
+    "options": [
+      "केवल पूजा",
+      "धार्मिक और आर्थिक केंद्र",
+      "केवल शिक्षा",
+      "केवल व्यापार"
+    ],
+    "a": 1
+  },
+  {
+    "q": "विजयनगर में मंदिर निर्माण क्यों महत्वपूर्ण था?",
+    "options": [
+      "धार्मिक और आर्थिक कारण",
+      "युद्ध",
+      "व्यापार",
+      "शिक्षा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विजयनगर में कौन सा उद्योग था?",
+    "options": [
+      "कपड़ा और धातु उद्योग",
+      "वाहन",
+      "IT",
+      "मशीन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विजयनगर की अर्थव्यवस्था कैसी थी?",
+    "options": [
+      "केवल व्यापार",
+      "केवल कृषि",
+      "कृषि और व्यापार आधारित",
+      "औद्योगिक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "विजयनगर का मुख्य व्यापार किससे था?",
+    "options": [
+      "केवल युद्ध",
+      "केवल कृषि",
+      "विदेशी व्यापार",
+      "केवल शिक्षा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "विजयनगर की अर्थव्यवस्था कैसी थी?",
+    "options": [
+      "कमजोर",
+      "समृद्ध और स्थिर",
+      "बंद",
+      "असंगठित"
+    ],
+    "a": 1
+  },
+  {
+    "q": "विजयनगर में पानी की व्यवस्था कैसी थी?",
+    "options": [
+      "खराब",
+      "अनुपस्थित",
+      "टैंक और नहर प्रणाली",
+      "आधुनिक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "विजयनगर साम्राज्य कहाँ स्थित था?",
+    "options": [
+      "दक्षिण भारत",
+      "उत्तर भारत",
+      "पश्चिम भारत",
+      "पूर्व भारत"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विजयनगर साम्राज्य का पतन कब हुआ?",
+    "options": [
+      "1600 ई.",
+      "1565 ई.",
+      "1400 ई.",
+      "1700 ई."
+    ],
+    "a": 1
+  },
+  {
+    "q": "तालीकोटा युद्ध किस वर्ष हुआ?",
+    "options": [
+      "1565 ई.",
+      "1600 ई.",
+      "1707 ई.",
+      "1526 ई."
+    ],
+    "a": 0
+  },
+  {
+    "q": "विजयनगर की सेना कैसी थी?",
+    "options": [
+      "असंगठित",
+      "घुमंतू",
+      "शक्तिशाली और संगठित",
+      "कमजोर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "विजयनगर साम्राज्य की प्रशासनिक भाषा क्या थी?",
+    "options": [
+      "फारसी",
+      "तमिल",
+      "हिंदी",
+      "कन्नड़, तेलुगु, संस्कृत"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विजयनगर का सबसे बड़ा बाजार क्या था?",
+    "options": [
+      "होसपेट बाजार",
+      "दिल्ली बाजार",
+      "आगरा बाजार",
+      "काशी बाजार"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विजयनगर में व्यापार का मुख्य केंद्र क्या था?",
+    "options": [
+      "काशी",
+      "हम्पी",
+      "आगरा",
+      "दिल्ली"
+    ],
+    "a": 1
+  },
+  {
+    "q": "विजयनगर का समाज कैसा था?",
+    "options": [
+      "वर्ग आधारित",
+      "आधुनिक",
+      "समान",
+      "घुमंतू"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विजयनगर साम्राज्य किस स्थापत्य शैली के लिए प्रसिद्ध है?",
+    "options": [
+      "फारसी शैली",
+      "नागर शैली",
+      "गोथिक शैली",
+      "द्रविड़ शैली"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विजयनगर का मुख्य उद्देश्य क्या था?",
+    "options": [
+      "शिक्षा",
+      "व्यापार",
+      "युद्ध",
+      "दक्षिण भारत में हिंदू राज्य स्थापित करना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विजयनगर साम्राज्य किस नदी के किनारे था?",
+    "options": [
+      "नर्मदा",
+      "यमुना",
+      "तुंगभद्रा नदी",
+      "गंगा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "विजयनगर का मुख्य व्यापार क्या था?",
+    "options": [
+      "मशीन",
+      "मसाले और वस्त्र",
+      "हथियार",
+      "IT"
+    ],
+    "a": 1
+  },
+  {
+    "q": "विजयनगर में कौन सा विदेशी यात्री आया था?",
+    "options": [
+      "डोमिंगो पायस",
+      "अल-बिरूनी",
+      "इब्न बतूता",
+      "ह्वेनसांग"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विजयनगर में भूमि कर किस पर आधारित था?",
+    "options": [
+      "व्यापार",
+      "कृषि उत्पादन",
+      "धर्म",
+      "पशुपालन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "विजयनगर में कौन सा मंदिर प्रसिद्ध है?",
+    "options": [
+      "विरुपाक्ष मंदिर",
+      "जगन्नाथ",
+      "सोमनाथ",
+      "काशी विश्वनाथ"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विजयनगर में किस प्रकार का प्रशासन था?",
+    "options": [
+      "केंद्रीकृत",
+      "लोकतांत्रिक",
+      "गणराज्य",
+      "विकेन्द्रीकृत"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विजयनगर साम्राज्य की राजधानी क्या थी?",
+    "options": [
+      "पाटलिपुत्र",
+      "उज्जैन",
+      "हम्पी",
+      "दिल्ली"
+    ],
+    "a": 2
+  },
+  {
+    "q": "विजयनगर साम्राज्य किस धर्म का समर्थन करता था?",
+    "options": [
+      "बौद्ध धर्म",
+      "इस्लाम",
+      "जैन धर्म",
+      "हिंदू धर्म"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विजयनगर में सिक्के किससे बने थे?",
+    "options": [
+      "सोना, चांदी, तांबा",
+      "स्टील",
+      "प्लास्टिक",
+      "लोहा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विजयनगर में कौन सी प्रणाली थी?",
+    "options": [
+      "सामंती",
+      "गणराज्य",
+      "उपनिवेश",
+      "लोकतंत्र"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विजयनगर का सबसे बड़ा युद्ध कौन सा था?",
+    "options": [
+      "हल्दीघाटी",
+      "प्लासी",
+      "तालीकोटा युद्ध",
+      "पानीपत युद्ध"
+    ],
+    "a": 2
+  },
+  {
+    "q": "विजयनगर में कौन सा शिल्प विकसित था?",
+    "options": [
+      "विज्ञान",
+      "मशीन",
+      "मूर्तिकला",
+      "कंप्यूटर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "विजयनगर का सबसे प्रसिद्ध शासक कौन था?",
+    "options": [
+      "बुक्का",
+      "देवराय",
+      "कृष्णदेव राय",
+      "हरिहर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "विजयनगर की स्थापत्य कला कैसी थी?",
+    "options": [
+      "आधुनिक",
+      "साधारण",
+      "गुफा शैली",
+      "भव्य और सुंदर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विजयनगर में कौन सा विदेशी यात्री आया था?",
+    "options": [
+      "ह्वेनसांग",
+      "इब्न बतूता",
+      "डोमिंगो पायस",
+      "अल-बिरूनी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "हम्पी के खंडहर कहाँ स्थित हैं?",
+    "options": [
+      "राजस्थान",
+      "बिहार",
+      "कर्नाटक",
+      "यूपी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "विजयनगर साम्राज्य की स्थापना कब हुई थी?",
+    "options": [
+      "1600 ई.",
+      "1200 ई.",
+      "1336 ई.",
+      "1500 ई."
+    ],
+    "a": 2
+  },
+  {
+    "q": "विजयनगर साम्राज्य किस काल में था?",
+    "options": [
+      "मध्यकाल",
+      "वैदिक काल",
+      "आधुनिक काल",
+      "प्राचीन काल"
+    ],
+    "a": 0
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

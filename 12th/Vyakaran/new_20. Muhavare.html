@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../index.html" style="text-decoration:none"><img src="../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "‘दिल छोटा करना’ का अर्थ है—",
+    "options": [
+      "कमजोर होना",
+      "रोना",
+      "बीमार होना",
+      "दुखी होना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "‘आँखें दिखाना’ का अर्थ है—",
+    "options": [
+      "आँख खोलना",
+      "इशारा करना",
+      "क्रोध प्रकट करना",
+      "देखना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘साँप सूँघ जाना’ का अर्थ है—",
+    "options": [
+      "भागना",
+      "चुप हो जाना",
+      "साँप देखना",
+      "डरना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "‘चार चाँद लगाना’ का अर्थ है—",
+    "options": [
+      "शोभा बढ़ाना",
+      "सजावट करना",
+      "घूमना",
+      "चाँद देखना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘मुँह की खाना’ का अर्थ है—",
+    "options": [
+      "बोलना",
+      "भोजन करना",
+      "हँसना",
+      "हार जाना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "‘कलेजा मुँह को आना’ का अर्थ है—",
+    "options": [
+      "बीमार होना",
+      "अत्यधिक डर जाना",
+      "रोना",
+      "हँसना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "मुहावरा क्या होता है?",
+    "options": [
+      "सर्वनाम",
+      "पूर्ण वाक्य",
+      "विशेष अर्थ देने वाला वाक्यांश",
+      "संज्ञा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘कान भरना’ का अर्थ है—",
+    "options": [
+      "चुगली करना",
+      "सुनना",
+      "कान साफ करना",
+      "बोलना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘नाकों चने चबवाना’ का अर्थ है—",
+    "options": [
+      "काम कराना",
+      "बहुत परेशान करना",
+      "पढ़ाना",
+      "चना खाना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "‘हाथ मलना’ का अर्थ है—",
+    "options": [
+      "पछताना",
+      "हाथ साफ करना",
+      "हाथ धोना",
+      "काम करना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘कलेजा ठंडा होना’ का अर्थ है—",
+    "options": [
+      "संतोष मिलना",
+      "सोना",
+      "ठंड लगना",
+      "बीमार होना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "मुहावरों का मुख्य उद्देश्य क्या है?",
+    "options": [
+      "वाक्य छोटा करना",
+      "शब्द हटाना",
+      "भाषा को प्रभावशाली और रोचक बनाना",
+      "भाषा को कठिन बनाना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘धूल चटाना’ का अर्थ है—",
+    "options": [
+      "गिरना",
+      "धूल खाना",
+      "बुरी तरह हराना",
+      "भागना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘नौ दो ग्यारह होना’ का अर्थ है—",
+    "options": [
+      "खेलना",
+      "दौड़ना",
+      "भाग जाना",
+      "गणित करना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘टाँग अड़ाना’ का अर्थ है—",
+    "options": [
+      "पैर रखना",
+      "चलना",
+      "गिरना",
+      "बाधा डालना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "‘दाल न गलना’ का अर्थ है—",
+    "options": [
+      "काम सफल न होना",
+      "खाना न बनना",
+      "दाल खराब होना",
+      "भूखा रहना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘पीठ दिखाना’ का अर्थ है—",
+    "options": [
+      "भाग जाना",
+      "पीछे मुड़ना",
+      "चलना",
+      "बैठना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘खून-पसीना एक करना’ का अर्थ है—",
+    "options": [
+      "बहुत मेहनत करना",
+      "घायल होना",
+      "बीमार होना",
+      "लड़ना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘पानी-पानी होना’ का अर्थ है—",
+    "options": [
+      "लज्जित होना",
+      "भीग जाना",
+      "पानी पीना",
+      "प्यास लगना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘नाक में दम करना’ का अर्थ है—",
+    "options": [
+      "खुश करना",
+      "बहुत परेशान करना",
+      "साँस लेना",
+      "दौड़ना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "‘हाथ धोकर पीछे पड़ना’ का अर्थ है—",
+    "options": [
+      "नहाना",
+      "काम करना",
+      "हाथ साफ करना",
+      "किसी के पीछे पड़ जाना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "‘हाथ-पाँव फूलना’ का अर्थ है—",
+    "options": [
+      "मोटा होना",
+      "बीमार होना",
+      "घबरा जाना",
+      "शरीर फूलना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘रंगे हाथ पकड़ना’ का अर्थ है—",
+    "options": [
+      "चित्र बनाना",
+      "अपराध करते हुए पकड़ना",
+      "रंग खरीदना",
+      "हाथ रंगना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "‘उँगली पर नचाना’ का अर्थ है—",
+    "options": [
+      "अपने वश में रखना",
+      "खेलना",
+      "घूमना",
+      "नाचना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘सिर पर चढ़ाना’ का अर्थ है—",
+    "options": [
+      "सम्मान देना",
+      "अधिक लाड़-प्यार करना",
+      "ऊपर बैठाना",
+      "उठाना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "‘जान हथेली पर रखना’ का अर्थ है—",
+    "options": [
+      "हाथ देखना",
+      "जोखिम उठाना",
+      "सोचना",
+      "खेलना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "‘राई का पहाड़ बनाना’ का अर्थ है—",
+    "options": [
+      "पहाड़ बनाना",
+      "झूठ बोलना",
+      "छोटी बात को बढ़ा-चढ़ाकर कहना",
+      "खेती करना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘लाल-पीला होना’ का अर्थ है—",
+    "options": [
+      "बीमार होना",
+      "क्रोधित होना",
+      "रंग बदलना",
+      "शर्माना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "‘गले पड़ना’ का अर्थ है—",
+    "options": [
+      "गले लगना",
+      "प्रेम करना",
+      "मुसीबत बन जाना",
+      "रोना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘दाँत खट्टे करना’ का अर्थ है—",
+    "options": [
+      "पराजित करना",
+      "हँसना",
+      "खाना खाना",
+      "दाँत खराब करना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘कमर कसना’ का अर्थ है—",
+    "options": [
+      "दौड़ना",
+      "बेल्ट बाँधना",
+      "बैठना",
+      "तैयार होना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "‘गुड़-गोबर करना’ का अर्थ है—",
+    "options": [
+      "खेती करना",
+      "बना-बनाया काम बिगाड़ देना",
+      "खाना बनाना",
+      "साफ करना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "‘एक आँख से देखना’ का अर्थ है—",
+    "options": [
+      "समान व्यवहार करना",
+      "कम देखना",
+      "पक्षपात करना",
+      "ध्यान देना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘हवा हो जाना’ का अर्थ है—",
+    "options": [
+      "दौड़ना",
+      "उड़ना",
+      "बोलना",
+      "गायब हो जाना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "‘हाथ पर हाथ धरे बैठना’ का अर्थ है—",
+    "options": [
+      "हाथ पकड़ना",
+      "सोना",
+      "आराम करना",
+      "निष्क्रिय रहना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "‘मुँह लटकाना’ का अर्थ है—",
+    "options": [
+      "उदास होना",
+      "बोलना",
+      "सोना",
+      "रोना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘चुल्लू भर पानी में डूब मरना’ का अर्थ है—",
+    "options": [
+      "अत्यधिक लज्जित होना",
+      "नहाना",
+      "तैरना",
+      "डूबना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘दूध का दूध, पानी का पानी करना’ का अर्थ है—",
+    "options": [
+      "न्याय करना",
+      "पानी मिलाना",
+      "दूध बेचना",
+      "खाना बनाना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘बाल-बाल बचना’ का अर्थ है—",
+    "options": [
+      "बचपन बिताना",
+      "बाल कटाना",
+      "बड़ी मुश्किल से बचना",
+      "सुंदर दिखना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘कान खड़े होना’ का अर्थ है—",
+    "options": [
+      "भागना",
+      "सतर्क हो जाना",
+      "डरना",
+      "सुनना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "‘लोहा मानना’ का अर्थ है—",
+    "options": [
+      "श्रेष्ठता स्वीकार करना",
+      "व्यापार करना",
+      "लड़ना",
+      "लोहे का उपयोग करना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘आँखों का तारा’ का अर्थ है—",
+    "options": [
+      "तारा देखना",
+      "चमकदार वस्तु",
+      "आँख की बीमारी",
+      "अत्यंत प्रिय व्यक्ति"
+    ],
+    "a": 3
+  },
+  {
+    "q": "‘आसमान सिर पर उठाना’ का अर्थ है—",
+    "options": [
+      "बहुत शोर मचाना",
+      "ऊँचा उठना",
+      "उड़ना",
+      "रोना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘आग बबूला होना’ का अर्थ है—",
+    "options": [
+      "गर्म होना",
+      "दौड़ना",
+      "जलना",
+      "अत्यधिक क्रोधित होना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "मुहावरे का अर्थ किस प्रकार का होता है?",
+    "options": [
+      "शाब्दिक",
+      "लाक्षणिक",
+      "सामान्य",
+      "व्याकरणिक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "‘नाक कटना’ मुहावरे का अर्थ है—",
+    "options": [
+      "रोना",
+      "घायल होना",
+      "नाक टूटना",
+      "अपमान होना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "‘भीगी बिल्ली बनना’ का अर्थ है—",
+    "options": [
+      "भीग जाना",
+      "रोना",
+      "डरकर चुप हो जाना",
+      "बिल्ली पालना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘ईंट का जवाब पत्थर से देना’ का अर्थ है—",
+    "options": [
+      "करारा जवाब देना",
+      "पत्थर फेंकना",
+      "लड़ाई करना",
+      "मकान बनाना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘पेट में चूहे कूदना’ का अर्थ है—",
+    "options": [
+      "बीमारी",
+      "खेलना",
+      "डरना",
+      "बहुत भूख लगना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "‘आँखें चुराना’ का अर्थ है—",
+    "options": [
+      "चोरी करना",
+      "आँख बंद करना",
+      "सामने आने से बचना",
+      "देखना"
+    ],
+    "a": 2
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

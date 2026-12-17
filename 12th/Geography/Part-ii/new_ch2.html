@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "प्रवास के अंतर्गत 'गंतव्य स्थान' किसे कहते हैं?",
+    "options": [
+      "जहाँ व्यक्ति पहुँचता/आगमन करता है",
+      "जहाँ का व्यक्ति मूल निवासी है",
+      "जहाँ से व्यक्ति चलता है",
+      "रास्ते का पड़ाव"
+    ],
+    "a": 0
+  },
+  {
+    "q": "नगरीय क्षेत्रों में जनसंख्या का अधिक घनत्व होने का प्रमुख कारण क्या है?",
+    "options": [
+      "कृषि कार्य",
+      "रोजगार, शिक्षा और बेहतर नागरिक सुविधाएँ",
+      "कम जीवन-यापन लागत",
+      "केवल स्वच्छ वायु"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जनसांख्यिकीय संक्रमण की अंतिम (तृतीय) अवस्था में क्या होता है?",
+    "options": [
+      "जनसंख्या में बहुत तेजी से विस्फोट होता है",
+      "जन्म दर और मृत्यु दर दोनों अत्यधिक बढ़ जाती हैं",
+      "केवल मृत्यु दर घटती है",
+      "जन्म दर और मृत्यु दर दोनों में भारी गिरावट आती है (स्थिर/मंद वृद्धि)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भावी जनसंख्या वृद्धि को सीमित करने में कौन-सा उपाय सबसे कारगर सिद्ध हो सकता है?",
+    "options": [
+      "महिला साक्षरता और परिवार नियोजन का प्रसार",
+      "उद्योगों की बंदी",
+      "शहरों का आकार छोटा करना",
+      "प्रवास पर प्रतिबंध"
+    ],
+    "a": 0
+  },
+  {
+    "q": "प्रवासी जो एक स्थान से बाहर चले जाते हैं, उन्हें क्या कहा जाता है?",
+    "options": [
+      "देशी",
+      "आप्रवासी (Immigrant)",
+      "उत्प्रवासी (Emigrant)",
+      "विदेशी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा एक विरल (कम) जनसंख्या वाला क्षेत्र है?",
+    "options": [
+      "संयुक्त राज्य अमेरिका का उत्तर-पूर्वी भाग",
+      "अटाकामा मरुस्थल",
+      "दक्षिण-पूर्वी एशिया",
+      "उत्तर-पश्चिम यूरोप"
+    ],
+    "a": 1
+  },
+  {
+    "q": "शोधित जन्म दर (CBR) को प्रति कितने व्यक्तियों पर व्यक्त किया जाता है?",
+    "options": [
+      "1,00,000",
+      "100",
+      "10,000",
+      "1,000"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भूमध्यसागरीय प्रदेश प्राचीन काल से ही घने बसे हुए हैं, इसका मुख्य कारण क्या है?",
+    "options": [
+      "विशाल खनिज भंडार",
+      "अधिक वर्षा",
+      "विशाल उद्योग",
+      "सुखद/अनुकूल जलवायु"
+    ],
+    "a": 3
+  },
+  {
+    "q": "वह स्थान जहाँ से लोग गंतव्य स्थान की ओर गमन करते हैं, क्या कहलाता है?",
+    "options": [
+      "उत्प्रवास स्थान",
+      "आप्रवास स्थान",
+      "उद्गम स्थान",
+      "गंतव्य स्थान"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा एक प्रवास का अपकर्ष (Pull) कारक है?",
+    "options": [
+      "राजनीतिक अस्थिरता",
+      "महामारी",
+      "प्राकृतिक आपदाएँ",
+      "काम के बेहतर अवसर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विश्व की जनसंख्या किस वर्ष 8 अरब (8 Billion) के आँकड़े को पार कर गई?",
+    "options": [
+      "2015",
+      "2025",
+      "2022",
+      "2011"
+    ],
+    "a": 2
+  },
+  {
+    "q": "प्रवास का वह कारक जो लोगों को अपने निवास स्थान को छोड़ने के लिए बाध्य करता है, क्या कहलाता है?",
+    "options": [
+      "अपकर्ष कारक (Pull factor)",
+      "प्रतिकर्ष कारक (Push factor)",
+      "आर्थिक कारक",
+      "सामाजिक कारक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "यदि किसी क्षेत्र में जन्म दर से मृत्यु दर अधिक हो जाए, तो जनसंख्या में क्या होगा?",
+    "options": [
+      "कोई परिवर्तन नहीं",
+      "स्थिर वृद्धि",
+      "धनात्मक वृद्धि",
+      "ऋणात्मक वृद्धि"
+    ],
+    "a": 3
+  },
+  {
+    "q": "जनसंख्या की प्राकृतिक वृद्धि (Natural Growth) का सूत्र क्या है?",
+    "options": [
+      "जन्म - मृत्यु",
+      "जन्म - आप्रवास",
+      "जन्म - मृत्यु + आप्रवास - उत्प्रवास",
+      "जन्म + मृत्यु"
+    ],
+    "a": 0
+  },
+  {
+    "q": "मृत्यु दर कम होने का मुख्य कारण क्या है?",
+    "options": [
+      "शिक्षा की कमी",
+      "उच्च जन्म दर",
+      "अधिक प्रवास",
+      "महामारियों पर नियंत्रण और चिकित्सा सुविधाओं में सुधार"
+    ],
+    "a": 3
+  },
+  {
+    "q": "जापान का 'ओसाका' प्रदेश किस कारण से सघन बसा हुआ क्षेत्र है?",
+    "options": [
+      "धार्मिक पर्यटन",
+      "औद्योगीकरण",
+      "खनिज निक्षेप",
+      "उपजाऊ मृदा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जनसंख्या नियंत्रण के लिए परिवार नियोजन के साधनों का प्रचार किस देश में अत्यधिक आवश्यक है?",
+    "options": [
+      "विकसित देशों में",
+      "जहाँ जनसंख्या वृद्धि दर बहुत उच्च है",
+      "जहाँ जनसंख्या घट रही है",
+      "जहाँ जनघनत्व शून्य है"
+    ],
+    "a": 1
+  },
+  {
+    "q": "विश्व में सबसे अधिक जनसंख्या वाला महाद्वीप कौन-सा है?",
+    "options": [
+      "उत्तर अमेरिका",
+      "यूरोप",
+      "एशिया",
+      "अफ्रीका"
+    ],
+    "a": 2
+  },
+  {
+    "q": "किसी भी क्षेत्र की जनसंख्या में जैविक वृद्धि (Biological Growth) का निर्धारण किन दो घटकों से होता है?",
+    "options": [
+      "आप्रवास और उत्प्रवास",
+      "साक्षरता और आय",
+      "जन्म और मृत्यु",
+      "रोजगार और विवाह"
+    ],
+    "a": 2
+  },
+  {
+    "q": "ऊँचे पर्वतीय क्षेत्र और अत्यधिक ठंडे मरुस्थल जनशून्य या कम घने क्यों होते हैं?",
+    "options": [
+      "वहाँ बहुत अधिक खनिज पाए जाते हैं",
+      "वहाँ कृषि और परिवहन की कठिनाई तथा कठोर जलवायु होती है",
+      "वहाँ मनोरंजन के साधन नहीं हैं",
+      "वहाँ केवल शहर बसे हैं"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जनसंख्या परिवर्तन का कौन-सा घटक स्थान परिवर्तन से जुड़ा हुआ है?",
+    "options": [
+      "प्रवास",
+      "जन्म",
+      "मृत्यु",
+      "विवाह"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा एक सघन (घनी) जनसंख्या वाला क्षेत्र है?",
+    "options": [
+      "दक्षिण-पूर्वी एशिया",
+      "सहारा मरुस्थल",
+      "भूमध्यरेखीय प्रदेश",
+      "ध्रुवीय प्रदेश"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विश्व की जनसंख्या 5 अरब से 6 अरब होने में कितने वर्ष का समय लगा?",
+    "options": [
+      "150 वर्ष",
+      "12 वर्ष",
+      "100 वर्ष",
+      "10 वर्ष"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा एक जनसंख्या घनत्व को प्रभावित करने वाला आर्थिक कारक है?",
+    "options": [
+      "जल की उपलब्धता",
+      "खनिज",
+      "मृदाएँ",
+      "भू-आकृति"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा एक जनसंख्या वितरण को प्रभावित करने वाला भौतिक (भौगोलिक) कारक नहीं है?",
+    "options": [
+      "जल की उपलब्धता",
+      "जलवायु",
+      "औद्योगीकरण",
+      "भू-आकृति"
+    ],
+    "a": 2
+  },
+  {
+    "q": "अमेजन बेसिन (ब्राजील) में जनघनत्व कम होने का मुख्य कारण क्या है?",
+    "options": [
+      "भारी औद्योगीकरण",
+      "अत्यधिक उपजाऊ भूमि",
+      "शांतिपूर्ण वातावरण",
+      "विषम और अति-आर्द्र जलवायु"
+    ],
+    "a": 3
+  },
+  {
+    "q": "कटंगा-जांबिया ताँबा पट्टी किस महाद्वीप में स्थित है, जहाँ खनिज के कारण घनी आबादी है?",
+    "options": [
+      "यूरोप",
+      "अफ्रीका",
+      "एशिया",
+      "दक्षिण अमेरिका"
+    ],
+    "a": 1
+  },
+  {
+    "q": "\"जनसंख्या परिवर्तन के तीन मुख्य घटक कौन-से हैं?\"",
+    "options": [
+      "जन्म, मृत्यु और साक्षरता",
+      "जन्म, मृत्यु और प्रवास",
+      "मृत्यु, बीमारी और प्रवास",
+      "जन्म, विवाह और प्रवास"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जनसांख्यिकीय संक्रमण सिद्धांत (Demographic Transition Theory) की प्रथम अवस्था की मुख्य विशेषता क्या है?",
+    "options": [
+      "निम्न जन्म दर और उच्च मृत्यु दर",
+      "उच्च जन्म दर और निम्न मृत्यु दर",
+      "उच्च जन्म दर और उच्च मृत्यु दर",
+      "निम्न जन्म दर और निम्न मृत्यु दर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "जनसांख्यिकीय संक्रमण की प्रथम अवस्था में मुख्य रूप से अर्थव्यवस्था का स्वरूप कैसा होता है?",
+    "options": [
+      "पूर्णतः डिजिटल",
+      "औद्योगिकीकृत और उच्च तकनीकी",
+      "सेवा क्षेत्र पर आधारित",
+      "खेतीहर (कृषि आधारित) और प्राथमिक कार्य केंद्रित"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विश्व में मानव जनसंख्या को 1 अरब तक पहुँचने में कितने लाख वर्ष लग गए थे?",
+    "options": [
+      "50 वर्ष",
+      "10 वर्ष",
+      "लगभग 1 लाख से अधिक वर्ष",
+      "100 वर्ष"
+    ],
+    "a": 2
+  },
+  {
+    "q": "विकासशील देशों में जनसांख्यिकीय संक्रमण की कौन-सी अवस्था पाई जाती है?",
+    "options": [
+      "तृतीय अवस्था",
+      "कोई अवस्था नहीं",
+      "द्वितीय अवस्था",
+      "केवल प्रथम अवस्था"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से किस महाद्वीप में जनसंख्या वृद्धि दर सर्वाधिक है?",
+    "options": [
+      "एशिया",
+      "उत्तर अमेरिका",
+      "दक्षिण अमेरिका",
+      "अफ्रीका"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विश्व का सबसे कम जनघनत्व वाला महाद्वीप (अंटार्कटिका को छोड़कर) कौन-सा है?",
+    "options": [
+      "यूरोप",
+      "ओशिनिया (ऑस्ट्रेलिया और न्यूजीलैंड)",
+      "अफ्रीका",
+      "एशिया"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा एक जनसंख्या का सामाजिक-सांस्कृतिक कारक है जो बसने को प्रेरित करता है?",
+    "options": [
+      "बीहड़ पहाड़",
+      "खारा जल",
+      "धार्मिक स्थल/धार्मिक महत्त्व वाले शहर",
+      "दलदली भूमि"
+    ],
+    "a": 2
+  },
+  {
+    "q": "विश्व में किस काल के बाद जनसंख्या वृद्धि में अप्रत्याशित रूप से तीव्र गति आई?",
+    "options": [
+      "हरित क्रांति",
+      "सूचना प्रौद्योगिकी क्रांति",
+      "औद्योगिक क्रांति",
+      "कृषि क्रांति"
+    ],
+    "a": 2
+  },
+  {
+    "q": "जनसंख्या की वास्तविक वृद्धि (Actual Growth) कैसे निकाली जाती है?",
+    "options": [
+      "(जन्म - मृत्यु) + (आप्रवास - उत्प्रवास)",
+      "आप्रवास - उत्प्रवास",
+      "जन्म - मृत्यु",
+      "जन्म + आप्रवास"
+    ],
+    "a": 0
+  },
+  {
+    "q": "एशिया में जनसंख्या के संबंध में जार्ज बी. कूर्सी का प्रसिद्ध कथन क्या है?",
+    "options": [
+      "\"एशिया में बहुत अधिक स्थानों पर कम लोग रहते हैं।\"",
+      "\"एशिया में बहुत अधिक स्थानों पर कम लोग और बहुत कम स्थानों पर अधिक लोग रहते हैं।\"",
+      "\"एशिया में बहुत कम स्थानों पर कम लोग रहते हैं।\"",
+      "\"एशिया की जनसंख्या स्थिर है।\""
+    ],
+    "a": 1
+  },
+  {
+    "q": "जनसंख्या घनत्व (Density of Population) मापने का सूत्र क्या है?",
+    "options": [
+      "जनसंख्या / क्षेत्रफल",
+      "कार्यशील जनसंख्या / कुल जनसंख्या",
+      "जन्म दर / मृत्यु दर",
+      "क्षेत्रफल / जनसंख्या"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विकसित देश (जैसे जापान, जर्मनी) जनसांख्यिकीय संक्रमण की किस अवस्था में हैं?",
+    "options": [
+      "तृतीय अवस्था",
+      "प्रारंभिक अवस्था",
+      "प्रथम अवस्था",
+      "द्वितीय अवस्था"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा मानवासाव के लिए सबसे उपयुक्त स्थान माना जाता है?",
+    "options": [
+      "मरुस्थलीय भाग",
+      "मैदान और नदी घाटियाँ",
+      "पर्वतीय ढाल",
+      "अति-शीत ध्रुवीय क्षेत्र"
+    ],
+    "a": 1
+  },
+  {
+    "q": "माल्थस के अनुसार जनसंख्या किस गति से बढ़ती है?",
+    "options": [
+      "समानांतर (अंकगणितीय) रूप में",
+      "इनमें से कोई नहीं",
+      "स्थिर रूप में",
+      "ज्यामितीय (Geometrical) रूप में"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा एक प्रवास का प्रतिकर्ष (Push) कारक नहीं है?",
+    "options": [
+      "राजनीतिक उपद्रव",
+      "अनुकूल जलवायु",
+      "बेरोजगारी",
+      "रहन-सहन की निम्न दशाएँ"
+    ],
+    "a": 1
+  },
+  {
+    "q": "21वीं सदी के प्रारंभ में विश्व की कुल जनसंख्या कितनी दर्ज की गई थी?",
+    "options": [
+      "700 करोड़ से अधिक",
+      "600 करोड़ (6 अरब) से अधिक",
+      "500 करोड़ से अधिक",
+      "800 करोड़ से अधिक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जापान, लातविया और एस्टोनिया जैसे देशों में जनसंख्या की कैसी वृद्धि देखी जा रही है?",
+    "options": [
+      "ऋणात्मक/मंद वृद्धि",
+      "अत्यधिक धनात्मक वृद्धि",
+      "शून्य से नीचे गिरावट नहीं",
+      "तीव्र जनविस्फोट"
+    ],
+    "a": 0
+  },
+  {
+    "q": "जनसंख्या वृद्धि सिद्धांत का प्रतिपादन 1798 में किसने किया था?",
+    "options": [
+      "कार्ल मार्क्स",
+      "डेविड रिकार्डो",
+      "एडम स्मिथ",
+      "थॉमस माल्थस"
+    ],
+    "a": 3
+  },
+  {
+    "q": "प्रवासी जो किसी नए स्थान पर जाते हैं, क्या कहलाते हैं?",
+    "options": [
+      "शरणार्थी",
+      "आप्रवासी (Immigrant)",
+      "उत्प्रवासी (Emigrant)",
+      "मौसमी प्रवासी"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत की 'गंगा नदी की घाटी' घनी बसी हुई है, इसका प्रमुख कारण क्या है?",
+    "options": [
+      "उपजाऊ जलोढ़ मिट्टी और समतल मैदान",
+      "मरुस्थलीय भूमि",
+      "उपजाऊ काली मिट्टी",
+      "केवल औद्योगिक विकास"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विश्व की जनसंख्या का लगभग 90 प्रतिशत भाग इसके कितने प्रतिशत स्थल भाग पर निवास करता है?",
+    "options": [
+      "10%",
+      "20%",
+      "50%",
+      "30%"
+    ],
+    "a": 0
+  },
+  {
+    "q": "किस प्रकार का प्रवास अस्थायी या मौसमी हो सकता है?",
+    "options": [
+      "अंतर्राष्ट्रीय प्रवास",
+      "ऋतु प्रवास (Transhumance)",
+      "उपरोक्त सभी",
+      "गाँव से शहर की ओर प्रवास"
+    ],
+    "a": 2
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

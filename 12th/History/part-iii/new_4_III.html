@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "भारत का संविधान किससे प्रेरित है?",
+    "options": [
+      "केवल ब्रिटेन",
+      "केवल रूस",
+      "कई देशों से",
+      "केवल अमेरिका"
+    ],
+    "a": 2
+  },
+  {
+    "q": "संविधान सभा की बैठक कहाँ हुई?",
+    "options": [
+      "मुंबई",
+      "कोलकाता",
+      "नई दिल्ली",
+      "लखनऊ"
+    ],
+    "a": 2
+  },
+  {
+    "q": "संविधान का प्रमुख उद्देश्य क्या था?",
+    "options": [
+      "युद्ध",
+      "व्यापार",
+      "शिक्षा",
+      "न्याय और समानता"
+    ],
+    "a": 3
+  },
+  {
+    "q": "संविधान सभा में डॉ. अंबेडकर का योगदान क्या था?",
+    "options": [
+      "प्रारूप समिति अध्यक्ष",
+      "राष्ट्रपति",
+      "प्रधानमंत्री",
+      "गवर्नर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "संविधान निर्माण की प्रक्रिया का प्रमुख स्रोत क्या था?",
+    "options": [
+      "गुप्त प्रशासन",
+      "विजयनगर",
+      "मौर्य प्रशासन",
+      "भारत सरकार अधिनियम 1935"
+    ],
+    "a": 3
+  },
+  {
+    "q": "संघीय ढांचा किस देश से लिया गया?",
+    "options": [
+      "जापान",
+      "अमेरिका",
+      "चीन",
+      "ब्रिटेन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारतीय संविधान कब लागू हुआ?",
+    "options": [
+      "26 नवंबर 1949",
+      "15 अगस्त 1947",
+      "2 अक्टूबर 1949",
+      "26 जनवरी 1950"
+    ],
+    "a": 3
+  },
+  {
+    "q": "संविधान का अंतिम मसौदा किसने प्रस्तुत किया?",
+    "options": [
+      "बी.आर. अंबेडकर",
+      "नेहरू",
+      "राजेंद्र प्रसाद",
+      "पटेल"
+    ],
+    "a": 0
+  },
+  {
+    "q": "संविधान सभा ने किस भाषा को मान्यता दी?",
+    "options": [
+      "बंगाली",
+      "संस्कृत",
+      "हिंदी और अंग्रेजी",
+      "उर्दू"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारतीय संविधान किस दिन अपनाया गया?",
+    "options": [
+      "9 दिसंबर 1946",
+      "15 अगस्त 1947",
+      "26 नवंबर 1949",
+      "26 जनवरी 1950"
+    ],
+    "a": 2
+  },
+  {
+    "q": "संविधान सभा ने किसे अपनाया?",
+    "options": [
+      "सीमित मतदान",
+      "राजा का अधिकार",
+      "सार्वभौमिक वयस्क मताधिकार",
+      "सैनिक शासन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "संविधान लागू होने के बाद भारत क्या बना?",
+    "options": [
+      "गणराज्य",
+      "साम्राज्य",
+      "उपनिवेश",
+      "राजतंत्र"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारतीय संविधान किस देश से प्रेरित है?",
+    "options": [
+      "केवल ब्रिटेन",
+      "केवल रूस",
+      "कई देशों से",
+      "केवल अमेरिका"
+    ],
+    "a": 2
+  },
+  {
+    "q": "संविधान सभा में कुल कितने सदस्य थे?",
+    "options": [
+      "299",
+      "500",
+      "389",
+      "250"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत का संविधान बनने में कितना समय लगा?",
+    "options": [
+      "10 वर्ष",
+      "5 वर्ष",
+      "लगभग 2 वर्ष 11 माह",
+      "1 वर्ष"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत का संविधान किसने लिखा?",
+    "options": [
+      "संविधान सभा",
+      "ब्रिटिश सरकार",
+      "मुग़ल",
+      "मौर्य"
+    ],
+    "a": 0
+  },
+  {
+    "q": "संविधान सभा की अध्यक्षता प्रारंभ में किसने की?",
+    "options": [
+      "सच्चिदानंद सिन्हा",
+      "नेहरू",
+      "राजेंद्र प्रसाद",
+      "पटेल"
+    ],
+    "a": 0
+  },
+  {
+    "q": "संविधान सभा का विचार किसने दिया?",
+    "options": [
+      "कैबिनेट मिशन",
+      "वेलेजली",
+      "माउंटबेटन",
+      "लॉर्ड डलहौजी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "संविधान सभा की कुल सदस्य संख्या कितनी थी?",
+    "options": [
+      "250",
+      "400",
+      "299",
+      "389"
+    ],
+    "a": 3
+  },
+  {
+    "q": "संविधान निर्माण का मुख्य आधार क्या था?",
+    "options": [
+      "तानाशाही",
+      "साम्राज्यवाद",
+      "राजतंत्र",
+      "लोकतांत्रिक विचार"
+    ],
+    "a": 3
+  },
+  {
+    "q": "संविधान सभा के प्रारूप समिति के अध्यक्ष कौन थे?",
+    "options": [
+      "बी.आर. अंबेडकर",
+      "राजेंद्र प्रसाद",
+      "पटेल",
+      "नेहरू"
+    ],
+    "a": 0
+  },
+  {
+    "q": "संविधान सभा का मुख्य उद्देश्य क्या था?",
+    "options": [
+      "संविधान बनाना",
+      "शिक्षा",
+      "व्यापार",
+      "युद्ध करना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "संविधान सभा का अंतिम लक्ष्य क्या था?",
+    "options": [
+      "युद्ध",
+      "व्यापार",
+      "लोकतांत्रिक संविधान",
+      "शिक्षा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारतीय संविधान किस प्रकार का है?",
+    "options": [
+      "मौखिक",
+      "लिखित संविधान",
+      "अलिखित",
+      "धार्मिक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत का संविधान किस दिन पूरी तरह लागू हुआ?",
+    "options": [
+      "26 जनवरी 1950",
+      "9 दिसंबर 1946",
+      "15 अगस्त 1947",
+      "26 नवंबर 1949"
+    ],
+    "a": 0
+  },
+  {
+    "q": "संसदीय प्रणाली किस देश से ली गई?",
+    "options": [
+      "ब्रिटेन",
+      "फ्रांस",
+      "रूस",
+      "अमेरिका"
+    ],
+    "a": 0
+  },
+  {
+    "q": "संविधान सभा की अंतिम बैठक कब हुई?",
+    "options": [
+      "24 जनवरी 1950",
+      "26 जनवरी 1950",
+      "9 दिसंबर 1946",
+      "15 अगस्त 1947"
+    ],
+    "a": 0
+  },
+  {
+    "q": "संविधान का अंतिम प्रारूप कब तैयार हुआ?",
+    "options": [
+      "1950",
+      "1946",
+      "1947",
+      "1949"
+    ],
+    "a": 3
+  },
+  {
+    "q": "संविधान का स्वरूप कैसा है?",
+    "options": [
+      "लिखित और विस्तृत",
+      "अलिखित",
+      "धार्मिक",
+      "मौखिक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "संविधान सभा का मुख्य उद्देश्य क्या था?",
+    "options": [
+      "स्वतंत्र भारत का संविधान बनाना",
+      "युद्ध",
+      "व्यापार",
+      "शिक्षा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "कैबिनेट मिशन भारत कब आया?",
+    "options": [
+      "1942",
+      "1947",
+      "1945",
+      "1946"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत को गणराज्य कब घोषित किया गया?",
+    "options": [
+      "15 अगस्त 1947",
+      "9 दिसंबर 1946",
+      "26 जनवरी 1950",
+      "26 नवंबर 1949"
+    ],
+    "a": 2
+  },
+  {
+    "q": "संविधान सभा की बैठक कितने वर्षों तक चली?",
+    "options": [
+      "5 वर्ष",
+      "लगभग 3 वर्ष",
+      "10 वर्ष",
+      "1 वर्ष"
+    ],
+    "a": 1
+  },
+  {
+    "q": "संविधान सभा की पहली बैठक कब हुई?",
+    "options": [
+      "26 नवंबर 1949",
+      "26 जनवरी 1950",
+      "15 अगस्त 1947",
+      "9 दिसंबर 1946"
+    ],
+    "a": 3
+  },
+  {
+    "q": "संविधान सभा में कुल कितने अधिवेशन हुए?",
+    "options": [
+      "5",
+      "15",
+      "11",
+      "20"
+    ],
+    "a": 2
+  },
+  {
+    "q": "संविधान सभा का गठन किस योजना के तहत हुआ?",
+    "options": [
+      "साइमन कमीशन",
+      "क्रिप्स मिशन",
+      "कैबिनेट मिशन योजना",
+      "माउंटबेटन योजना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "संविधान सभा का मुख्य कार्य क्या था?",
+    "options": [
+      "शिक्षा",
+      "संविधान बनाना",
+      "युद्ध",
+      "व्यापार"
+    ],
+    "a": 1
+  },
+  {
+    "q": "संविधान का मूल ढांचा किसने दिया?",
+    "options": [
+      "अंबेडकर",
+      "पटेल",
+      "नेहरू",
+      "राजेंद्र प्रसाद"
+    ],
+    "a": 0
+  },
+  {
+    "q": "संविधान सभा के उपाध्यक्ष कौन थे?",
+    "options": [
+      "नेहरू",
+      "पटेल",
+      "आजाद",
+      "हुसैन इमाम"
+    ],
+    "a": 3
+  },
+  {
+    "q": "संविधान सभा के अध्यक्ष कौन थे?",
+    "options": [
+      "जवाहरलाल नेहरू",
+      "डॉ. राजेंद्र प्रसाद",
+      "बी.आर. अंबेडकर",
+      "सरदार पटेल"
+    ],
+    "a": 1
+  },
+  {
+    "q": "संविधान सभा का गठन किसने किया?",
+    "options": [
+      "कैबिनेट मिशन",
+      "मराठा",
+      "मुग़ल",
+      "ब्रिटिश सेना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "संविधान सभा की पहली महिला सदस्य कौन थीं?",
+    "options": [
+      "विजयलक्ष्मी पंडित",
+      "रानी लक्ष्मीबाई",
+      "इंदिरा गांधी",
+      "सरोजिनी नायडू"
+    ],
+    "a": 3
+  },
+  {
+    "q": "संविधान सभा के सदस्य कैसे चुने गए?",
+    "options": [
+      "ब्रिटिश सरकार द्वारा",
+      "सेना द्वारा",
+      "जनता द्वारा सीधे",
+      "प्रांतीय विधानसभाओं द्वारा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "संविधान सभा में किस भाषा पर बहस हुई?",
+    "options": [
+      "अंग्रेजी",
+      "उर्दू",
+      "संस्कृत",
+      "राष्ट्रभाषा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "संविधान सभा का उद्देश्य क्या था?",
+    "options": [
+      "युद्ध",
+      "व्यापार",
+      "शिक्षा",
+      "स्वतंत्र भारत का संविधान बनाना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "संविधान सभा का अंतिम अधिवेशन कब हुआ?",
+    "options": [
+      "9 दिसंबर 1946",
+      "15 अगस्त 1947",
+      "24 जनवरी 1950",
+      "26 जनवरी 1950"
+    ],
+    "a": 2
+  },
+  {
+    "q": "संविधान का प्रारूप किसने तैयार किया?",
+    "options": [
+      "नेहरू",
+      "मौलाना आजाद",
+      "बी.आर. अंबेडकर",
+      "पटेल"
+    ],
+    "a": 2
+  },
+  {
+    "q": "संविधान सभा का गठन कब हुआ?",
+    "options": [
+      "1947",
+      "1950",
+      "1948",
+      "1946"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत का संविधान किस प्रकार का गणराज्य स्थापित करता है?",
+    "options": [
+      "राजतंत्र",
+      "लोकतांत्रिक गणराज्य",
+      "सैन्य शासन",
+      "तानाशाही"
+    ],
+    "a": 1
+  },
+  {
+    "q": "संविधान सभा में महिलाओं की संख्या कितनी थी?",
+    "options": [
+      "50",
+      "100",
+      "5",
+      "लगभग 15"
+    ],
+    "a": 3
+  },
+  {
+    "q": "संविधान सभा का स्थायी अध्यक्ष कौन था?",
+    "options": [
+      "नेहरू",
+      "राजेंद्र प्रसाद",
+      "अंबेडकर",
+      "पटेल"
+    ],
+    "a": 1
+  },
+  {
+    "q": "संविधान सभा का अध्यक्ष कौन था?",
+    "options": [
+      "पटेल",
+      "राजेंद्र प्रसाद",
+      "अंबेडकर",
+      "नेहरू"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारतीय संविधान का सबसे बड़ा स्रोत क्या है?",
+    "options": [
+      "भारत सरकार अधिनियम 1935",
+      "गीता",
+      "रामायण",
+      "मनुस्मृति"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारतीय संविधान में मौलिक अधिकार किससे लिए गए हैं?",
+    "options": [
+      "ब्रिटेन",
+      "अमेरिका",
+      "फ्रांस",
+      "रूस"
+    ],
+    "a": 1
+  },
+  {
+    "q": "संविधान सभा का गठन किस आधार पर हुआ?",
+    "options": [
+      "कैबिनेट मिशन योजना",
+      "क्रिप्स मिशन",
+      "साइमन कमीशन",
+      "माउंटबेटन योजना"
+    ],
+    "a": 0
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

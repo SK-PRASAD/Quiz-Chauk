@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "समाज में विवाह किस प्रकार का था?",
+    "options": [
+      "आधुनिक",
+      "जाति आधारित",
+      "विदेशी",
+      "स्वतंत्र"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जाति व्यवस्था किससे संबंधित है?",
+    "options": [
+      "व्यापार",
+      "धर्म",
+      "शिक्षा",
+      "जन्म आधारित सामाजिक विभाजन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "प्रारंभिक समाज में परिवार का स्वरूप कैसा था?",
+    "options": [
+      "एकल परिवार",
+      "संयुक्त परिवार",
+      "आदिवासी",
+      "घुमंतू"
+    ],
+    "a": 1
+  },
+  {
+    "q": "‘ऋग्वेद’ में किसका उल्लेख मिलता है?",
+    "options": [
+      "उद्योग",
+      "रेलवे",
+      "आधुनिक तकनीक",
+      "सामाजिक वर्गों का"
+    ],
+    "a": 3
+  },
+  {
+    "q": "गोत्र व्यवस्था किससे संबंधित है?",
+    "options": [
+      "राजनीति",
+      "विवाह और वंश",
+      "युद्ध",
+      "व्यापार"
+    ],
+    "a": 1
+  },
+  {
+    "q": "वैदिक समाज में स्त्रियों की स्थिति कैसी थी?",
+    "options": [
+      "समान",
+      "स्वतंत्र",
+      "उच्च",
+      "सीमित अधिकार"
+    ],
+    "a": 3
+  },
+  {
+    "q": "शूद्र का कार्य क्या था?",
+    "options": [
+      "सेवा कार्य",
+      "व्यापार",
+      "शिक्षा",
+      "शासन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "प्रारंभिक समाज में शक्ति किसके पास थी?",
+    "options": [
+      "महिलाओं के",
+      "किसानों के",
+      "पुरुषों के",
+      "व्यापारियों के"
+    ],
+    "a": 2
+  },
+  {
+    "q": "समाज में विवाह किसे नियंत्रित करता था?",
+    "options": [
+      "परिवार और जाति",
+      "युद्ध",
+      "व्यापार",
+      "शिक्षा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘बंधुत्व’ किससे संबंधित है?",
+    "options": [
+      "शिक्षा",
+      "राजनीति",
+      "पारिवारिक संबंध",
+      "व्यापार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "वर्ग व्यवस्था किस पर आधारित है?",
+    "options": [
+      "आर्थिक असमानता",
+      "भाषा",
+      "जन्म",
+      "धर्म"
+    ],
+    "a": 0
+  },
+  {
+    "q": "वैदिक समाज में समाज का स्वरूप कैसा था?",
+    "options": [
+      "पितृसत्तात्मक",
+      "समान",
+      "आधुनिक",
+      "मातृसत्तात्मक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "समाज में अधिकार किसके पास अधिक थे?",
+    "options": [
+      "व्यापारियों के",
+      "उच्च वर्ण के",
+      "स्त्रियों के",
+      "शूद्र के"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जाति व्यवस्था किस पर आधारित थी?",
+    "options": [
+      "जन्म पर",
+      "धन पर",
+      "योग्यता पर",
+      "शिक्षा पर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "वर्ग व्यवस्था का मुख्य लक्षण क्या है?",
+    "options": [
+      "आर्थिक असमानता",
+      "समानता",
+      "धार्मिकता",
+      "स्वतंत्रता"
+    ],
+    "a": 0
+  },
+  {
+    "q": "वैदिक समाज में सबसे प्रमुख ग्रंथ कौन सा है?",
+    "options": [
+      "ऋग्वेद",
+      "महाभारत",
+      "पुराण",
+      "रामायण"
+    ],
+    "a": 0
+  },
+  {
+    "q": "प्रारंभिक समाज में संपत्ति किस पर आधारित थी?",
+    "options": [
+      "मशीन",
+      "भूमि और पशु",
+      "सोना",
+      "बैंक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "वर्ग व्यवस्था का आधार क्या है?",
+    "options": [
+      "आर्थिक स्थिति",
+      "भाषा",
+      "जन्म",
+      "धर्म"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘वर्ण व्यवस्था’ किस ग्रंथ में प्रमुख रूप से वर्णित है?",
+    "options": [
+      "बाइबिल",
+      "कुरान",
+      "त्रिपिटक",
+      "ऋग्वेद"
+    ],
+    "a": 3
+  },
+  {
+    "q": "जाति व्यवस्था किससे जुड़ी थी?",
+    "options": [
+      "शिक्षा",
+      "विज्ञान",
+      "सामाजिक संरचना",
+      "व्यापार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "प्रारंभिक समाज में परिवार किस पर आधारित था?",
+    "options": [
+      "व्यापार पर",
+      "धर्म पर",
+      "बंधुत्व संबंधों पर",
+      "राजनीति पर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘ऋग्वेद’ में किस समाज का वर्णन है?",
+    "options": [
+      "मध्यकालीन समाज",
+      "गुप्त काल",
+      "आधुनिक समाज",
+      "प्रारंभिक वैदिक समाज"
+    ],
+    "a": 3
+  },
+  {
+    "q": "क्षत्रिय का कार्य क्या था?",
+    "options": [
+      "कृषि",
+      "व्यापार",
+      "रक्षा और शासन",
+      "शिक्षा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "वैश्य का कार्य क्या था?",
+    "options": [
+      "युद्ध",
+      "व्यापार और कृषि",
+      "लेखन",
+      "पूजा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जाति व्यवस्था का मुख्य आधार क्या था?",
+    "options": [
+      "धन",
+      "योग्यता",
+      "जन्म",
+      "शिक्षा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "जाति व्यवस्था में परिवर्तन किस कारण हुआ?",
+    "options": [
+      "धर्म",
+      "आर्थिक और सामाजिक बदलाव",
+      "युद्ध",
+      "शिक्षा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "वर्ण व्यवस्था में सबसे उच्च स्थान किसका था?",
+    "options": [
+      "ब्राह्मण",
+      "वैश्य",
+      "शूद्र",
+      "क्षत्रिय"
+    ],
+    "a": 0
+  },
+  {
+    "q": "समाज में सबसे महत्वपूर्ण इकाई क्या थी?",
+    "options": [
+      "परिवार",
+      "व्यापार",
+      "राज्य",
+      "सेना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "वैदिक समाज में प्रमुख व्यवसाय क्या था?",
+    "options": [
+      "उद्योग",
+      "व्यापार",
+      "कृषि और पशुपालन",
+      "सेवा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "‘बंधुत्व, जाति तथा वर्ग’ अध्याय किस काल से संबंधित है?",
+    "options": [
+      "1947 ई.",
+      "600 ई.पू. से 600 ई.",
+      "1000 ई.",
+      "2000 ई.पू."
+    ],
+    "a": 1
+  },
+  {
+    "q": "‘बंधुत्व’ किसका आधार है?",
+    "options": [
+      "विज्ञान",
+      "युद्ध",
+      "सामाजिक संगठन",
+      "व्यापार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस अध्याय का मुख्य विषय क्या है?",
+    "options": [
+      "नगर विकास",
+      "सामाजिक संरचना",
+      "युद्ध",
+      "अर्थव्यवस्था"
+    ],
+    "a": 1
+  },
+  {
+    "q": "वर्ग व्यवस्था का आधार क्या है?",
+    "options": [
+      "धन और संपत्ति",
+      "जाति",
+      "धर्म",
+      "जन्म"
+    ],
+    "a": 0
+  },
+  {
+    "q": "प्रारंभिक समाज में शिक्षा का केंद्र क्या था?",
+    "options": [
+      "गुरुकुल",
+      "विश्वविद्यालय",
+      "घर",
+      "मंदिर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘महाभारत’ में किस समाज का वर्णन है?",
+    "options": [
+      "गुप्त काल",
+      "मौर्य काल",
+      "उत्तर वैदिक समाज",
+      "आधुनिक समाज"
+    ],
+    "a": 2
+  },
+  {
+    "q": "समाज में कितने वर्ण माने गए?",
+    "options": [
+      "चार",
+      "दो",
+      "तीन",
+      "पाँच"
+    ],
+    "a": 0
+  },
+  {
+    "q": "वर्ग (Class) का आधार क्या होता है?",
+    "options": [
+      "भाषा",
+      "आर्थिक स्थिति",
+      "जन्म",
+      "धर्म"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जाति व्यवस्था किस प्रकार की थी?",
+    "options": [
+      "आधुनिक",
+      "समाप्त",
+      "कठोर",
+      "लचीली"
+    ],
+    "a": 2
+  },
+  {
+    "q": "प्रारंभिक समाज में स्त्रियों की स्थिति कैसी थी?",
+    "options": [
+      "समान अधिकार",
+      "सीमित अधिकार",
+      "उच्च स्थिति",
+      "सैनिक भूमिका"
+    ],
+    "a": 1
+  },
+  {
+    "q": "प्रारंभिक समाज में कौन सा ढांचा प्रमुख था?",
+    "options": [
+      "सामाजिक और पारिवारिक संरचना",
+      "तकनीकी",
+      "औद्योगिक",
+      "राजनीतिक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "वैदिक समाज में प्रमुख ग्रंथ कौन सा था?",
+    "options": [
+      "ऋग्वेद",
+      "जातक",
+      "बाइबिल",
+      "कुरान"
+    ],
+    "a": 0
+  },
+  {
+    "q": "प्रारंभिक समाज में सामाजिक संरचना कैसी थी?",
+    "options": [
+      "स्वतंत्र",
+      "श्रेणीबद्ध",
+      "आधुनिक",
+      "समान"
+    ],
+    "a": 1
+  },
+  {
+    "q": "गोत्र व्यवस्था का उद्देश्य क्या था?",
+    "options": [
+      "युद्ध",
+      "शिक्षा",
+      "व्यापार",
+      "विवाह नियम"
+    ],
+    "a": 3
+  },
+  {
+    "q": "‘बंधुत्व’ का अर्थ क्या है?",
+    "options": [
+      "रिश्तेदारी संबंध",
+      "युद्ध",
+      "व्यापार",
+      "शिक्षा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "प्रारंभिक समाज में प्रमुख आधार क्या था?",
+    "options": [
+      "उद्योग",
+      "युद्ध",
+      "रिश्तेदारी",
+      "व्यापार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "जाति व्यवस्था किस पर आधारित थी?",
+    "options": [
+      "जन्म पर",
+      "योग्यता पर",
+      "व्यवसाय पर",
+      "धन पर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘गोत्र’ का अर्थ क्या है?",
+    "options": [
+      "वंश समूह",
+      "व्यापार",
+      "धर्म",
+      "राज्य"
+    ],
+    "a": 0
+  },
+  {
+    "q": "प्रारंभिक समाज का आधार क्या था?",
+    "options": [
+      "तकनीक",
+      "रिश्तेदारी और जाति",
+      "विज्ञान",
+      "उद्योग"
+    ],
+    "a": 1
+  },
+  {
+    "q": "‘पितृसत्ता’ का अर्थ क्या है?",
+    "options": [
+      "पुरुष प्रधान व्यवस्था",
+      "समान",
+      "महिला प्रधान",
+      "लोकतंत्र"
+    ],
+    "a": 0
+  },
+  {
+    "q": "वैदिक समाज में परिवार कैसा था?",
+    "options": [
+      "संयुक्त परिवार",
+      "घुमंतू",
+      "आधुनिक",
+      "एकल परिवार"
+    ],
+    "a": 0
+  },
+  {
+    "q": "समाज में ‘विवाह’ का उद्देश्य क्या था?",
+    "options": [
+      "शिक्षा",
+      "युद्ध",
+      "वंश परंपरा को आगे बढ़ाना",
+      "व्यापार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "प्रारंभिक समाज में ‘समाज’ का आधार क्या था?",
+    "options": [
+      "राजनीति",
+      "उद्योग",
+      "रिश्तेदारी",
+      "व्यापार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "वैदिक समाज में ‘पितृसत्तात्मक’ व्यवस्था का अर्थ क्या है?",
+    "options": [
+      "पुरुष प्रधान समाज",
+      "महिला प्रधान समाज",
+      "समान समाज",
+      "लोकतंत्र"
+    ],
+    "a": 0
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

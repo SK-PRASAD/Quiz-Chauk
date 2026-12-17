@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../index.html" style="text-decoration:none"><img src="../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "पंचायती राज व्यवस्था किस स्तर की सरकार है?",
+    "options": [
+      "केंद्र",
+      "न्यायपालिका",
+      "स्थानीय",
+      "राज्य"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत में प्रथम लोकसभा चुनाव कब हुआ?",
+    "options": [
+      "1953",
+      "1950",
+      "1952",
+      "1951"
+    ],
+    "a": 2
+  },
+  {
+    "q": "राज्यसभा का सभापति कौन होता है?",
+    "options": [
+      "स्पीकर",
+      "प्रधानमंत्री",
+      "राष्ट्रपति",
+      "उपराष्ट्रपति"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत में सर्वोच्च न्यायालय कहाँ स्थित है?",
+    "options": [
+      "कोलकाता",
+      "नई दिल्ली",
+      "मुंबई",
+      "चेन्नई"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत का संविधान कब लागू हुआ?",
+    "options": [
+      "1950",
+      "1951",
+      "1949",
+      "1952"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सर्वोच्च न्यायालय के न्यायाधीशों की नियुक्ति कौन करता है?",
+    "options": [
+      "प्रधानमंत्री",
+      "राज्यपाल",
+      "संसद",
+      "राष्ट्रपति"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत में मौलिक अधिकार कितने हैं?",
+    "options": [
+      "6",
+      "5",
+      "8",
+      "7"
+    ],
+    "a": 0
+  },
+  {
+    "q": "संविधान संशोधन किस अनुच्छेद में है?",
+    "options": [
+      "368",
+      "370",
+      "356",
+      "360"
+    ],
+    "a": 0
+  },
+  {
+    "q": "संविधान संशोधन प्रक्रिया किस प्रकार की है?",
+    "options": [
+      "कठोर",
+      "सरल",
+      "अर्ध-कठोर",
+      "बहुत कठोर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "वित्त आयोग का कार्यकाल कितना होता है?",
+    "options": [
+      "5 वर्ष",
+      "6 वर्ष",
+      "4 वर्ष",
+      "3 वर्ष"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारतीय संविधान की प्रस्तावना का विचार किस देश से लिया गया है?",
+    "options": [
+      "अमेरिका",
+      "ऑस्ट्रेलिया",
+      "कनाडा",
+      "आयरलैंड"
+    ],
+    "a": 3
+  },
+  {
+    "q": "राज्यपाल विधानसभा को किस अनुच्छेद के तहत भंग कर सकता है?",
+    "options": [
+      "174",
+      "170",
+      "172",
+      "176"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत में कितने प्रकार की आपातकालीन स्थिति होती है?",
+    "options": [
+      "2",
+      "5",
+      "4",
+      "3"
+    ],
+    "a": 3
+  },
+  {
+    "q": "राज्य लोक सेवा आयोग के सदस्य को कौन हटाता है?",
+    "options": [
+      "राज्यपाल",
+      "प्रधानमंत्री",
+      "राष्ट्रपति",
+      "गृह मंत्री"
+    ],
+    "a": 2
+  },
+  {
+    "q": "संविधान में कितने अनुच्छेद हैं?",
+    "options": [
+      "500",
+      "400",
+      "450",
+      "395"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत की विदेश नीति की प्रमुख विशेषता क्या है?",
+    "options": [
+      "साम्राज्यवाद",
+      "आक्रामकता",
+      "उपनिवेशवाद",
+      "गुटनिरपेक्षता"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत का पहला आम चुनाव कब हुआ?",
+    "options": [
+      "1954",
+      "1950",
+      "1953",
+      "1951-52"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत का संविधान कितने भागों में है?",
+    "options": [
+      "20",
+      "25",
+      "30",
+      "22"
+    ],
+    "a": 3
+  },
+  {
+    "q": "73वाँ एवं 74वाँ संशोधन किससे संबंधित है?",
+    "options": [
+      "पंचायत व्यवस्था",
+      "शिक्षा",
+      "सेना",
+      "न्यायपालिका"
+    ],
+    "a": 0
+  },
+  {
+    "q": "संसद के कितने सदन होते हैं?",
+    "options": [
+      "3",
+      "1",
+      "2",
+      "4"
+    ],
+    "a": 2
+  },
+  {
+    "q": "मूल संरचना सिद्धांत किस केस से संबंधित है?",
+    "options": [
+      "गोलकनाथ केस",
+      "मेनका गांधी केस",
+      "केशवानंद भारती केस",
+      "बेरुबारी केस"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारतीय संविधान में कुल कितनी अनुसूचियाँ हैं?",
+    "options": [
+      "11",
+      "14",
+      "12",
+      "9"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत को संविधान में क्या कहा गया है?",
+    "options": [
+      "राज्यों का संघ",
+      "राजशाही",
+      "गणराज्य",
+      "एकात्मक राज्य"
+    ],
+    "a": 0
+  },
+  {
+    "q": "लोकसभा सदस्य का कार्यकाल कितना होता है?",
+    "options": [
+      "7 वर्ष",
+      "4 वर्ष",
+      "6 वर्ष",
+      "5 वर्ष"
+    ],
+    "a": 3
+  },
+  {
+    "q": "NITI आयोग का अध्यक्ष कौन होता है?",
+    "options": [
+      "वित्त मंत्री",
+      "प्रधानमंत्री",
+      "राष्ट्रपति",
+      "गृह मंत्री"
+    ],
+    "a": 1
+  },
+  {
+    "q": "उच्च न्यायालय के न्यायाधीशों की सेवानिवृत्ति आयु कितनी है?",
+    "options": [
+      "70 वर्ष",
+      "65 वर्ष",
+      "60 वर्ष",
+      "62 वर्ष"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पंचायती राज किस स्तर की सरकार है?",
+    "options": [
+      "राज्य",
+      "स्थानीय",
+      "केंद्र",
+      "न्यायपालिका"
+    ],
+    "a": 1
+  },
+  {
+    "q": "चुनाव आयोग में कितने सदस्य होते हैं?",
+    "options": [
+      "2",
+      "4",
+      "1",
+      "3"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत और अमेरिका की संघीय व्यवस्था में कौन-सी असमानता है?",
+    "options": [
+      "निष्पक्ष न्यायपालिका",
+      "द्वैध नागरिकता",
+      "शक्तियों का विभाजन",
+      "संविधान की सर्वोच्चता"
+    ],
+    "a": 1
+  },
+  {
+    "q": "राष्ट्रपति किसे नियुक्त करता है?",
+    "options": [
+      "कोई नहीं",
+      "राज्यपाल",
+      "दोनों",
+      "प्रधानमंत्री"
+    ],
+    "a": 2
+  },
+  {
+    "q": "राष्ट्रपति किसकी सिफारिश पर चुनाव आयुक्त को हटा सकता है?",
+    "options": [
+      "प्रधानमंत्री",
+      "मुख्य चुनाव आयुक्त",
+      "गृह मंत्री",
+      "संसद"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत में कुल कितने केंद्रशासित प्रदेश हैं?",
+    "options": [
+      "8",
+      "10",
+      "9",
+      "7"
+    ],
+    "a": 0
+  },
+  {
+    "q": "लोकसभा का अध्यक्ष कौन होता है?",
+    "options": [
+      "राज्यपाल",
+      "प्रधानमंत्री",
+      "स्पीकर",
+      "राष्ट्रपति"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत का पहला आम चुनाव कब हुआ?",
+    "options": [
+      "1951-52",
+      "1953",
+      "1954",
+      "1950"
+    ],
+    "a": 0
+  },
+  {
+    "q": "दल-बदल कानून किस संशोधन से आया?",
+    "options": [
+      "52वाँ",
+      "53वाँ",
+      "50वाँ",
+      "51वाँ"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारतीय संविधान कैसा है?",
+    "options": [
+      "लिखित",
+      "अलिखित",
+      "मिश्रित",
+      "लचीला"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत में कुल कितने राज्य हैं?",
+    "options": [
+      "30",
+      "27",
+      "29",
+      "28"
+    ],
+    "a": 3
+  },
+  {
+    "q": "73वाँ एवं 74वाँ संशोधन किससे संबंधित है?",
+    "options": [
+      "पंचायत व्यवस्था",
+      "शिक्षा",
+      "सेना",
+      "न्यायपालिका"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत में राष्ट्रीय आपातकाल किस अनुच्छेद के तहत लगाया जाता है?",
+    "options": [
+      "370",
+      "360",
+      "356",
+      "352"
+    ],
+    "a": 3
+  },
+  {
+    "q": "राज्यसभा कैसा सदन है?",
+    "options": [
+      "न्यायिक",
+      "अस्थायी",
+      "भंग होने वाला",
+      "स्थायी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "अवसर की समानता किस अनुच्छेद में दी गई है?",
+    "options": [
+      "17",
+      "15",
+      "18",
+      "16"
+    ],
+    "a": 3
+  },
+  {
+    "q": "राष्ट्रीय आपातकाल किस अनुच्छेद में घोषित होता है?",
+    "options": [
+      "356",
+      "360",
+      "352",
+      "358"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत को क्या कहा गया है?",
+    "options": [
+      "राज्यों का संघ",
+      "राजशाही",
+      "साम्राज्य",
+      "उपनिवेश"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत का संविधान किस प्रकार का है?",
+    "options": [
+      "अलिखित",
+      "कठोर",
+      "मिश्रित",
+      "लचीला"
+    ],
+    "a": 2
+  },
+  {
+    "q": "संविधान की कौन-सी विशेषता नहीं है?",
+    "options": [
+      "लिखित संविधान",
+      "संसदीय शासन",
+      "संघीय व्यवस्था",
+      "एकात्मक व्यवस्था"
+    ],
+    "a": 3
+  },
+  {
+    "q": "राष्ट्रीय आपातकाल किस अनुच्छेद में है?",
+    "options": [
+      "360",
+      "356",
+      "352",
+      "370"
+    ],
+    "a": 2
+  },
+  {
+    "q": "लोकसभा की मुख्य शक्ति क्या है?",
+    "options": [
+      "सरकार को नियंत्रित करना",
+      "न्याय करना",
+      "प्रशासन",
+      "नीति बनाना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "राष्ट्रपति शासन किस अनुच्छेद के अंतर्गत लगाया जाता है?",
+    "options": [
+      "360",
+      "352",
+      "356",
+      "365"
+    ],
+    "a": 2
+  },
+  {
+    "q": "राष्ट्रपति न्यायालय से परामर्श किस अनुच्छेद में ले सकता है?",
+    "options": [
+      "144",
+      "143",
+      "142",
+      "141"
+    ],
+    "a": 1
+  },
+  {
+    "q": "संविधान में आपातकाल कितने प्रकार के हैं?",
+    "options": [
+      "1",
+      "4",
+      "2",
+      "3"
+    ],
+    "a": 3
+  },
+  {
+    "q": "संविधान कब लागू हुआ?",
+    "options": [
+      "26 जनवरी 1949",
+      "26 जनवरी 1950",
+      "1951",
+      "15 अगस्त 1947"
+    ],
+    "a": 1
+  },
+  {
+    "q": "संसद का निचला सदन कौन सा है?",
+    "options": [
+      "परिषद",
+      "राज्यसभा",
+      "विधानसभा",
+      "लोकसभा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "वित्त आयोग का कार्यकाल कितना होता है?",
+    "options": [
+      "4 वर्ष",
+      "6 वर्ष",
+      "3 वर्ष",
+      "5 वर्ष"
+    ],
+    "a": 3
+  },
+  {
+    "q": "वित्तीय आपातकाल किस अनुच्छेद में है?",
+    "options": [
+      "352",
+      "356",
+      "360",
+      "365"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत को किस रूप में वर्णित किया गया है?",
+    "options": [
+      "महासंघ",
+      "राज्यों का संघ",
+      "एकात्मक राज्य",
+      "साम्राज्य"
+    ],
+    "a": 1
+  },
+  {
+    "q": "लोकसभा का कार्यकाल कितना होता है?",
+    "options": [
+      "5 वर्ष",
+      "7 वर्ष",
+      "6 वर्ष",
+      "4 वर्ष"
+    ],
+    "a": 0
+  },
+  {
+    "q": "धर्म का अधिकार किन अनुच्छेदों में है?",
+    "options": [
+      "20–25",
+      "30–31",
+      "25–28",
+      "28–30"
+    ],
+    "a": 2
+  },
+  {
+    "q": "प्रधानमंत्री की नियुक्ति कौन करता है?",
+    "options": [
+      "राष्ट्रपति",
+      "राज्यपाल",
+      "न्यायालय",
+      "संसद"
+    ],
+    "a": 0
+  },
+  {
+    "q": "प्रस्तावना का विचार किस देश से लिया गया?",
+    "options": [
+      "आयरलैंड",
+      "ऑस्ट्रेलिया",
+      "कनाडा",
+      "USA"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत का सर्वोच्च संवैधानिक पद कौन सा है?",
+    "options": [
+      "राज्यपाल",
+      "राष्ट्रपति",
+      "प्रधानमंत्री",
+      "न्यायाधीश"
+    ],
+    "a": 1
+  },
+  {
+    "q": "UPSC का कार्य किस अनुच्छेद में है?",
+    "options": [
+      "320",
+      "322",
+      "317",
+      "315"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत में कितने मौलिक अधिकार हैं?",
+    "options": [
+      "5",
+      "8",
+      "6",
+      "7"
+    ],
+    "a": 2
+  },
+  {
+    "q": "संविधान सभा के सदस्य कौन थे?",
+    "options": [
+      "जनता",
+      "निर्वाचित सदस्य",
+      "राजा",
+      "ब्रिटिश अधिकारी"
+    ],
+    "a": 1
+  },
+  {
+    "q": "संसद के कितने सदन हैं?",
+    "options": [
+      "2",
+      "4",
+      "1",
+      "3"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत में कितने मौलिक अधिकार हैं?",
+    "options": [
+      "8",
+      "7",
+      "5",
+      "6"
+    ],
+    "a": 3
+  },
+  {
+    "q": "NITI आयोग का अध्यक्ष कौन होता है?",
+    "options": [
+      "वित्त मंत्री",
+      "गृह मंत्री",
+      "प्रधानमंत्री",
+      "राष्ट्रपति"
+    ],
+    "a": 2
+  },
+  {
+    "q": "UPSC का कार्य किस अनुच्छेद में है?",
+    "options": [
+      "315",
+      "322",
+      "320",
+      "317"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत में न्यायपालिका का प्रमुख कौन है?",
+    "options": [
+      "राज्यपाल",
+      "राष्ट्रपति",
+      "मुख्य न्यायाधीश",
+      "प्रधानमंत्री"
+    ],
+    "a": 2
+  },
+  {
+    "q": "राज्यसभा के सदस्य कितने वर्षों के लिए चुने जाते हैं?",
+    "options": [
+      "7",
+      "4",
+      "6",
+      "5"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत का संविधान किस वर्ष बना?",
+    "options": [
+      "1950",
+      "1947",
+      "1949",
+      "1946"
+    ],
+    "a": 2
+  },
+  {
+    "q": "संविधान संशोधन किस अनुच्छेद में है?",
+    "options": [
+      "360",
+      "368",
+      "356",
+      "370"
+    ],
+    "a": 1
+  },
+  {
+    "q": "राज्य लोक सेवा आयोग के सदस्य को कौन हटाता है?",
+    "options": [
+      "प्रधानमंत्री",
+      "राज्यपाल",
+      "राष्ट्रपति",
+      "मुख्यमंत्री"
+    ],
+    "a": 2
+  },
+  {
+    "q": "राष्ट्रपति शासन किस अनुच्छेद में है?",
+    "options": [
+      "365",
+      "352",
+      "360",
+      "356"
+    ],
+    "a": 3
+  },
+  {
+    "q": "वित्त आयोग में कितने सदस्य होते हैं?",
+    "options": [
+      "3",
+      "4",
+      "2",
+      "5"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत का संविधान कैसा है?",
+    "options": [
+      "लिखित",
+      "कठोर",
+      "अलिखित",
+      "मिश्रित"
+    ],
+    "a": 0
+  },
+  {
+    "q": "राष्ट्रपति किस अनुच्छेद के अंतर्गत सर्वोच्च न्यायालय से परामर्श ले सकता है?",
+    "options": [
+      "143",
+      "141",
+      "144",
+      "142"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सर्वोच्च न्यायालय ने प्रस्तावना को संविधान का भाग किस केस में माना?",
+    "options": [
+      "कोई नहीं",
+      "बेरुबारी केस",
+      "मेनका गांधी केस",
+      "गोलकनाथ केस"
+    ],
+    "a": 1
+  },
+  {
+    "q": "राज्यसभा को स्थायी सदन क्यों कहा जाता है?",
+    "options": [
+      "चुनी जाती है",
+      "सीमित सदस्य",
+      "भंग नहीं होती",
+      "नियुक्त होती है"
+    ],
+    "a": 2
+  },
+  {
+    "q": "राष्ट्रीय आपातकाल किस अनुच्छेद में घोषित होता है?",
+    "options": [
+      "358",
+      "360",
+      "356",
+      "352"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सर्वोच्च न्यायालय के न्यायाधीशों की सेवानिवृत्ति आयु कितनी है?",
+    "options": [
+      "60 वर्ष",
+      "70 वर्ष",
+      "65 वर्ष",
+      "62 वर्ष"
+    ],
+    "a": 2
+  },
+  {
+    "q": "राष्ट्रपति अपना त्यागपत्र किसे देता है?",
+    "options": [
+      "प्रधानमंत्री",
+      "मुख्य न्यायाधीश",
+      "संसद",
+      "उपराष्ट्रपति"
+    ],
+    "a": 3
+  },
+  {
+    "q": "प्रीएंबल संविधान का भाग है किस केस में कहा गया?",
+    "options": [
+      "केशवानंद केस",
+      "बेरुबारी केस",
+      "मेनका गांधी केस",
+      "गोलकनाथ केस"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पंचायती राज किस स्तर की सरकार है?",
+    "options": [
+      "केंद्र",
+      "स्थानीय",
+      "न्यायपालिका",
+      "राज्य"
+    ],
+    "a": 1
+  },
+  {
+    "q": "मूल संरचना सिद्धांत किससे जुड़ा है?",
+    "options": [
+      "मेनका गांधी केस",
+      "बेरुबारी केस",
+      "केशवानंद केस",
+      "गोलकनाथ केस"
+    ],
+    "a": 2
+  },
+  {
+    "q": "संविधान सभा के अध्यक्ष कौन थे?",
+    "options": [
+      "अंबेडकर",
+      "पटेल",
+      "नेहरू",
+      "राजेंद्र प्रसाद"
+    ],
+    "a": 3
+  },
+  {
+    "q": "अवसर की समानता किस अनुच्छेद में है?",
+    "options": [
+      "18",
+      "15",
+      "16",
+      "17"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत का संविधान लागू होने से पहले कौन था?",
+    "options": [
+      "राजशाही",
+      "ब्रिटिश शासन",
+      "गणराज्य",
+      "अधिनियम"
+    ],
+    "a": 1
+  },
+  {
+    "q": "राष्ट्रपति पर महाभियोग कौन लगा सकता है?",
+    "options": [
+      "न्यायालय",
+      "संसद",
+      "विधानसभा",
+      "प्रधानमंत्री"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सर्वोच्च न्यायालय के न्यायाधीशों की नियुक्ति कौन करता है?",
+    "options": [
+      "संसद",
+      "राष्ट्रपति",
+      "प्रधानमंत्री",
+      "राज्यपाल"
+    ],
+    "a": 1
+  },
+  {
+    "q": "राज्यसभा को स्थायी सदन क्यों कहा जाता है?",
+    "options": [
+      "सीमित सदस्य",
+      "भंग नहीं होती",
+      "चुनी जाती है",
+      "नियुक्त होती है"
+    ],
+    "a": 1
+  },
+  {
+    "q": "लोकसभा की कार्यकारी शक्ति क्या है?",
+    "options": [
+      "सरकार को नियंत्रित करना",
+      "न्याय करना",
+      "बजट बनाना",
+      "नीति बनाना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "वित्तीय आपातकाल किस अनुच्छेद में है?",
+    "options": [
+      "356",
+      "365",
+      "352",
+      "360"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत की विदेश नीति की विशेषता क्या है?",
+    "options": [
+      "साम्राज्यवाद",
+      "उपनिवेशवाद",
+      "गुटनिरपेक्षता",
+      "आक्रामक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "राष्ट्रपति की न्यूनतम आयु कितनी है?",
+    "options": [
+      "25 वर्ष",
+      "40 वर्ष",
+      "30 वर्ष",
+      "35 वर्ष"
+    ],
+    "a": 3
+  },
+  {
+    "q": "संसद का उच्च सदन कौन सा है?",
+    "options": [
+      "राज्यसभा",
+      "विधानसभा",
+      "लोकसभा",
+      "पंचायत"
+    ],
+    "a": 0
+  },
+  {
+    "q": "संविधान संशोधन प्रक्रिया कैसी है?",
+    "options": [
+      "सरल",
+      "कठोर",
+      "अर्ध-कठोर",
+      "बहुत कठोर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत का संविधान किस प्रकार का है?",
+    "options": [
+      "कठोर",
+      "मिश्रित",
+      "अलिखित",
+      "लचीला"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारतीय संविधान कब लागू हुआ?",
+    "options": [
+      "26 जनवरी 1950",
+      "15 अगस्त 1947",
+      "2 अक्टूबर 1950",
+      "26 जनवरी 1949"
+    ],
+    "a": 0
+  },
+  {
+    "q": "राष्ट्रपति की न्यूनतम आयु कितनी है?",
+    "options": [
+      "35 वर्ष",
+      "25 वर्ष",
+      "30 वर्ष",
+      "40 वर्ष"
+    ],
+    "a": 0
+  },
+  {
+    "q": "संविधान का मसौदा समिति अध्यक्ष कौन था?",
+    "options": [
+      "नेहरू",
+      "राजेंद्र प्रसाद",
+      "अंबेडकर",
+      "पटेल"
+    ],
+    "a": 2
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

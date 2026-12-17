@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "'सीमांत श्रमिक' (Marginal Worker) किसे कहा जाता है?",
+    "options": [
+      "जो वर्ष में 183 दिन से कम काम करता है",
+      "जो काम ही नहीं करता",
+      "जो पूरे वर्ष काम करता है",
+      "जो केवल कारखाने में काम करता है"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत के किस राज्य में ईसाई धर्म के लोगों का प्रतिशत सर्वाधिक (केन्द्र शासित प्रदेशों को छोड़कर) है?",
+    "options": [
+      "गोवा",
+      "नागालैंड/मिजोरम (उत्तर-पूर्वी राज्य)",
+      "केरल",
+      "तमिलनाडु"
+    ],
+    "a": 1
+  },
+  {
+    "q": "2011 की जनगणना के अनुसार सबसे कम जनसंख्या घनत्व वाला राज्य कौन-सा है?",
+    "options": [
+      "नागालैंड",
+      "सिक्किम",
+      "मिजोरम",
+      "अरुणाचल प्रदेश (17)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "द्रविड़ भाषा परिवार मुख्य रूप से भारत के किस भाग में बोला जाता है?",
+    "options": [
+      "मध्य भारत",
+      "उत्तर-पूर्व भारत",
+      "उत्तर भारत",
+      "दक्षिण भारत (लगभग 20%)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत में किस नदी बेसिन में जल की उपलब्धता और जनसंख्या का घनत्व सर्वाधिक है?",
+    "options": [
+      "गोदावरी बेसिन",
+      "गंगा-ब्रह्मपुत्र मैदान",
+      "सिंधु मैदान",
+      "कावेरी बेसिन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जनसंख्या के व्यावसायिक संगठन में द्वितीयक और तृतीयक क्षेत्रों में श्रमिकों का बढ़ता प्रतिशत किसका सूचक है?",
+    "options": [
+      "आर्थिक विकास और नगरीकरण का",
+      "गरीबी बढ़ने का",
+      "कृषि के विकास का",
+      "साक्षरता दर घटने का"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत में सर्वाधिक लिंगानुपात वाला राज्य कौन-सा है?",
+    "options": [
+      "छत्तीसगढ़",
+      "आंध्र प्रदेश",
+      "केरल (1084)",
+      "तमिलनाडु"
+    ],
+    "a": 2
+  },
+  {
+    "q": "2011 की जनगणना के अनुसार भारत में किशोर जनसंख्या (Adolescent Population - 10 से 19 वर्ष) का प्रतिशत कितना है?",
+    "options": [
+      "15.5%",
+      "10.2%",
+      "20.9%",
+      "30.0%"
+    ],
+    "a": 2
+  },
+  {
+    "q": "2011 की जनगणना के अनुसार भारत की साक्षरता दर (Literacy Rate) कितनी है?",
+    "options": [
+      "70.10%",
+      "82.14%",
+      "65.46%",
+      "74.04%"
+    ],
+    "a": 3
+  },
+  {
+    "q": "2011 की जनगणना के अनुसार भारत का सर्वाधिक जनसंख्या वाला केंद्र शासित प्रदेश कौन-सा है?",
+    "options": [
+      "चंडीगढ़",
+      "लक्षद्वीप",
+      "पुडुचेरी",
+      "दिल्ली"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत में पहली जनगणना आंशिक रूप से किस वर्ष हुई थी?",
+    "options": [
+      "1951",
+      "1901",
+      "1872",
+      "1881"
+    ],
+    "a": 2
+  },
+  {
+    "q": "2011 की जनगणना के अनुसार सबसे कम जनसंख्या वाला केंद्र शासित प्रदेश कौन-सा है?",
+    "options": [
+      "अंडमान और निकोबार",
+      "लद्दाख",
+      "दमन और दीव",
+      "लक्षद्वीप"
+    ],
+    "a": 3
+  },
+  {
+    "q": "2011 की जनगणना के अनुसार भारत में सर्वाधिक जनसंख्या वाला राज्य कौन-सा है?",
+    "options": [
+      "महाराष्ट्र",
+      "उत्तर प्रदेश",
+      "बिहार",
+      "पश्चिम बंगाल"
+    ],
+    "a": 1
+  },
+  {
+    "q": "2011 की जनगणना के अनुसार भारत की कुल जनसंख्या कितनी थी?",
+    "options": [
+      "135.00 करोड़",
+      "102.87 करोड़",
+      "110.50 करोड़",
+      "121.08 करोड़"
+    ],
+    "a": 3
+  },
+  {
+    "q": "2011 की जनगणना के अनुसार भारत में प्राथमिक क्षेत्र (कृषि एवं संबद्ध गतिविधियों) में संलग्न श्रमिकों का प्रतिशत लगभग कितना है?",
+    "options": [
+      "54.6%",
+      "20.0%",
+      "38.2%",
+      "70.5%"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत में किस राज्य में कार्य सहभागिता दर (Work Participation Rate) सर्वाधिक है?",
+    "options": [
+      "पंजाब",
+      "हिमाचल प्रदेश",
+      "उत्तर प्रदेश",
+      "बिहार"
+    ],
+    "a": 1
+  },
+  {
+    "q": "'कायिक घनत्व' (Physiological Density) ज्ञात करने का सही सूत्र क्या है?",
+    "options": [
+      "ग्रामीण जनसंख्या / शहरी क्षेत्रफल",
+      "कुल जनसंख्या / कुल निवल कृषित क्षेत्र",
+      "कुल कृषक जनसंख्या / कुल कृषित क्षेत्र",
+      "कुल जनसंख्या / कुल क्षेत्रफल"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत में किस दशक को 'जनसांख्यिकीय विभाजन का वर्ष' (Year of Demographic Divide) कहा जाता है?",
+    "options": [
+      "1991",
+      "1971",
+      "1951",
+      "1921 (1911-1921 का दशक)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "2001-2011 के दौरान किस राज्य की दशकीय जनसंख्या वृद्धि दर सबसे अधिक रही?",
+    "options": [
+      "उत्तर प्रदेश",
+      "बिहार",
+      "मेघालय (27.95%)",
+      "अरुणाचल प्रदेश"
+    ],
+    "a": 2
+  },
+  {
+    "q": "आर्थिक स्तर के आधार पर भारत की जनसंख्या को कितने वर्गों में बाँटा गया है?",
+    "options": [
+      "5",
+      "4",
+      "2",
+      "3 (मुख्य श्रमिक, सीमांत श्रमिक, गैर-श्रमिक)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "1951 से 1981 के दशकों को भारत में किस रूप में जाना जाता है?",
+    "options": [
+      "जनसंख्या विस्फोट (Population Explosion) की प्रावस्था",
+      "रुद्ध वृद्धि",
+      "स्थिर वृद्धि",
+      "घटती वृद्धि"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सिख आबादी मुख्य रूप से भारत के किस राज्य में संकेंद्रित है?",
+    "options": [
+      "दिल्ली",
+      "पंजाब",
+      "राजस्थान",
+      "हरियाणा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "2011 की जनगणना के अनुसार भारत में लिंगानुपात (Sex Ratio - प्रति 1000 पुरुषों पर महिलाओं की संख्या) कितना है?",
+    "options": [
+      "927",
+      "943",
+      "950",
+      "933"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत में दूसरा सबसे बड़ा धार्मिक अल्पसंख्यक समुदाय कौन-सा है?",
+    "options": [
+      "सिख",
+      "बौद्ध",
+      "ईसाई",
+      "मुस्लिम (14.2%)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "1921 से 1951 की अवधि को जनसंख्या वृद्धि की किस प्रावस्था के रूप में जाना जाता है?",
+    "options": [
+      "रुद्ध वृद्धि",
+      "शून्य वृद्धि",
+      "निरंतर/स्थिर वृद्धि की प्रावस्था",
+      "तीव्र जनसंख्या विस्फोट"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत में बेटी बचाओ, बेटी पढ़ाओ अभियान का मुख्य उद्देश्य क्या है?",
+    "options": [
+      "केवल राशन देना",
+      "केवल मुफ़्त शिक्षा देना",
+      "केवल विवाह अनुदान देना",
+      "गिरते बाल लिंगानुपात (0-6 वर्ष) को सुधारना और महिला सशक्तिकरण"
+    ],
+    "a": 3
+  },
+  {
+    "q": "2011 की जनगणना के अनुसार भारत में किस धर्म के अनुयायियों की जनसंख्या सबसे अधिक है?",
+    "options": [
+      "सिख",
+      "मुस्लिम",
+      "हिंदू (79.8%)",
+      "ईसाई"
+    ],
+    "a": 2
+  },
+  {
+    "q": "'मुख्य श्रमिक' (Main Worker) उस व्यक्ति को कहा जाता है जो वर्ष में कम से कम कितने दिन काम करता है?",
+    "options": [
+      "200 दिन",
+      "183 दिन (या 6 महीने)",
+      "365 दिन",
+      "100 दिन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत में भाषाई परिवारों में सबसे बड़ा भाषाई समूह कौन-सा है?",
+    "options": [
+      "चीनी-तिब्बती (किरात)",
+      "ऑस्ट्रिक (निषाद)",
+      "भारतीय-आर्य (Indo-Aryan - 73%)",
+      "द्रविड़"
+    ],
+    "a": 2
+  },
+  {
+    "q": "राष्ट्रीय युवा नीति 2014 में 'युवा' (Youth) किस आयु वर्ग के व्यक्तियों को परिभाषित किया गया है?",
+    "options": [
+      "10 से 19 वर्ष",
+      "15 से 29 वर्ष",
+      "15 से 35 वर्ष",
+      "18 से 35 वर्ष"
+    ],
+    "a": 1
+  },
+  {
+    "q": "2011 की जनगणना के अनुसार भारत का सर्वाधिक नगरीकृत (Percentage of Urban Population) राज्य कौन-सा है?",
+    "options": [
+      "तमिलनाडु",
+      "महाराष्ट्र",
+      "मिजोरम",
+      "गोवा (62.17%)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "2001-2011 के दौरान भारत की दशकीय जनसंख्या वृद्धि दर (Decadal Growth Rate) कितनी रही?",
+    "options": [
+      "17.64% (या 17.7%)",
+      "15.20%",
+      "23.85%",
+      "21.54%"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत के संविधान की 8वीं अनुसूची में कितनी आधिकारिक भाषाओं को मान्यता दी गई है?",
+    "options": [
+      "14",
+      "25",
+      "18",
+      "22"
+    ],
+    "a": 3
+  },
+  {
+    "q": "'कृषि घनत्व' (Agricultural Density) की गणना कैसे की जाती है?",
+    "options": [
+      "कुल जनसंख्या / कुल क्षेत्रफल",
+      "कुल जनसंख्या / निवल कृषित क्षेत्र",
+      "कुल कृषि जनसंख्या / निवल कृषित क्षेत्र",
+      "कुल शहरी जनसंख्या / कुल कृषित क्षेत्र"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत में सबसे छोटा भाषाई समूह/परिवार कौन-सा है?",
+    "options": [
+      "ऑस्ट्रिक",
+      "द्रविड़",
+      "चीनी-तिब्बती (किरात - 0.85%)",
+      "भारतीय-आर्य"
+    ],
+    "a": 2
+  },
+  {
+    "q": "2011 की जनगणना के अनुसार भारत में नगरीय/शहरी जनसंख्या का प्रतिशत कितना है?",
+    "options": [
+      "25.4%",
+      "68.8%",
+      "40.0%",
+      "31.16% (लगभग 31.2%)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "जैन और बौद्ध धर्म के अनुयायी मुख्य रूप से किन राज्यों में अधिक केंद्रित हैं?",
+    "options": [
+      "महाराष्ट्र, राजस्थान और गुजरात",
+      "केरल और तमिलनाडु",
+      "उत्तर प्रदेश और बिहार",
+      "असम और मेघालय"
+    ],
+    "a": 0
+  },
+  {
+    "q": "2011 की जनगणना के अनुसार भारत की कुल जनसंख्या में श्रमिकों (कार्य सहभागिता दर - Work Participation Rate) का प्रतिशत कितना है?",
+    "options": [
+      "50.0%",
+      "60.2%",
+      "25.5%",
+      "39.8%"
+    ],
+    "a": 3
+  },
+  {
+    "q": "2011 की जनगणना के अनुसार भारत में सबसे कम जनसंख्या वाला राज्य कौन-सा है?",
+    "options": [
+      "अरुणाचल प्रदेश",
+      "मिजोरम",
+      "सिक्किम",
+      "गोवा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "2011 की जनगणना के अनुसार भारत का औसत जनसंख्या घनत्व कितना है?",
+    "options": [
+      "267 व्यक्ति प्रति वर्ग किमी",
+      "415 व्यक्ति प्रति वर्ग किमी",
+      "325 व्यक्ति प्रति वर्ग किमी",
+      "382 व्यक्ति प्रति वर्ग किमी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "2011 की जनगणना के अनुसार भारत में सबसे कम लिंगानुपात वाला राज्य कौन-सा है?",
+    "options": [
+      "राजस्थान",
+      "पंजाब",
+      "उत्तर प्रदेश",
+      "हरियाणा (879)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "2011 की जनगणना के अनुसार भारत में सर्वाधिक जनसंख्या घनत्व किस राज्य का है?",
+    "options": [
+      "बिहार (1106)",
+      "केरल",
+      "पश्चिम बंगाल",
+      "उत्तर प्रदेश"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत में पहली पूर्ण/सफल और नियमित जनगणना किस वर्ष शुरू हुई थी?",
+    "options": [
+      "1872",
+      "1881",
+      "1921",
+      "1951"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत की राष्ट्रीय युवा नीति (National Youth Policy) किस वर्ष लागू की गई थी?",
+    "options": [
+      "2019",
+      "2014",
+      "2001",
+      "2010"
+    ],
+    "a": 1
+  },
+  {
+    "q": "2011 की जनगणना के अनुसार सबसे कम साक्षरता वाला राज्य कौन-सा है?",
+    "options": [
+      "राजस्थान",
+      "अरुणाचल प्रदेश",
+      "झारखंड",
+      "बिहार (61.8%)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "2001-2011 के दौरान भारत का एकमात्र राज्य कौन-सा था जिसकी जनसंख्या वृद्धि दर ऋणात्मक (-0.58%) रही?",
+    "options": [
+      "केरल",
+      "नागालैंड",
+      "सिक्किम",
+      "गोवा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत में सर्वाधिक ग्रामीण जनसंख्या का प्रतिशत किस राज्य में पाया जाता है?",
+    "options": [
+      "बिहार",
+      "असम",
+      "हिमाचल प्रदेश (90%)",
+      "ओडिशा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "2011 की जनगणना के अनुसार भारत में सर्वाधिक साक्षरता वाला राज्य कौन-सा है?",
+    "options": [
+      "मिजोरम",
+      "त्रिपुरा",
+      "गोवा",
+      "केरल (94%)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत की जनसंख्या वृद्धि की 1901-1921 की अवधि को किस नाम से जाना जाता है?",
+    "options": [
+      "तीव्र वृद्धि की प्रावस्था",
+      "घटती वृद्धि की प्रावस्था",
+      "स्थिर या रुद्ध वृद्धि की प्रावस्था (Stage of Stagnant Growth)",
+      "जनसंख्या विस्फोट की प्रावस्था"
+    ],
+    "a": 2
+  },
+  {
+    "q": "2011 की जनगणना के अनुसार भारत की कुल जनसंख्या में ग्रामीण जनसंख्या का प्रतिशत कितना है?",
+    "options": [
+      "31.2%",
+      "75.5%",
+      "68.8%",
+      "50.0%"
+    ],
+    "a": 2
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

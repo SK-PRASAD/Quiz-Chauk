@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../index.html" style="text-decoration:none"><img src="../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "वाक्य का आवश्यक तत्व क्या है?",
+    "options": [
+      "विशेषण",
+      "कारक",
+      "क्रिया",
+      "अलंकार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "वाक्य की सबसे छोटी सार्थक इकाई क्या है?",
+    "options": [
+      "पद",
+      "वर्ण",
+      "वाक्य",
+      "अनुच्छेद"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निषेध या मनाही प्रकट करने वाला वाक्य कहलाता है—",
+    "options": [
+      "संकेतवाचक",
+      "निषेधवाचक",
+      "आज्ञार्थक",
+      "इच्छावाचक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "वाक्य का सबसे महत्वपूर्ण अंग क्या है?",
+    "options": [
+      "क्रिया",
+      "सर्वनाम",
+      "विशेषण",
+      "संज्ञा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "झूठ मत बोलो। कौन-सा वाक्य है?",
+    "options": [
+      "निषेधवाचक",
+      "प्रश्नवाचक",
+      "इच्छावाचक",
+      "विधानवाचक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "प्रश्न पूछने वाला वाक्य कहलाता है—",
+    "options": [
+      "विधानवाचक",
+      "प्रश्नवाचक",
+      "संकेतवाचक",
+      "संदेहवाचक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "वाक्य के मुख्य कितने भेद होते हैं?",
+    "options": [
+      "4",
+      "2",
+      "3",
+      "5"
+    ],
+    "a": 2
+  },
+  {
+    "q": "रचना के आधार पर वाक्य के भेद हैं—",
+    "options": [
+      "विधान, प्रश्न, आज्ञा",
+      "कर्तृ, कर्म, भाव",
+      "सकारात्मक, नकारात्मक",
+      "सरल, संयुक्त, मिश्र"
+    ],
+    "a": 3
+  },
+  {
+    "q": "साधारण कथन प्रकट करने वाला वाक्य कहलाता है—",
+    "options": [
+      "विधानवाचक",
+      "आज्ञार्थक",
+      "प्रश्नवाचक",
+      "इच्छावाचक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "आश्चर्य प्रकट करने वाला वाक्य कहलाता है—",
+    "options": [
+      "प्रश्नवाचक",
+      "विस्मयादिबोधक",
+      "विधानवाचक",
+      "संकेतवाचक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "राम पढ़ता है। में विधेय क्या है?",
+    "options": [
+      "राम",
+      "पढ़ता है",
+      "पढ़ता",
+      "है"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जो मेहनत करता है, वह सफल होता है। कौन-सा वाक्य है?",
+    "options": [
+      "मिश्र",
+      "संयुक्त",
+      "निषेधवाचक",
+      "सरल"
+    ],
+    "a": 0
+  },
+  {
+    "q": "मोहन खेलता है। में उद्देश्य क्या है?",
+    "options": [
+      "मोहन",
+      "है",
+      "खेलता",
+      "खेलता है"
+    ],
+    "a": 0
+  },
+  {
+    "q": "बालक खेल रहा है। कौन-सा वाक्य है?",
+    "options": [
+      "सरल",
+      "मिश्र",
+      "संयुक्त",
+      "संकेतवाचक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "वाह! कितना सुंदर दृश्य है। कौन-सा वाक्य है?",
+    "options": [
+      "प्रश्नवाचक",
+      "इच्छावाचक",
+      "विस्मयादिबोधक",
+      "निषेधवाचक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "अर्थ के आधार पर वाक्य कितने प्रकार के होते हैं?",
+    "options": [
+      "8",
+      "6",
+      "10",
+      "5"
+    ],
+    "a": 0
+  },
+  {
+    "q": "राम विद्यालय जाता है। कौन-सा वाक्य है?",
+    "options": [
+      "इच्छावाचक",
+      "विस्मयादिबोधक",
+      "विधानवाचक",
+      "प्रश्नवाचक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "यहाँ बैठो। कौन-सा वाक्य है?",
+    "options": [
+      "निषेधवाचक",
+      "प्रश्नवाचक",
+      "आज्ञार्थक",
+      "विधानवाचक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "यदि वर्षा होगी तो फसल अच्छी होगी। कौन-सा वाक्य है?",
+    "options": [
+      "आज्ञार्थक",
+      "प्रश्नवाचक",
+      "विस्मयादिबोधक",
+      "संकेतवाचक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "हिंदी व्याकरण में वाक्य का अध्ययन किस भाग में होता है?",
+    "options": [
+      "वर्ण-विचार",
+      "वाक्य-विचार",
+      "शब्द-विचार",
+      "छंद-विचार"
+    ],
+    "a": 1
+  },
+  {
+    "q": "वाक्य में प्रयुक्त शब्दों का क्रम कैसा होना चाहिए?",
+    "options": [
+      "कोई भी",
+      "सार्थक और व्यवस्थित",
+      "अव्यवस्थित",
+      "उल्टा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "ईश्वर तुम्हारी रक्षा करे। कौन-सा वाक्य है?",
+    "options": [
+      "विधानवाचक",
+      "इच्छावाचक",
+      "निषेधवाचक",
+      "प्रश्नवाचक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "उद्देश्य के बारे में जो कहा जाए, वह कहलाता है—",
+    "options": [
+      "विशेषण",
+      "विधेय",
+      "कर्ता",
+      "कर्म"
+    ],
+    "a": 1
+  },
+  {
+    "q": "वाक्य से किसका बोध होता है?",
+    "options": [
+      "अधूरे अर्थ का",
+      "केवल क्रिया का",
+      "पूर्ण अर्थ का",
+      "केवल संज्ञा का"
+    ],
+    "a": 2
+  },
+  {
+    "q": "राम पढ़ता है और मोहन खेलता है। कौन-सा वाक्य है?",
+    "options": [
+      "संयुक्त",
+      "सरल",
+      "आज्ञार्थक",
+      "मिश्र"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इच्छा प्रकट करने वाला वाक्य कहलाता है—",
+    "options": [
+      "इच्छावाचक",
+      "संकेतवाचक",
+      "आज्ञार्थक",
+      "प्रश्नवाचक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "जो लड़का खड़ा है, वह मेरा भाई है। कौन-सा वाक्य है?",
+    "options": [
+      "सरल",
+      "मिश्र",
+      "संयुक्त",
+      "विधानवाचक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "क्या तुम स्कूल जाओगे? कौन-सा वाक्य है?",
+    "options": [
+      "इच्छावाचक",
+      "विधानवाचक",
+      "प्रश्नवाचक",
+      "निषेधवाचक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "रचना के आधार पर वाक्य कितने प्रकार के होते हैं?",
+    "options": [
+      "4",
+      "5",
+      "2",
+      "3"
+    ],
+    "a": 3
+  },
+  {
+    "q": "दो या अधिक स्वतंत्र उपवाक्यों से बना वाक्य कहलाता है—",
+    "options": [
+      "सरल",
+      "निषेधवाचक",
+      "संयुक्त",
+      "मिश्र"
+    ],
+    "a": 2
+  },
+  {
+    "q": "काश! मैं सफल हो जाऊँ। कौन-सा वाक्य है?",
+    "options": [
+      "प्रश्नवाचक",
+      "विधानवाचक",
+      "निषेधवाचक",
+      "इच्छावाचक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "संदेह प्रकट करने वाला वाक्य कहलाता है—",
+    "options": [
+      "इच्छावाचक",
+      "संदेहवाचक",
+      "विधानवाचक",
+      "आज्ञार्थक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जिस वाक्य में एक ही उपवाक्य हो, उसे कहते हैं—",
+    "options": [
+      "प्रश्नवाचक वाक्य",
+      "मिश्र वाक्य",
+      "सरल वाक्य",
+      "संयुक्त वाक्य"
+    ],
+    "a": 2
+  },
+  {
+    "q": "तुम वहाँ नहीं जाओगे। कौन-सा वाक्य है?",
+    "options": [
+      "इच्छावाचक",
+      "प्रश्नवाचक",
+      "निषेधवाचक",
+      "संकेतवाचक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "बिना क्रिया के वाक्य सामान्यतः कैसा माना जाता है?",
+    "options": [
+      "अपूर्ण",
+      "मिश्र",
+      "पूर्ण",
+      "संयुक्त"
+    ],
+    "a": 0
+  },
+  {
+    "q": "जब वर्षा होती है तब किसान प्रसन्न होता है। कौन-सा वाक्य है?",
+    "options": [
+      "संयुक्त",
+      "सरल",
+      "मिश्र",
+      "निषेधवाचक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "वाक्य में जिसके बारे में कुछ कहा जाए, वह कहलाता है—",
+    "options": [
+      "कारक",
+      "पद",
+      "विधेय",
+      "उद्देश्य"
+    ],
+    "a": 3
+  },
+  {
+    "q": "मुख्य उपवाक्य तथा आश्रित उपवाक्य से बना वाक्य कहलाता है—",
+    "options": [
+      "संयुक्त",
+      "सरल",
+      "संकेतवाचक",
+      "मिश्र"
+    ],
+    "a": 3
+  },
+  {
+    "q": "वाक्य के दो मुख्य अंग कौन हैं?",
+    "options": [
+      "संज्ञा और सर्वनाम",
+      "उद्देश्य और विधेय",
+      "कर्ता और कर्म",
+      "विशेषण और क्रिया"
+    ],
+    "a": 1
+  },
+  {
+    "q": "संकेत का बोध कराने वाला वाक्य कहलाता है—",
+    "options": [
+      "संकेतवाचक",
+      "इच्छावाचक",
+      "निषेधवाचक",
+      "प्रश्नवाचक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "शायद वह आए। कौन-सा वाक्य है?",
+    "options": [
+      "प्रश्नवाचक",
+      "संकेतवाचक",
+      "संदेहवाचक",
+      "विधानवाचक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "वह शायद घर पर होगा। कौन-सा वाक्य है?",
+    "options": [
+      "संदेहवाचक",
+      "इच्छावाचक",
+      "प्रश्नवाचक",
+      "विधानवाचक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "राम स्कूल जाता है। कौन-सा वाक्य है?",
+    "options": [
+      "संयुक्त",
+      "सरल",
+      "संकेतवाचक",
+      "मिश्र"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कृपया बैठ जाइए। कौन-सा वाक्य है?",
+    "options": [
+      "संदेहवाचक",
+      "संकेतवाचक",
+      "प्रश्नवाचक",
+      "आज्ञार्थक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "वाक्य का मुख्य उद्देश्य क्या है?",
+    "options": [
+      "केवल संज्ञा बताना",
+      "पूर्ण विचार व्यक्त करना",
+      "केवल क्रिया बताना",
+      "केवल शब्द जोड़ना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अरे! तुम यहाँ कैसे? कौन-सा वाक्य है?",
+    "options": [
+      "संकेतवाचक",
+      "निषेधवाचक",
+      "विधानवाचक",
+      "विस्मयादिबोधक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "तुम कहाँ जा रहे हो? कौन-सा वाक्य है?",
+    "options": [
+      "निषेधवाचक",
+      "इच्छावाचक",
+      "प्रश्नवाचक",
+      "विधानवाचक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "शब्दों के सार्थक समूह को क्या कहते हैं?",
+    "options": [
+      "पद",
+      "वर्ण",
+      "संज्ञा",
+      "वाक्य"
+    ],
+    "a": 3
+  },
+  {
+    "q": "राम आया और श्याम गया। कौन-सा वाक्य है?",
+    "options": [
+      "सरल",
+      "प्रश्नवाचक",
+      "संयुक्त",
+      "मिश्र"
+    ],
+    "a": 2
+  },
+  {
+    "q": "आदेश या आज्ञा प्रकट करने वाला वाक्य कहलाता है—",
+    "options": [
+      "इच्छावाचक",
+      "संकेतवाचक",
+      "प्रश्नवाचक",
+      "आज्ञार्थक"
+    ],
+    "a": 3
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

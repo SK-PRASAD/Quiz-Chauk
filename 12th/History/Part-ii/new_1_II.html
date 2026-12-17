@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "अल-बिरूनी किस देश से आया था?",
+    "options": [
+      "चीन",
+      "ईरान",
+      "उज्बेकिस्तान (ख़्वारिज़्म)",
+      "अरब"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस काल में भारत आने वाला प्रसिद्ध यात्री कौन था?",
+    "options": [
+      "अशोक",
+      "चंद्रगुप्त",
+      "कनिष्क",
+      "अल-बिरूनी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इब्न बतूता ने भारत की कौन सी चीज़ की प्रशंसा की?",
+    "options": [
+      "जंगल",
+      "गरीबी",
+      "प्रशासनिक व्यवस्था",
+      "युद्ध"
+    ],
+    "a": 2
+  },
+  {
+    "q": "यात्रियों ने किस प्रकार की जानकारी दी?",
+    "options": [
+      "केवल धर्म",
+      "केवल युद्ध",
+      "विस्तृत सामाजिक विवरण",
+      "केवल व्यापार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इब्न बतूता किस देश से आया था?",
+    "options": [
+      "ईरान",
+      "भारत",
+      "चीन",
+      "मोरक्को"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विदेशी यात्रियों का मुख्य उद्देश्य क्या था?",
+    "options": [
+      "युद्ध करना",
+      "शासन करना",
+      "व्यापार करना",
+      "समाज को समझना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "यात्रियों ने भारत की कौन सी चीज़ों का वर्णन किया?",
+    "options": [
+      "केवल युद्ध",
+      "केवल कृषि",
+      "नगर, समाज और धर्म",
+      "केवल राजनीति"
+    ],
+    "a": 2
+  },
+  {
+    "q": "यात्रियों के विवरण किसके लिए उपयोगी हैं?",
+    "options": [
+      "व्यापार",
+      "धर्म",
+      "इतिहास पुनर्निर्माण",
+      "युद्ध"
+    ],
+    "a": 2
+  },
+  {
+    "q": "यात्रियों के विवरण किसके लिए उपयोगी हैं?",
+    "options": [
+      "राजनीति",
+      "युद्ध",
+      "व्यापार",
+      "इतिहास लेखन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "यात्रियों के विवरण को क्या कहा जाता है?",
+    "options": [
+      "उपन्यास",
+      "इतिहास",
+      "कविता",
+      "यात्रा वृत्तांत"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इब्न बतूता का लेखन किस रूप में है?",
+    "options": [
+      "उपन्यास",
+      "यात्रा वृत्तांत",
+      "कविता",
+      "नाटक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अल-बिरूनी किस क्षेत्र में विशेषज्ञ था?",
+    "options": [
+      "राजनीति",
+      "कृषि",
+      "युद्ध",
+      "गणित और खगोलशास्त्र"
+    ],
+    "a": 3
+  },
+  {
+    "q": "यात्रियों के विवरण का मुख्य उद्देश्य क्या है?",
+    "options": [
+      "युद्ध",
+      "जानकारी देना",
+      "व्यापार",
+      "धर्म प्रचार"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत आने वाला दूसरा प्रमुख यात्री कौन था?",
+    "options": [
+      "ह्वेनसांग",
+      "फाह्यान",
+      "मार्को पोलो",
+      "इब्न बतूता"
+    ],
+    "a": 3
+  },
+  {
+    "q": "अल-बिरूनी ने किस विषय में गहरी रुचि ली?",
+    "options": [
+      "राजनीति",
+      "व्यापार",
+      "युद्ध",
+      "भारतीय धर्म और समाज"
+    ],
+    "a": 3
+  },
+  {
+    "q": "यात्रियों के विवरण किस प्रकार के स्रोत हैं?",
+    "options": [
+      "महत्वपूर्ण ऐतिहासिक स्रोत",
+      "वैज्ञानिक",
+      "धार्मिक",
+      "काल्पनिक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "अल-बिरूनी का मुख्य विषय क्या था?",
+    "options": [
+      "कृषि",
+      "युद्ध",
+      "व्यापार",
+      "भारतीय समाज और धर्म"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इब्न बतूता का यात्रा विवरण किस भाषा में है?",
+    "options": [
+      "अरबी",
+      "संस्कृत",
+      "फारसी",
+      "हिंदी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "यात्रियों के लेखन का मुख्य विषय क्या था?",
+    "options": [
+      "समाज और संस्कृति",
+      "व्यापार",
+      "युद्ध",
+      "राजनीति"
+    ],
+    "a": 0
+  },
+  {
+    "q": "अल-बिरूनी का उद्देश्य क्या था?",
+    "options": [
+      "भारत को समझना",
+      "शासन करना",
+      "व्यापार करना",
+      "युद्ध करना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "‘यात्रियों के नज़रिए’ अध्याय किस काल से संबंधित है?",
+    "options": [
+      "आधुनिक काल",
+      "10वीं से 17वीं सदी",
+      "600 ई.पू. से 600 ई.",
+      "2000 ई.पू."
+    ],
+    "a": 1
+  },
+  {
+    "q": "अल-बिरूनी ने भारतीय समाज को किस दृष्टि से देखा?",
+    "options": [
+      "धार्मिक दृष्टि से",
+      "आर्थिक दृष्टि से",
+      "राजनीतिक दृष्टि से",
+      "वैज्ञानिक दृष्टि से"
+    ],
+    "a": 3
+  },
+  {
+    "q": "अल-बिरूनी ने भारतीय जाति व्यवस्था को कैसे देखा?",
+    "options": [
+      "कठोर सामाजिक व्यवस्था",
+      "समान समाज",
+      "आधुनिक व्यवस्था",
+      "लोकतंत्र"
+    ],
+    "a": 0
+  },
+  {
+    "q": "ह्वेनसांग किस शासक के समय आया?",
+    "options": [
+      "अशोक",
+      "कनिष्क",
+      "हर्षवर्धन",
+      "चंद्रगुप्त"
+    ],
+    "a": 2
+  },
+  {
+    "q": "यात्रियों ने किस समाज का वर्णन किया?",
+    "options": [
+      "भारतीय समाज",
+      "चीनी समाज",
+      "अरब समाज",
+      "यूरोपीय समाज"
+    ],
+    "a": 0
+  },
+  {
+    "q": "यात्रियों के विवरण किस प्रकार के स्रोत हैं?",
+    "options": [
+      "भौगोलिक",
+      "पुरातात्विक",
+      "साहित्यिक स्रोत",
+      "मौखिक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "यात्रियों के विवरण किसके लिए महत्वपूर्ण हैं?",
+    "options": [
+      "इतिहासकारों के लिए",
+      "किसानों के लिए",
+      "व्यापारियों के लिए",
+      "सैनिकों के लिए"
+    ],
+    "a": 0
+  },
+  {
+    "q": "ह्वेनसांग का उद्देश्य क्या था?",
+    "options": [
+      "प्रशासन",
+      "व्यापार",
+      "बौद्ध ग्रंथों का अध्ययन",
+      "युद्ध"
+    ],
+    "a": 2
+  },
+  {
+    "q": "यात्रियों के विवरण किस प्रकार के होते हैं?",
+    "options": [
+      "आंतरिक",
+      "राजनीतिक",
+      "बाहरी दृष्टिकोण",
+      "धार्मिक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "फाह्यान का मुख्य उद्देश्य क्या था?",
+    "options": [
+      "व्यापार",
+      "युद्ध",
+      "बौद्ध धर्म का अध्ययन",
+      "राजनीति"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इब्न बतूता ने भारत को किस रूप में देखा?",
+    "options": [
+      "समृद्ध देश",
+      "युद्धग्रस्त",
+      "गरीब देश",
+      "रेगिस्तान"
+    ],
+    "a": 0
+  },
+  {
+    "q": "अल-बिरूनी का भारत आने का मुख्य कारण क्या था?",
+    "options": [
+      "शासन",
+      "युद्ध",
+      "अध्ययन",
+      "व्यापार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "अल-बिरूनी का अध्ययन क्षेत्र क्या था?",
+    "options": [
+      "गणित, विज्ञान और समाज",
+      "युद्ध",
+      "कृषि",
+      "राजनीति"
+    ],
+    "a": 0
+  },
+  {
+    "q": "अल-बिरूनी किस विद्या में निपुण था?",
+    "options": [
+      "शासक",
+      "बहुविषयक विद्वान",
+      "सैनिक",
+      "व्यापारी"
+    ],
+    "a": 1
+  },
+  {
+    "q": "ह्वेनसांग किस देश से आया था?",
+    "options": [
+      "अरब",
+      "भारत",
+      "ईरान",
+      "चीन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस अध्याय में मुख्य रूप से किनका अध्ययन किया गया है?",
+    "options": [
+      "भारतीय राजा",
+      "विदेशी यात्रियों का विवरण",
+      "व्यापारी",
+      "किसान"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इब्न बतूता ने किसका विस्तृत वर्णन किया?",
+    "options": [
+      "भारत के शहरों का",
+      "कृषि का",
+      "धर्म का",
+      "युद्ध का"
+    ],
+    "a": 0
+  },
+  {
+    "q": "अल-बिरूनी किस भाषा में लिखता था?",
+    "options": [
+      "संस्कृत",
+      "हिंदी",
+      "अरबी",
+      "फारसी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "अल-बिरूनी ने भारतीय ग्रंथों का अनुवाद किस भाषा में किया?",
+    "options": [
+      "फारसी",
+      "हिंदी",
+      "अरबी",
+      "संस्कृत"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इब्न बतूता किस पेशे से जुड़ा था?",
+    "options": [
+      "किसान",
+      "यात्री और विद्वान",
+      "राजा",
+      "सैनिक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "फाह्यान किस काल में भारत आया?",
+    "options": [
+      "मौर्य काल",
+      "गुप्तोत्तर",
+      "आधुनिक काल",
+      "गुप्त काल"
+    ],
+    "a": 3
+  },
+  {
+    "q": "ह्वेनसांग ने किस विश्वविद्यालय का वर्णन किया?",
+    "options": [
+      "काशी",
+      "तक्षशिला",
+      "नालंदा",
+      "विक्रमशिला"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इब्न बतूता किस प्रकार का यात्री था?",
+    "options": [
+      "किसान",
+      "सैनिक",
+      "राजा",
+      "साहसी और जिज्ञासु"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इब्न बतूता किसके शासनकाल में भारत आया था?",
+    "options": [
+      "अशोक",
+      "अकबर",
+      "चंद्रगुप्त",
+      "मुहम्मद बिन तुगलक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "यात्रियों के विवरण किसके लिए महत्वपूर्ण हैं?",
+    "options": [
+      "धर्म",
+      "युद्ध",
+      "इतिहास लेखन",
+      "व्यापार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "अल-बिरूनी ने भारत का अध्ययन किस पुस्तक में किया?",
+    "options": [
+      "राजतरंगिणी",
+      "अर्थशास्त्र",
+      "किताब-उल-हिंद",
+      "मनुस्मृति"
+    ],
+    "a": 2
+  },
+  {
+    "q": "फाह्यान किस धर्म से संबंधित था?",
+    "options": [
+      "बौद्ध धर्म",
+      "जैन धर्म",
+      "इस्लाम",
+      "ईसाई धर्म"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इब्न बतूता ने किस शहर का वर्णन किया?",
+    "options": [
+      "काशी",
+      "दिल्ली",
+      "आगरा",
+      "पटना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "यात्रियों के विवरण किस पर आधारित होते हैं?",
+    "options": [
+      "किताबें",
+      "व्यक्तिगत अनुभव",
+      "कल्पना",
+      "अफवाह"
+    ],
+    "a": 1
+  },
+  {
+    "q": "मार्को पोलो किस देश से आया था?",
+    "options": [
+      "इटली",
+      "चीन",
+      "अरब",
+      "भारत"
+    ],
+    "a": 0
+  },
+  {
+    "q": "अल-बिरूनी ने भारत को किस दृष्टि से समझा?",
+    "options": [
+      "युद्ध",
+      "तुलनात्मक अध्ययन",
+      "राजनीति",
+      "व्यापार"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इब्न बतूता ने भारत के बारे में क्या लिखा?",
+    "options": [
+      "इतिहास",
+      "किताब-उल-हिंद",
+      "रिहला",
+      "यात्रा वृतांत"
+    ],
+    "a": 2
+  },
+  {
+    "q": "विदेशी यात्रियों ने किस चीज का वर्णन किया?",
+    "options": [
+      "युद्ध",
+      "केवल राजनीति",
+      "केवल व्यापार",
+      "समाज, धर्म और संस्कृति"
+    ],
+    "a": 3
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

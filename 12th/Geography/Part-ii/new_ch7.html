@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "संचार क्रांति में उपग्रह (Satellite) का सबसे महत्त्वपूर्ण योगदान क्या है?",
+    "options": [
+      "लंबी दूरी का निर्बाध और तीव्र गति से सूचना प्रसारण",
+      "केवल समय बताना",
+      "केवल मौसम देखना",
+      "केवल चित्र खींचना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "मिसिसिपी जलमार्ग (Mississippi Waterway) किस देश में स्थित है?",
+    "options": [
+      "कनाडा",
+      "संयुक्त राज्य अमेरिका (USA)",
+      "मेक्सिको",
+      "ब्राजील"
+    ],
+    "a": 1
+  },
+  {
+    "q": "राइन नदी जलमार्ग कहाँ जाकर अटलांटिक महासागर में गिरता है?",
+    "options": [
+      "रोटरडैम (नीदरलैंड)",
+      "हैम्बर्ग",
+      "लंदन",
+      "पेरिस"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पाइपलाइन परिवहन का मुख्य उपयोग किसके परिवहन के लिए किया जाता है?",
+    "options": [
+      "केवल लोहे के अयस्क",
+      "अनाज और सब्जियाँ",
+      "केवल कोयला",
+      "जल, खनिज तेल (पेट्रोलियम) और प्राकृतिक गैस"
+    ],
+    "a": 3
+  },
+  {
+    "q": "समुद्र तट से दूर स्थित बंदरगाहों को देश के आंतरिक भागों से जोड़ने के लिए बनाए गए शुष्क पत्तन क्या कहलाते हैं?",
+    "options": [
+      "हवाई अड्डा",
+      "रेलवे जंक्शन",
+      "ड्राई पोर्ट (Dry Port) / शुष्क बंदरगाह",
+      "नदी पत्तन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा महाद्वीप सबसे अधिक वायुमार्ग घनत्व वाला है?",
+    "options": [
+      "दक्षिण अमेरिका",
+      "एशिया",
+      "उत्तरी अमेरिका",
+      "अफ्रीका"
+    ],
+    "a": 2
+  },
+  {
+    "q": "'डब्ल्यू.डब्ल्यू.डब्ल्यू.' (www) का पूर्ण रूप क्या है?",
+    "options": [
+      "वर्ल्ड वाइड वेब (World Wide Web)",
+      "वर्ल्ड वेब वर्क",
+      "वर्ल्ड वाइड वर्ड",
+      "वर्ल्ड वाइड विंडो"
+    ],
+    "a": 0
+  },
+  {
+    "q": "'स्टुअर्ट महामार्ग' (Stuart Highway) किस देश में स्थित है?",
+    "options": [
+      "रूस",
+      "संयुक्त राज्य अमेरिका",
+      "ऑस्ट्रेलिया",
+      "कनाडा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "'पनामा नहर' (Panama Canal) किन दो महासागरों को जोड़ती है?",
+    "options": [
+      "आर्कटिक महासागर और अटलांटिक महासागर",
+      "अटलांटिक महासागर और प्रशांत महासागर",
+      "हिंद महासागर और प्रशांत महासागर",
+      "भूमध्य सागर और लाल सागर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जर्मनी की 'राइन नदी' (Rhine River) किस जलमार्ग के रूप में विश्व प्रसिद्ध है?",
+    "options": [
+      "सबसे गहरा समुद्री जलमार्ग",
+      "केवल नौका विहार जलमार्ग",
+      "सबसे चौड़ा महासागरीय जलमार्ग",
+      "विश्व का सबसे अत्यधिक प्रयोग किया जाने वाला आंतरिक जलमार्ग"
+    ],
+    "a": 3
+  },
+  {
+    "q": "'ओशिनिया' (Oceania) महाद्वीप में रेलवे का सबसे बड़ा संजाल/जाल किस देश में है?",
+    "options": [
+      "फिजी",
+      "ऑस्ट्रेलिया",
+      "न्यूजीलैंड",
+      "पापुआ न्यू गिनी"
+    ],
+    "a": 1
+  },
+  {
+    "q": "स्वेज नहर के दक्षिणी सिरे पर स्थित बंदरगाह का नाम क्या है?",
+    "options": [
+      "पोर्ट सईद",
+      "पोर्ट स्वेज (Port Suez)",
+      "जेद्दा",
+      "अदन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "'पैसिफिक रेलवे' (Pacific Railway) और 'कैनेडियन नेशनल रेलवे' किस देश के दो प्रमुख रेलमार्ग हैं?",
+    "options": [
+      "अर्जेंटीना",
+      "मेक्सिको",
+      "कनाडा",
+      "चिली"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पनामा नहर में जहाजों के उठने-गिरने के लिए किस प्रणाली का प्रयोग किया जाता है?",
+    "options": [
+      "सुरंग प्रणाली",
+      "केवल केबल प्रणाली",
+      "लॉक (Lock) प्रणाली / बंधक प्रणाली",
+      "लिफ्ट प्रणाली"
+    ],
+    "a": 2
+  },
+  {
+    "q": "स्वेज नहर के उत्तरी सिरे पर कौन-सा पोर्ट/बंदरगाह स्थित है?",
+    "options": [
+      "काहिरा",
+      "पोर्ट सईद (Port Said)",
+      "पोर्ट स्वेज",
+      "अलेक्जेंड्रिया"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा एक जनसंचार (Mass Communication) का माध्यम है?",
+    "options": [
+      "व्यक्तिगत पत्र",
+      "रेडियो, टेलीविज़न और समाचार पत्र",
+      "ईमेल",
+      "टेलीफोन कॉल"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा परिवहन का सबसे सस्ता साधन है जो भारी और स्थूल सामान को लंबी दूरी तक ले जाने के लिए उपयुक्त है?",
+    "options": [
+      "जल परिवहन",
+      "सड़क परिवहन",
+      "पाइपलाइन परिवहन",
+      "वायु परिवहन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "दो नोडों को जोड़ने वाले मार्ग को परिवहन जाल में क्या कहा जाता है?",
+    "options": [
+      "जंक्शन",
+      "पथ",
+      "लाइन",
+      "योजक (Link)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "संयुक्त राज्य अमेरिका में प्रसिद्ध 'बिग इंच' (Big Inch) पाइपलाइन के द्वारा किसका परिवहन होता है?",
+    "options": [
+      "दूध",
+      "एलपीजी गैस",
+      "पानी",
+      "पेट्रोलियम (खनिज तेल)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "संचार (Communication) का क्या अर्थ है?",
+    "options": [
+      "शब्दों, संदेशों, तथ्यों और विचारों का प्रेषण व आदान-प्रदान",
+      "सामान की ढुलाई",
+      "केवल बसों का चलना",
+      "केवल रेलयात्रा करना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "मार्गों की लंबाई, घनत्व और नोडों की संख्या के आधार पर क्षेत्र का क्या ज्ञात किया जाता है?",
+    "options": [
+      "फसल उत्पादन",
+      "जनसंख्या घनत्व",
+      "परिवहन संजाल/संबद्धता सूचकांक",
+      "औद्योगिक विकास"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इटली और स्विट्जरलैंड के बीच आल्प्स पर्वत को काटकर कौन-सी प्रसिद्ध रेल सुरंग बनाई गई है?",
+    "options": [
+      "सेइकान सुरंग",
+      "गोथार्ड सुरंग",
+      "सिम्पलोन सुरंग (Simplon Tunnel)",
+      "चैनल सुरंग"
+    ],
+    "a": 2
+  },
+  {
+    "q": "'कनाडियन पैसिफिक रेलमार्ग' (Canadian Pacific Railway) पूर्व में हैलिफैक्स को पश्चिम में किससे जोड़ता है?",
+    "options": [
+      "वैंकूवर (Vancouver)",
+      "मोंट्रियल",
+      "ऑटोवा",
+      "कैलगरी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "स्वेज नहर का निर्माण किस वर्ष हुआ था?",
+    "options": [
+      "1900",
+      "1914",
+      "1869",
+      "1950"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पनामा नहर के बनने से न्यूयार्क और सैन फ्रांसिस्को के बीच की दूरी लगभग कितनी कम हो गई?",
+    "options": [
+      "2,000 किमी",
+      "20,000 किमी",
+      "5,000 किमी",
+      "13,000 किमी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "डेन्यूब नदी (Danube River) किस महाद्वीप की प्रमुख आंतरिक जलमार्ग नदी है जो काला सागर में गिरती है?",
+    "options": [
+      "एशिया",
+      "यूरोप",
+      "उत्तर अमेरिका",
+      "अफ्रीका"
+    ],
+    "a": 1
+  },
+  {
+    "q": "संसार में पहला हवाई उड़ान प्रयास या वायुयान का सफल परीक्षण किन्होंने किया था?",
+    "options": [
+      "थॉमस एडिसन",
+      "हेनरी फोर्ड",
+      "वास्को-डि-गामा",
+      "राइट बंधु (Wright Brothers)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "उत्तरी अमेरिका का 'ग्रेट लेक्स - सेंट लॉरेंस जलमार्ग' (Great Lakes-St. Lawrence Seaway) किन दो देशों की सीमा पर स्थित है?",
+    "options": [
+      "कनाडा और ग्रीनलैंड",
+      "ब्राजील और अर्जेंटीना",
+      "मेक्सिको और USA",
+      "संयुक्त राज्य अमेरिका और कनाडा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "वोल्गा नदी (Volga River) जलमार्ग किस देश का सबसे महत्त्वपूर्ण आंतरिक जलमार्ग है?",
+    "options": [
+      "रूस",
+      "जर्मनी",
+      "फ्रांस",
+      "इटली"
+    ],
+    "a": 0
+  },
+  {
+    "q": "'ऑस्ट्रेलियन अंतर-महाद्वीपीय रेलमार्ग' पश्चिम में पर्थ को पूर्व में किस प्रमुख शहर से जोड़ता है?",
+    "options": [
+      "ब्रिसबेन",
+      "डार्विन",
+      "मेलबर्न",
+      "सिडनी (Sydney)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विश्व में सड़कों का सबसे अधिक घनत्व और वाहनों की सर्वाधिक संख्या किस महाद्वीप/देश में पाई जाती है?",
+    "options": [
+      "एशिया",
+      "यूरोप",
+      "उत्तर अमेरिका (USA)",
+      "अफ्रीका"
+    ],
+    "a": 2
+  },
+  {
+    "q": "अलास्का महामार्ग (Alaska Highway) किन्हें आपस में जोड़ता है?",
+    "options": [
+      "एडमॉन्टन (कनाडा) को एंकोरेज (अलास्का) से",
+      "मॉन्ट्रियल को क्युबेक से",
+      "मेक्सिको को पनामा से",
+      "शिकागो को न्यूयार्क से"
+    ],
+    "a": 0
+  },
+  {
+    "q": "यूरोप में नदियों और नहरों द्वारा जल परिवहन सबसे अधिक किस देश में विकसित है?",
+    "options": [
+      "स्पेन",
+      "ग्रीस",
+      "जर्मनी और नीदरलैंड",
+      "पुर्तगाल"
+    ],
+    "a": 2
+  },
+  {
+    "q": "'स्वेज नहर' (Suez Canal) किन दो सागरों को आपस में जोड़ती है?",
+    "options": [
+      "कैरिबियन सागर और प्रशांत महासागर",
+      "भूमध्य सागर और अटलांटिक महासागर",
+      "लाल सागर और अरब सागर",
+      "भूमध्य सागर और लाल सागर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विश्व का सबसे व्यस्ततम महासागरीय जलमार्ग कौन-सा है जिसे 'उत्तर अटलांटिक मार्ग' भी कहा जाता है?",
+    "options": [
+      "पनामा नहर मार्ग",
+      "स्वेज नहर मार्ग",
+      "केप ऑफ गुड होप मार्ग",
+      "उत्तरी अटलांटिक समुद्री मार्ग"
+    ],
+    "a": 3
+  },
+  {
+    "q": "'ट्रान्स-साइबेरियन रेलमार्ग' (Trans-Siberian Railway) किस देश में स्थित है?",
+    "options": [
+      "कनाडा",
+      "रूस",
+      "चीन",
+      "संयुक्त राज्य अमेरिका"
+    ],
+    "a": 1
+  },
+  {
+    "q": "विश्व का सबसे लंबा (9,332 किमी) दोहरा-पथ विद्युतीकृत पार-महाद्वीपीय रेलमार्ग कौन-सा है?",
+    "options": [
+      "ट्रान्स-साइबेरियन रेलमार्ग",
+      "ओरिएंट एक्सप्रेस",
+      "ट्रान्स-कनाडियन रेलमार्ग",
+      "ऑस्ट्रेलिया पार-महाद्वीपीय रेलमार्ग"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सड़क परिवहन की सबसे बड़ी विशेषता/सुविधा क्या है?",
+    "options": [
+      "बिना ईंधन के चलना",
+      "द्वार-से-द्वार (Door-to-door) सेवा",
+      "सबसे तेज़ गति",
+      "विशालतम भार क्षमता"
+    ],
+    "a": 1
+  },
+  {
+    "q": "'ओरिएंट एक्सप्रेस' (Orient Express) रेलमार्ग पेरिस (फ्रांस) को किस शहर से जोड़ता है?",
+    "options": [
+      "इस्तांबुल (तुर्की)",
+      "रोम (इटली)",
+      "बर्लिन (जर्मनी)",
+      "लंदन (UK)"
+    ],
+    "a": 0
+  },
+  {
+    "q": "'बिग इंच' पाइपलाइन मेक्सिको की खाड़ी के तेल कुओं से तेल को किस क्षेत्र तक पहुँचाती है?",
+    "options": [
+      "उत्तर-पूर्वी राज्यों तक",
+      "कैलिफोर्निया तक",
+      "अलास्का तक",
+      "कनाडा तक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "रेल पटरियों की चौड़ाई के आधार पर विश्व में मानक लाईन (Standard Gauge) की चौड़ाई कितनी होती है?",
+    "options": [
+      "0.76 मीटर",
+      "1.44 मीटर",
+      "1.67 मीटर",
+      "1.00 मीटर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "दुर्गम, दुर्गम पर्वतीय और आपदा (बाढ़/भूकंप) प्रभावित क्षेत्रों में सबसे उपयोगी परिवहन माध्यम कौन-सा है?",
+    "options": [
+      "वायु परिवहन (हेलिकॉप्टर/विमान)",
+      "रेल परिवहन",
+      "सड़क परिवहन",
+      "जल परिवहन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परिवहन जाल (Transport Network) में 'नोड' (Node) किसे कहते हैं?",
+    "options": [
+      "पटरियों के बीच की दूरी को",
+      "सड़क के मोड़ को",
+      "दो या अधिक मार्गों के संधि स्थल/कस्बे को",
+      "केवल स्टेशन के नाम को"
+    ],
+    "a": 2
+  },
+  {
+    "q": "विश्व का सबसे लंबा आंतरिक जलमार्ग कौन-सा है?",
+    "options": [
+      "अमेज़न जलमार्ग",
+      "गंगा-भागीरथी जलमार्ग",
+      "ग्रेट लेक्स - सेंट लॉरेंस जलमार्ग",
+      "नील जलमार्ग"
+    ],
+    "a": 2
+  },
+  {
+    "q": "ट्रान्स-साइबेरियन रेलमार्ग पश्चिम में सेंट पीटर्सबर्ग को पूर्व में किस प्रशांत महासागरीय तट स्थित बंदरगाह से जोड़ता है?",
+    "options": [
+      "इरकुत्स्क",
+      "ब्लादिवोस्टक (Vladivostok)",
+      "चीता",
+      "मॉस्को"
+    ],
+    "a": 1
+  },
+  {
+    "q": "स्वेज नहर का राष्ट्रीयकरण मिस्र (Egypt) द्वारा किस वर्ष किया गया था?",
+    "options": [
+      "1965",
+      "1947",
+      "1971",
+      "1956"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पनामा नहर पर वर्तमान में किस देश का पूर्ण नियंत्रण है?",
+    "options": [
+      "फ्रांस",
+      "ब्रिटेन",
+      "संयुक्त राज्य अमेरिका",
+      "पनामा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "उत्तरी अटलांटिक समुद्री मार्ग किन दो अत्यधिक विकसित क्षेत्रों को जोड़ता है?",
+    "options": [
+      "भारत और ऑस्ट्रेलिया",
+      "चीन और जापान",
+      "उत्तर-पूर्वी संयुक्त राज्य अमेरिका और उत्तर-पश्चिम यूरोप",
+      "दक्षिण अमेरिका और अफ्रीका"
+    ],
+    "a": 2
+  },
+  {
+    "q": "'ट्रान्स-कनाडियन महामार्ग' (Trans-Canadian Highway) किन्हें जोड़ता है?",
+    "options": [
+      "एडमॉन्टन को एंकोरेज से",
+      "न्यूयार्क को सैन फ्रांसिस्को से",
+      "वैंकूवर को सेंट जॉन नगर से",
+      "हैलिफैक्स को मॉन्ट्रियल से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इंटरनेट (Internet) के माध्यम से उपग्रहों द्वारा पूरी दुनिया में जुड़ाव को क्या कहा जाता है?",
+    "options": [
+      "भू-क्षेत्र",
+      "रोबोटिक्स",
+      "साइबर स्पेस (Cyberspace)",
+      "एयरोस्पेस"
+    ],
+    "a": 2
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

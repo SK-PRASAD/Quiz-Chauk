@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "'कुल रिपोर्टिंग क्षेत्र' (Reporting Area) का क्या अर्थ है?",
+    "options": [
+      "देश का कुल भौगोलिक क्षेत्रफल",
+      "केवल कृषि योग्य भूमि",
+      "केवल वनों का क्षेत्रफल",
+      "वह कुल क्षेत्रफल जिसके लिए भू-उपयोग संबंधी आँकड़े उपलब्ध होते हैं"
+    ],
+    "a": 3
+  },
+  {
+    "q": "वह भूमि जिस पर लगातार 5 वर्ष या उससे अधिक समय से खेती न की गई हो, उसे क्या कहते हैं?",
+    "options": [
+      "बंजर भूमि",
+      "कृषि योग्य व्यर्थ भूमि (Culturable Wasteland)",
+      "वर्तमान परती भूमि",
+      "निवल बोया गया क्षेत्र"
+    ],
+    "a": 1
+  },
+  {
+    "q": "शाकाहारी भोजन में प्रोटीन का मुख्य स्रोत होने के कारण भारत में किन फसलों का विशेष महत्त्व है?",
+    "options": [
+      "शर्करा फसलें",
+      "मोटे अनाज",
+      "दालें (Pulses)",
+      "तिलहन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सकल बोया गया क्षेत्र (Gross Cropped Area) ज्ञात करने का सही तरीका क्या है?",
+    "options": [
+      "कुल भौगोलिक क्षेत्र - वन क्षेत्र",
+      "परती भूमि + वनों का क्षेत्र",
+      "निवल बोया गया क्षेत्र + एक से अधिक बार बोया गया क्षेत्र",
+      "केवल निवल बोया गया क्षेत्र"
+    ],
+    "a": 2
+  },
+  {
+    "q": "'रबी' फसल ऋतु की अवधि क्या होती है?",
+    "options": [
+      "जून से सितंबर तक",
+      "अक्टूबर/नवंबर से मार्च/अप्रैल तक (शीतकाल)",
+      "मई से जुलाई तक",
+      "अगस्त से नवंबर तक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत की कुल बोई गई भूमि के सबसे बड़े भाग (लगभग एक-चौथाई क्षेत्र) पर कौन-सी फसल उगाई जाती है?",
+    "options": [
+      "मक्का",
+      "दालें",
+      "गेहूँ",
+      "चावल (धान)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "'कपास' (Cotton) किस प्रकार के पौधों का उत्पाद है और इसके लिए कौन-सी मिट्टी सबसे उत्तम मानी जाती है?",
+    "options": [
+      "रबी फसल; जलोढ़ मिट्टी",
+      "खरीफ फसल; काली मिट्टी (Regur Soil)",
+      "जायद फसल; लाल मिट्टी",
+      "रबी फसल; लेटराइट मिट्टी"
+    ],
+    "a": 1
+  },
+  {
+    "q": "राष्ट्रीय किसान नीति (National Policy for Farmers) किस वर्ष स्वीकृत की गई थी?",
+    "options": [
+      "2001",
+      "2014",
+      "1995",
+      "2007"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत में छोटे और सीमांत किसानों के पास जोतों (Landholdings) का आकार लगातार छोटा होने का मुख्य कारण क्या है?",
+    "options": [
+      "उत्तराधिकार का नियम और भूमि का विखंडन",
+      "उद्योगों की स्थापना",
+      "अधिक सड़कें बनना",
+      "वनीकरण"
+    ],
+    "a": 0
+  },
+  {
+    "q": "शुष्क व गरम जलवायु में उगाई जाने वाली फसल 'बाजरा' का सबसे बड़ा उत्पादक राज्य कौन-सा है?",
+    "options": [
+      "महाराष्ट्र",
+      "उत्तर प्रदेश",
+      "राजस्थान",
+      "हरियाणा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत में 'गन्ना' (Sugarcane) का सर्वाधिक उत्पादन किस राज्य में होता है?",
+    "options": [
+      "उत्तर प्रदेश",
+      "तमिलनाडु",
+      "महाराष्ट्र",
+      "कर्नाटक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "रबी और खरीफ के बीच अल्पकालिक शुष्क ग्रीष्मकाल में उगाई जाने वाली फसल ऋतु को क्या कहते हैं?",
+    "options": [
+      "जायद (Zaid)",
+      "मानसून पूर्व ऋतु",
+      "तरकारी ऋतु",
+      "शीतकालीन ऋतु"
+    ],
+    "a": 0
+  },
+  {
+    "q": "जिस भूमि पर फसलें उगाई व काटी जाती हैं, उसे क्या कहते हैं?",
+    "options": [
+      "परती भूमि",
+      "व्यर्थ भूमि",
+      "सकल बोया गया क्षेत्र",
+      "निवल बोया गया क्षेत्र (Net Sown Area)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "गैर-कृषि कार्यों में प्रयुक्त भूमि (Land put to Non-agricultural Uses) में क्या शामिल होता है?",
+    "options": [
+      "केवल चारागाह",
+      "केवल खेत",
+      "केवल जंगल",
+      "बस्तियाँ, सड़कें, नहरें, दुकानें और उद्योग"
+    ],
+    "a": 3
+  },
+  {
+    "q": "'शस्य गहनता' (Cropping Intensity) ज्ञात करने का सही सूत्र क्या है?",
+    "options": [
+      "(सकल बोया गया क्षेत्र / निवल बोया गया क्षेत्र) × 100",
+      "(निवल बोया गया क्षेत्र / सकल बोया गया क्षेत्र) × 100",
+      "(कुल क्षेत्रफल / कृषि क्षेत्र) × 100",
+      "(सकल बोया क्षेत्र / कुल जनसंख्या) × 100"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सी फसल 'रबी' ऋतु की प्रमुख फसल है?",
+    "options": [
+      "बाजरा",
+      "चावल",
+      "कपास",
+      "गेहूँ, चना, सरसों, जौ"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सी फसल 'खरीफ' ऋतु की प्रमुख फसल है?",
+    "options": [
+      "चना",
+      "चावल (धान), कपास, जूट, ज्वार, बाजरा, मक्का",
+      "गेहूं",
+      "सरसों"
+    ],
+    "a": 1
+  },
+  {
+    "q": "शुष्क भूमि कृषि (Dryland Farming) उन क्षेत्रों में की जाती है जहाँ वार्षिक वर्षा कितने सेमी से कम होती है?",
+    "options": [
+      "150 सेमी",
+      "75 सेमी",
+      "200 सेमी",
+      "100 सेमी"
+    ],
+    "a": 1
+  },
+  {
+    "q": "वह भूमि जो 1 वर्ष या उससे कम समय के लिए बिना बोए छोड़ी जाती है, क्या कहलाती है?",
+    "options": [
+      "वर्तमान परती भूमि (Current Fallow)",
+      "उपवन भूमि",
+      "पुरातन परती भूमि",
+      "बंजर भूमि"
+    ],
+    "a": 0
+  },
+  {
+    "q": "'स्थानांतरणशील कृषि' (Shifting Cultivation) को भारत के उत्तर-पूर्वी राज्यों में किस नाम से जाना जाता है?",
+    "options": [
+      "झूमिंग (Jhuming)",
+      "रोपा",
+      "बेवर",
+      "पोडू"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारतीय कृषि की सबसे बड़ी मूलभूत समस्या या अनिश्चितता क्या है?",
+    "options": [
+      "ट्रैक्टरों की कमी",
+      "मानसून पर अत्यधिक निर्भरता",
+      "बीजों की अधिकता",
+      "विदेशी बाज़ार न होना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "'जायद' ऋतु में मुख्य रूप से किन फसलों की खेती की जाती है?",
+    "options": [
+      "गेहूं और सरसों",
+      "धान और गन्ना",
+      "कपास और जूट",
+      "तरबूज, खरबूजा, ककड़ी, सब्जियाँ और चारे की फसलें"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत में फसल ऋतुओं (Crop Seasons) को मुख्य रूप से कितने भागों में बाँटा जाता है?",
+    "options": [
+      "2",
+      "4",
+      "3 (खरीफ, रबी और जायद)",
+      "5"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत में 'रेपसीड और सरसों' (Mustard) का प्रमुख उत्पादक राज्य कौन-सा है?",
+    "options": [
+      "राजस्थान",
+      "पंजाब",
+      "मध्य प्रदेश",
+      "हरियाणा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "दलहनी फसलें मिट्टी की उर्वरता कैसे बढ़ाती हैं?",
+    "options": [
+      "छाया प्रदान करके",
+      "जड़ों में मौजूद जीवाणुओं द्वारा वायुमंडलीय नाइट्रोजन का स्थिरीकरण करके",
+      "मिट्टी को कठोर बनाकर",
+      "अधिक पानी सोखकर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कपास को उसकी बुआई के बाद पकने के लिए कम से कम कितने 'पालारहित' (Frost-free) दिनों की आवश्यकता होती है?",
+    "options": [
+      "300 दिन",
+      "150 दिन",
+      "100 दिन",
+      "210 दिन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत में 'गेहूँ' (Wheat) का सबसे बड़ा उत्पादक राज्य कौन-सा है?",
+    "options": [
+      "पंजाब",
+      "हरियाणा",
+      "उत्तर प्रदेश",
+      "मध्य प्रदेश"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत का कौन-सा राज्य 'चावल' (Rice) के उत्पादन में प्रथम स्थान पर है?",
+    "options": [
+      "उत्तर प्रदेश",
+      "पश्चिम बंगाल",
+      "पंजाब",
+      "बिहार"
+    ],
+    "a": 1
+  },
+  {
+    "q": "प्रति हेक्टेयर गेहूँ की उत्पादकता (Yield) में भारत का कौन-सा राज्य सबसे आगे है?",
+    "options": [
+      "पंजाब और हरियाणा",
+      "बिहार",
+      "राजस्थान",
+      "उत्तर प्रदेश"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत में 'ज्वार' (Jowar) का सबसे बड़ा उत्पादक राज्य कौन-सा है?",
+    "options": [
+      "गुजरात",
+      "कर्नाटक",
+      "महाराष्ट्र",
+      "राजस्थान"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत में 'कॉफी' (Coffee) की खेती मुख्य रूप से किस पहाड़ी क्षेत्र/राज्य में केंद्रित है?",
+    "options": [
+      "कर्नाटक (बाबा बूदन पहाड़ियों और नीलगिरी)",
+      "असम",
+      "उत्तराखंड",
+      "हिमाचल प्रदेश"
+    ],
+    "a": 0
+  },
+  {
+    "q": "स्थायी चारागाह और गोचर भूमि मुख्य रूप से किस श्रेणी में आती है?",
+    "options": [
+      "व्यक्तिगत भूमि",
+      "साझा संपत्ति संसाधन (Common Property Resources - CPR)",
+      "वर्तमान परती",
+      "निजी संपत्ति"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत में 'चाय' (Tea) के उत्पादन में कौन-सा राज्य शीर्ष स्थान पर है?",
+    "options": [
+      "असम",
+      "तमिलनाडु",
+      "केरल",
+      "पश्चिम बंगाल (दार्जिलिंग)"
+    ],
+    "a": 0
+  },
+  {
+    "q": "मोटे अनाज (Coarse Cereals) में मुख्य रूप से कौन-सी फसलें शामिल हैं?",
+    "options": [
+      "ज्वार, बाजरा, रागी, मक्का",
+      "सोयाबीन और सरसों",
+      "चना और अरहर",
+      "गेहूं और चावल"
+    ],
+    "a": 0
+  },
+  {
+    "q": "1960 के दशक के उत्तरार्ध में भारत में कृषि उत्पादन बढ़ाने के लिए शुरू की गई 'हरित क्रांति' (Green Revolution) में किन फसलों पर विशेष बल दिया गया था?",
+    "options": [
+      "केवल कपास पर",
+      "उच्च पैदावार वाले बीजों (HYV) द्वारा गेहूँ और चावल पर",
+      "केवल चाय और कॉफी पर",
+      "केवल दालों पर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "'खरीफ' फसल ऋतु की अवधि मुख्य रूप से क्या होती है?",
+    "options": [
+      "अप्रैल से जून तक",
+      "जनवरी से अप्रैल तक",
+      "जून/जुलाई से अक्टूबर तक (दक्षिण-पश्चिम मानसून के साथ)",
+      "अक्टूबर से मार्च तक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "आर्द्रता के मुख्य स्रोत के आधार पर भारत में कृषि को किन दो वर्गों में बाँटा जाता है?",
+    "options": [
+      "गहन कृषि और विस्तृत कृषि",
+      "रबी और खरीफ कृषि",
+      "सिंचित कृषि और वर्षा-निर्भर (बारानी) कृषि",
+      "व्यापारी कृषि और जीवन-निर्वाह कृषि"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत में उगाई जाने वाली कॉफी की प्रमुख उत्तम किस्म कौन-सी है?",
+    "options": [
+      "मोचा",
+      "लिबेरिका",
+      "अरेबिका (Arabica)",
+      "रोबस्टा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत में 'मूंगफली' (Groundnut) का सबसे बड़ा उत्पादक राज्य कौन-सा है?",
+    "options": [
+      "आंध्र प्रदेश",
+      "गुजरात",
+      "राजस्थान",
+      "तमिलनाडु"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सामुदायिक भूमि जैसे चारागाह, वनों के उत्पाद और जलावन की लकड़ी जिन पर पूरे समुदाय का अधिकार होता है, क्या कहलाती है?",
+    "options": [
+      "निजी संपत्ति संसाधन",
+      "व्यक्तिगत संपत्ति",
+      "साझा संपत्ति संसाधन (Common Property Resources)",
+      "राज्यीय संपत्ति"
+    ],
+    "a": 2
+  },
+  {
+    "q": "आर्द्र भूमि कृषि (Wetland Farming) क्षेत्रों की प्रमुख समस्या क्या है?",
+    "options": [
+      "सिंचाई की अत्यधिक आवश्यकता",
+      "सूखा पड़ना",
+      "बाढ़ और मृदा अपरदन",
+      "पाला गिरना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "चाय की खेती के लिए किस प्रकार की भूमि की आवश्यकता होती है?",
+    "options": [
+      "सुअपवाहित पहाड़ी ढाल (Well-drained Slopes)",
+      "समतल मैदानी भूमि",
+      "मरुस्थलीय बालू",
+      "दलदली भूमि"
+    ],
+    "a": 0
+  },
+  {
+    "q": "NCERT कक्षा 12 भूगोल (भाग-2: भारत - लोग और अर्थव्यवस्था) के अध्याय 3: भू-संसाधन तथा कृषि (Land Resources and Agriculture) से संबंधित 50 अति महत्वपूर्ण वस्तुनिष्ठ (Objective/MCQ) प्रश्न: भारत में भू-उपयोग वर्गीकरण से संबंधित अभिलेख (Records) कौन-सा विभाग तैयार और रखता है?",
+    "options": [
+      "वन विभाग",
+      "कृषि मंत्रालय",
+      "भारतीय सर्वेक्षण विभाग",
+      "भू-राजस्व विभाग (Land Revenue Department)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "हरित क्रांति की शुरुआत मुख्य रूप से भारत के किन राज्यों में हुई थी?",
+    "options": [
+      "बिहार और ओडिशा",
+      "असम और मेघालय",
+      "केरल और तमिलनाडु",
+      "पंजाब, हरियाणा और पश्चिमी उत्तर प्रदेश"
+    ],
+    "a": 3
+  },
+  {
+    "q": "'जूट' (Jute) को किस अन्य नाम से भी जाना जाता है और इसका सबसे बड़ा उत्पादक राज्य कौन-सा है?",
+    "options": [
+      "सुनहरा रेशा (Golden Fibre); पश्चिम बंगाल",
+      "सिल्क; बिहार",
+      "काला रेशा; असम",
+      "सफ़ेद रेशा; गुजरात"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत में 'चना' (Gram) और 'अरहर/तूर' (Pigeon Pea) की खेती का सबसे बड़ा उत्पादक क्षेत्र/राज्य कौन-सा है?",
+    "options": [
+      "पंजाब",
+      "मध्य प्रदेश और महाराष्ट्र",
+      "पश्चिम बंगाल",
+      "असम"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पश्चिम बंगाल में किसान एक ही वर्ष में चावल की तीन फसलें उगाते हैं, जिन्हें किस नाम से जाना जाता है?",
+    "options": [
+      "औस (Aus), अमन (Aman) और बोरो (Boro)",
+      "नीलम, अमन और पूजा",
+      "रबी, खरीफ और जायद",
+      "पोडू, झूम और कुमारी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पहाड़ी, मरुस्थलीय तथा खड्डों जैसी भूमि जिसे कृषि तकनीक द्वारा भी कृषि योग्य नहीं बनाया जा सकता, क्या कहलाती है?",
+    "options": [
+      "वर्तमान परती भूमि",
+      "कृषि योग्य व्यर्थ भूमि",
+      "बंजर व व्यर्थ भूमि (Barren and Wasteland)",
+      "उपवन भूमि"
+    ],
+    "a": 2
+  },
+  {
+    "q": "वह भूमि जो 1 वर्ष से अधिक लेकिन 5 वर्ष से कम समय तक बोई न गई हो, क्या कहलाती है?",
+    "options": [
+      "पुरातन परती भूमि (Fallow other than Current Fallow)",
+      "वर्तमान परती भूमि",
+      "कृषि योग्य व्यर्थ भूमि",
+      "निवल बोया गया क्षेत्र"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत का 'रबर' (Rubber) उत्पादन में सबसे अग्रणी राज्य कौन-सा है?",
+    "options": [
+      "कर्नाटक",
+      "तमिलनाडु",
+      "त्रिपुरा",
+      "केरल"
+    ],
+    "a": 3
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>
