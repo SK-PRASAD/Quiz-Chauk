@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "भारतीय राष्ट्रीय कांग्रेस की स्थापना कब हुई?",
+    "options": [
+      "1857",
+      "1919",
+      "1885",
+      "1905"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — भारतीय राष्ट्रीय कांग्रेस की स्थापना कब हुई?",
+    "options": [
+      "1857",
+      "1919",
+      "1885",
+      "1905"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: भारतीय राष्ट्रीय कांग्रेस की स्थापना कब हुई?",
+    "options": [
+      "1857",
+      "1905",
+      "1885",
+      "1919"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: भारतीय राष्ट्रीय कांग्रेस की स्थापना कब हुई?",
+    "options": [
+      "1905",
+      "1919",
+      "1885",
+      "1857"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारतीय राष्ट्रीय कांग्रेस की स्थापना में प्रमुख भूमिका किसकी थी?",
+    "options": [
+      "लॉर्ड माउंटबेटन",
+      "ए. ओ. ह्यूम",
+      "लॉर्ड कर्जन",
+      "लॉर्ड डलहौजी"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — भारतीय राष्ट्रीय कांग्रेस की स्थापना में प्रमुख भूमिका किसकी थी?",
+    "options": [
+      "लॉर्ड डलहौजी",
+      "लॉर्ड कर्जन",
+      "ए. ओ. ह्यूम",
+      "लॉर्ड माउंटबेटन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: भारतीय राष्ट्रीय कांग्रेस की स्थापना में प्रमुख भूमिका किसकी थी?",
+    "options": [
+      "लॉर्ड डलहौजी",
+      "लॉर्ड माउंटबेटन",
+      "ए. ओ. ह्यूम",
+      "लॉर्ड कर्जन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: भारतीय राष्ट्रीय कांग्रेस की स्थापना में प्रमुख भूमिका किसकी थी?",
+    "options": [
+      "लॉर्ड डलहौजी",
+      "ए. ओ. ह्यूम",
+      "लॉर्ड कर्जन",
+      "लॉर्ड माउंटबेटन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "बंगाल विभाजन किस वर्ष हुआ?",
+    "options": [
+      "1905",
+      "1911",
+      "1919",
+      "1885"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — बंगाल विभाजन किस वर्ष हुआ?",
+    "options": [
+      "1905",
+      "1919",
+      "1911",
+      "1885"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: बंगाल विभाजन किस वर्ष हुआ?",
+    "options": [
+      "1885",
+      "1919",
+      "1905",
+      "1911"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: बंगाल विभाजन किस वर्ष हुआ?",
+    "options": [
+      "1911",
+      "1905",
+      "1919",
+      "1885"
+    ],
+    "a": 1
+  },
+  {
+    "q": "बंगाल विभाजन किस वायसराय ने किया?",
+    "options": [
+      "लॉर्ड इरविन",
+      "लॉर्ड वेवेल",
+      "लॉर्ड कर्जन",
+      "लॉर्ड रिपन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — बंगाल विभाजन किस वायसराय ने किया?",
+    "options": [
+      "लॉर्ड वेवेल",
+      "लॉर्ड इरविन",
+      "लॉर्ड रिपन",
+      "लॉर्ड कर्जन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: बंगाल विभाजन किस वायसराय ने किया?",
+    "options": [
+      "लॉर्ड कर्जन",
+      "लॉर्ड इरविन",
+      "लॉर्ड रिपन",
+      "लॉर्ड वेवेल"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: बंगाल विभाजन किस वायसराय ने किया?",
+    "options": [
+      "लॉर्ड कर्जन",
+      "लॉर्ड रिपन",
+      "लॉर्ड वेवेल",
+      "लॉर्ड इरविन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "स्वदेशी आंदोलन का मुख्य उद्देश्य क्या था?",
+    "options": [
+      "अंग्रेजी शासन का समर्थन",
+      "करों में वृद्धि",
+      "विदेशी वस्तुओं का बहिष्कार और स्वदेशी को बढ़ावा",
+      "विदेशी पूँजी का विस्तार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — स्वदेशी आंदोलन का मुख्य उद्देश्य क्या था?",
+    "options": [
+      "विदेशी वस्तुओं का बहिष्कार और स्वदेशी को बढ़ावा",
+      "करों में वृद्धि",
+      "अंग्रेजी शासन का समर्थन",
+      "विदेशी पूँजी का विस्तार"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: स्वदेशी आंदोलन का मुख्य उद्देश्य क्या था?",
+    "options": [
+      "करों में वृद्धि",
+      "विदेशी पूँजी का विस्तार",
+      "अंग्रेजी शासन का समर्थन",
+      "विदेशी वस्तुओं का बहिष्कार और स्वदेशी को बढ़ावा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: स्वदेशी आंदोलन का मुख्य उद्देश्य क्या था?",
+    "options": [
+      "विदेशी वस्तुओं का बहिष्कार और स्वदेशी को बढ़ावा",
+      "अंग्रेजी शासन का समर्थन",
+      "करों में वृद्धि",
+      "विदेशी पूँजी का विस्तार"
+    ],
+    "a": 0
+  },
+  {
+    "q": "चंपारण सत्याग्रह कब हुआ?",
+    "options": [
+      "1922",
+      "1919",
+      "1917",
+      "1915"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — चंपारण सत्याग्रह कब हुआ?",
+    "options": [
+      "1922",
+      "1917",
+      "1915",
+      "1919"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: चंपारण सत्याग्रह कब हुआ?",
+    "options": [
+      "1917",
+      "1915",
+      "1922",
+      "1919"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: चंपारण सत्याग्रह कब हुआ?",
+    "options": [
+      "1915",
+      "1919",
+      "1922",
+      "1917"
+    ],
+    "a": 3
+  },
+  {
+    "q": "चंपारण सत्याग्रह किस फसल की खेती से जुड़ा था?",
+    "options": [
+      "कपास",
+      "नील",
+      "चाय",
+      "जूट"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — चंपारण सत्याग्रह किस फसल की खेती से जुड़ा था?",
+    "options": [
+      "नील",
+      "कपास",
+      "जूट",
+      "चाय"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: चंपारण सत्याग्रह किस फसल की खेती से जुड़ा था?",
+    "options": [
+      "चाय",
+      "जूट",
+      "कपास",
+      "नील"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: चंपारण सत्याग्रह किस फसल की खेती से जुड़ा था?",
+    "options": [
+      "जूट",
+      "नील",
+      "चाय",
+      "कपास"
+    ],
+    "a": 1
+  },
+  {
+    "q": "खेड़ा सत्याग्रह किस वर्ष हुआ?",
+    "options": [
+      "1918",
+      "1930",
+      "1916",
+      "1920"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — खेड़ा सत्याग्रह किस वर्ष हुआ?",
+    "options": [
+      "1916",
+      "1918",
+      "1920",
+      "1930"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: खेड़ा सत्याग्रह किस वर्ष हुआ?",
+    "options": [
+      "1930",
+      "1916",
+      "1920",
+      "1918"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: खेड़ा सत्याग्रह किस वर्ष हुआ?",
+    "options": [
+      "1930",
+      "1918",
+      "1916",
+      "1920"
+    ],
+    "a": 1
+  },
+  {
+    "q": "रॉलेट एक्ट कब पारित हुआ?",
+    "options": [
+      "1919",
+      "1917",
+      "1905",
+      "1922"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — रॉलेट एक्ट कब पारित हुआ?",
+    "options": [
+      "1917",
+      "1905",
+      "1922",
+      "1919"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: रॉलेट एक्ट कब पारित हुआ?",
+    "options": [
+      "1917",
+      "1919",
+      "1922",
+      "1905"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: रॉलेट एक्ट कब पारित हुआ?",
+    "options": [
+      "1922",
+      "1905",
+      "1917",
+      "1919"
+    ],
+    "a": 3
+  },
+  {
+    "q": "जलियाँवाला बाग हत्याकांड कब हुआ?",
+    "options": [
+      "15 अगस्त 1920",
+      "6 अप्रैल 1919",
+      "13 अप्रैल 1919",
+      "26 जनवरी 1930"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — जलियाँवाला बाग हत्याकांड कब हुआ?",
+    "options": [
+      "6 अप्रैल 1919",
+      "26 जनवरी 1930",
+      "13 अप्रैल 1919",
+      "15 अगस्त 1920"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: जलियाँवाला बाग हत्याकांड कब हुआ?",
+    "options": [
+      "13 अप्रैल 1919",
+      "6 अप्रैल 1919",
+      "15 अगस्त 1920",
+      "26 जनवरी 1930"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: जलियाँवाला बाग हत्याकांड कब हुआ?",
+    "options": [
+      "13 अप्रैल 1919",
+      "15 अगस्त 1920",
+      "6 अप्रैल 1919",
+      "26 जनवरी 1930"
+    ],
+    "a": 0
+  },
+  {
+    "q": "जलियाँवाला बाग में गोली चलाने का आदेश किसने दिया?",
+    "options": [
+      "जनरल स्मिथ",
+      "लॉर्ड कर्जन",
+      "लॉर्ड इरविन",
+      "जनरल डायर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — जलियाँवाला बाग में गोली चलाने का आदेश किसने दिया?",
+    "options": [
+      "लॉर्ड कर्जन",
+      "जनरल डायर",
+      "लॉर्ड इरविन",
+      "जनरल स्मिथ"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: जलियाँवाला बाग में गोली चलाने का आदेश किसने दिया?",
+    "options": [
+      "जनरल डायर",
+      "लॉर्ड कर्जन",
+      "लॉर्ड इरविन",
+      "जनरल स्मिथ"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: जलियाँवाला बाग में गोली चलाने का आदेश किसने दिया?",
+    "options": [
+      "लॉर्ड इरविन",
+      "जनरल डायर",
+      "लॉर्ड कर्जन",
+      "जनरल स्मिथ"
+    ],
+    "a": 1
+  },
+  {
+    "q": "असहयोग आंदोलन किस वर्ष शुरू हुआ?",
+    "options": [
+      "1930",
+      "1917",
+      "1919",
+      "1920"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — असहयोग आंदोलन किस वर्ष शुरू हुआ?",
+    "options": [
+      "1920",
+      "1917",
+      "1919",
+      "1930"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: असहयोग आंदोलन किस वर्ष शुरू हुआ?",
+    "options": [
+      "1920",
+      "1917",
+      "1930",
+      "1919"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: असहयोग आंदोलन किस वर्ष शुरू हुआ?",
+    "options": [
+      "1919",
+      "1920",
+      "1930",
+      "1917"
+    ],
+    "a": 1
+  },
+  {
+    "q": "असहयोग आंदोलन वापस लेने का कारण कौन-सी घटना बनी?",
+    "options": [
+      "जलियाँवाला बाग",
+      "चौरी-चौरा घटना",
+      "काकोरी घटना",
+      "दांडी मार्च"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — असहयोग आंदोलन वापस लेने का कारण कौन-सी घटना बनी?",
+    "options": [
+      "चौरी-चौरा घटना",
+      "दांडी मार्च",
+      "काकोरी घटना",
+      "जलियाँवाला बाग"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: असहयोग आंदोलन वापस लेने का कारण कौन-सी घटना बनी?",
+    "options": [
+      "काकोरी घटना",
+      "दांडी मार्च",
+      "जलियाँवाला बाग",
+      "चौरी-चौरा घटना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: असहयोग आंदोलन वापस लेने का कारण कौन-सी घटना बनी?",
+    "options": [
+      "जलियाँवाला बाग",
+      "दांडी मार्च",
+      "काकोरी घटना",
+      "चौरी-चौरा घटना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "चौरी-चौरा की घटना कब हुई?",
+    "options": [
+      "1922",
+      "1919",
+      "1925",
+      "1930"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — चौरी-चौरा की घटना कब हुई?",
+    "options": [
+      "1922",
+      "1919",
+      "1930",
+      "1925"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: चौरी-चौरा की घटना कब हुई?",
+    "options": [
+      "1930",
+      "1919",
+      "1922",
+      "1925"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: चौरी-चौरा की घटना कब हुई?",
+    "options": [
+      "1919",
+      "1930",
+      "1922",
+      "1925"
+    ],
+    "a": 2
+  },
+  {
+    "q": "साइमन कमीशन भारत कब आया?",
+    "options": [
+      "1935",
+      "1925",
+      "1928",
+      "1930"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — साइमन कमीशन भारत कब आया?",
+    "options": [
+      "1930",
+      "1925",
+      "1935",
+      "1928"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: साइमन कमीशन भारत कब आया?",
+    "options": [
+      "1928",
+      "1925",
+      "1930",
+      "1935"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: साइमन कमीशन भारत कब आया?",
+    "options": [
+      "1935",
+      "1925",
+      "1930",
+      "1928"
+    ],
+    "a": 3
+  },
+  {
+    "q": "साइमन कमीशन का विरोध क्यों हुआ?",
+    "options": [
+      "उसमें कोई भारतीय सदस्य नहीं था",
+      "उसने स्वराज दे दिया था",
+      "उसमें केवल किसान थे",
+      "उसने कर समाप्त कर दिए थे"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — साइमन कमीशन का विरोध क्यों हुआ?",
+    "options": [
+      "उसमें केवल किसान थे",
+      "उसमें कोई भारतीय सदस्य नहीं था",
+      "उसने स्वराज दे दिया था",
+      "उसने कर समाप्त कर दिए थे"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: साइमन कमीशन का विरोध क्यों हुआ?",
+    "options": [
+      "उसमें केवल किसान थे",
+      "उसने स्वराज दे दिया था",
+      "उसने कर समाप्त कर दिए थे",
+      "उसमें कोई भारतीय सदस्य नहीं था"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: साइमन कमीशन का विरोध क्यों हुआ?",
+    "options": [
+      "उसने स्वराज दे दिया था",
+      "उसमें कोई भारतीय सदस्य नहीं था",
+      "उसमें केवल किसान थे",
+      "उसने कर समाप्त कर दिए थे"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पूर्ण स्वराज का प्रस्ताव कांग्रेस के किस अधिवेशन में पारित हुआ?",
+    "options": [
+      "लाहौर अधिवेशन 1929",
+      "लखनऊ अधिवेशन 1916",
+      "सूरत अधिवेशन 1907",
+      "कलकत्ता अधिवेशन 1906"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — पूर्ण स्वराज का प्रस्ताव कांग्रेस के किस अधिवेशन में पारित हुआ?",
+    "options": [
+      "लाहौर अधिवेशन 1929",
+      "कलकत्ता अधिवेशन 1906",
+      "लखनऊ अधिवेशन 1916",
+      "सूरत अधिवेशन 1907"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: पूर्ण स्वराज का प्रस्ताव कांग्रेस के किस अधिवेशन में पारित हुआ?",
+    "options": [
+      "लखनऊ अधिवेशन 1916",
+      "कलकत्ता अधिवेशन 1906",
+      "लाहौर अधिवेशन 1929",
+      "सूरत अधिवेशन 1907"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: पूर्ण स्वराज का प्रस्ताव कांग्रेस के किस अधिवेशन में पारित हुआ?",
+    "options": [
+      "कलकत्ता अधिवेशन 1906",
+      "लाहौर अधिवेशन 1929",
+      "सूरत अधिवेशन 1907",
+      "लखनऊ अधिवेशन 1916"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पहला स्वतंत्रता दिवस कब मनाया गया?",
+    "options": [
+      "2 अक्टूबर 1930",
+      "9 अगस्त 1942",
+      "26 जनवरी 1930",
+      "15 अगस्त 1947"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — पहला स्वतंत्रता दिवस कब मनाया गया?",
+    "options": [
+      "9 अगस्त 1942",
+      "26 जनवरी 1930",
+      "15 अगस्त 1947",
+      "2 अक्टूबर 1930"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: पहला स्वतंत्रता दिवस कब मनाया गया?",
+    "options": [
+      "2 अक्टूबर 1930",
+      "26 जनवरी 1930",
+      "9 अगस्त 1942",
+      "15 अगस्त 1947"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: पहला स्वतंत्रता दिवस कब मनाया गया?",
+    "options": [
+      "15 अगस्त 1947",
+      "9 अगस्त 1942",
+      "26 जनवरी 1930",
+      "2 अक्टूबर 1930"
+    ],
+    "a": 2
+  },
+  {
+    "q": "दांडी मार्च कब शुरू हुआ?",
+    "options": [
+      "12 मार्च 1930",
+      "5 फरवरी 1922",
+      "6 अप्रैल 1919",
+      "8 अगस्त 1942"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — दांडी मार्च कब शुरू हुआ?",
+    "options": [
+      "8 अगस्त 1942",
+      "6 अप्रैल 1919",
+      "12 मार्च 1930",
+      "5 फरवरी 1922"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: दांडी मार्च कब शुरू हुआ?",
+    "options": [
+      "6 अप्रैल 1919",
+      "5 फरवरी 1922",
+      "8 अगस्त 1942",
+      "12 मार्च 1930"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: दांडी मार्च कब शुरू हुआ?",
+    "options": [
+      "5 फरवरी 1922",
+      "6 अप्रैल 1919",
+      "12 मार्च 1930",
+      "8 अगस्त 1942"
+    ],
+    "a": 2
+  },
+  {
+    "q": "दांडी मार्च का उद्देश्य किस कानून का विरोध था?",
+    "options": [
+      "प्रेस कानून",
+      "वन कानून",
+      "शिक्षा कानून",
+      "नमक कानून"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — दांडी मार्च का उद्देश्य किस कानून का विरोध था?",
+    "options": [
+      "वन कानून",
+      "नमक कानून",
+      "प्रेस कानून",
+      "शिक्षा कानून"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: दांडी मार्च का उद्देश्य किस कानून का विरोध था?",
+    "options": [
+      "वन कानून",
+      "शिक्षा कानून",
+      "नमक कानून",
+      "प्रेस कानून"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: दांडी मार्च का उद्देश्य किस कानून का विरोध था?",
+    "options": [
+      "वन कानून",
+      "शिक्षा कानून",
+      "नमक कानून",
+      "प्रेस कानून"
+    ],
+    "a": 2
+  },
+  {
+    "q": "गांधी-इरविन समझौता कब हुआ?",
+    "options": [
+      "1930",
+      "1928",
+      "1931",
+      "1942"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — गांधी-इरविन समझौता कब हुआ?",
+    "options": [
+      "1930",
+      "1942",
+      "1928",
+      "1931"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: गांधी-इरविन समझौता कब हुआ?",
+    "options": [
+      "1928",
+      "1942",
+      "1930",
+      "1931"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: गांधी-इरविन समझौता कब हुआ?",
+    "options": [
+      "1931",
+      "1930",
+      "1928",
+      "1942"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत छोड़ो आंदोलन कब शुरू हुआ?",
+    "options": [
+      "1946",
+      "1930",
+      "1935",
+      "1942"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — भारत छोड़ो आंदोलन कब शुरू हुआ?",
+    "options": [
+      "1946",
+      "1942",
+      "1930",
+      "1935"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: भारत छोड़ो आंदोलन कब शुरू हुआ?",
+    "options": [
+      "1930",
+      "1935",
+      "1946",
+      "1942"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: भारत छोड़ो आंदोलन कब शुरू हुआ?",
+    "options": [
+      "1942",
+      "1935",
+      "1946",
+      "1930"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत छोड़ो आंदोलन का नारा किसने दिया?",
+    "options": [
+      "सुभाषचंद्र बोस",
+      "बाल गंगाधर तिलक",
+      "महात्मा गांधी",
+      "जवाहरलाल नेहरू"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — भारत छोड़ो आंदोलन का नारा किसने दिया?",
+    "options": [
+      "सुभाषचंद्र बोस",
+      "जवाहरलाल नेहरू",
+      "महात्मा गांधी",
+      "बाल गंगाधर तिलक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: भारत छोड़ो आंदोलन का नारा किसने दिया?",
+    "options": [
+      "बाल गंगाधर तिलक",
+      "जवाहरलाल नेहरू",
+      "सुभाषचंद्र बोस",
+      "महात्मा गांधी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: भारत छोड़ो आंदोलन का नारा किसने दिया?",
+    "options": [
+      "बाल गंगाधर तिलक",
+      "जवाहरलाल नेहरू",
+      "सुभाषचंद्र बोस",
+      "महात्मा गांधी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "खिलाफत आंदोलन के प्रमुख नेता कौन थे?",
+    "options": [
+      "अली बंधु",
+      "सावरकर बंधु",
+      "नेहरू बंधु",
+      "लाल-बाल-पाल"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — खिलाफत आंदोलन के प्रमुख नेता कौन थे?",
+    "options": [
+      "नेहरू बंधु",
+      "लाल-बाल-पाल",
+      "अली बंधु",
+      "सावरकर बंधु"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: खिलाफत आंदोलन के प्रमुख नेता कौन थे?",
+    "options": [
+      "नेहरू बंधु",
+      "सावरकर बंधु",
+      "अली बंधु",
+      "लाल-बाल-पाल"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: खिलाफत आंदोलन के प्रमुख नेता कौन थे?",
+    "options": [
+      "नेहरू बंधु",
+      "सावरकर बंधु",
+      "लाल-बाल-पाल",
+      "अली बंधु"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सविनय अवज्ञा आंदोलन का प्रमुख प्रतीकात्मक कार्य क्या था?",
+    "options": [
+      "बंगाल विभाजन",
+      "नमक कानून तोड़ना",
+      "रेलवे बनाना",
+      "विदेशी सेना में भर्ती"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — सविनय अवज्ञा आंदोलन का प्रमुख प्रतीकात्मक कार्य क्या था?",
+    "options": [
+      "बंगाल विभाजन",
+      "नमक कानून तोड़ना",
+      "रेलवे बनाना",
+      "विदेशी सेना में भर्ती"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: सविनय अवज्ञा आंदोलन का प्रमुख प्रतीकात्मक कार्य क्या था?",
+    "options": [
+      "रेलवे बनाना",
+      "बंगाल विभाजन",
+      "नमक कानून तोड़ना",
+      "विदेशी सेना में भर्ती"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: सविनय अवज्ञा आंदोलन का प्रमुख प्रतीकात्मक कार्य क्या था?",
+    "options": [
+      "रेलवे बनाना",
+      "नमक कानून तोड़ना",
+      "विदेशी सेना में भर्ती",
+      "बंगाल विभाजन"
+    ],
+    "a": 1
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

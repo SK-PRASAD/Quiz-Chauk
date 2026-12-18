@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk | अर्थशास्त्र अध्याय 1</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "अर्थव्यवस्था किसका योग है?",
+    "options": [
+      "समाज की आर्थिक क्रियाओं का",
+      "केवल राजनीतिक गतिविधियों का",
+      "केवल प्राकृतिक घटनाओं का",
+      "केवल धार्मिक गतिविधियों का"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए: अर्थव्यवस्था किसका योग है?",
+    "options": [
+      "केवल प्राकृतिक घटनाओं का",
+      "समाज की आर्थिक क्रियाओं का",
+      "केवल धार्मिक गतिविधियों का",
+      "केवल राजनीतिक गतिविधियों का"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? अर्थव्यवस्था किसका योग है?",
+    "options": [
+      "समाज की आर्थिक क्रियाओं का",
+      "केवल धार्मिक गतिविधियों का",
+      "केवल प्राकृतिक घटनाओं का",
+      "केवल राजनीतिक गतिविधियों का"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—अर्थव्यवस्था किसका योग है?",
+    "options": [
+      "समाज की आर्थिक क्रियाओं का",
+      "केवल धार्मिक गतिविधियों का",
+      "केवल प्राकृतिक घटनाओं का",
+      "केवल राजनीतिक गतिविधियों का"
+    ],
+    "a": 0
+  },
+  {
+    "q": "आय प्राप्त करने वाली गतिविधियाँ क्या कहलाती हैं?",
+    "options": [
+      "अनुष्ठान",
+      "अवकाश गतिविधियाँ",
+      "सामाजिक कुरीतियाँ",
+      "आर्थिक क्रियाएँ"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए: आय प्राप्त करने वाली गतिविधियाँ क्या कहलाती हैं?",
+    "options": [
+      "अनुष्ठान",
+      "आर्थिक क्रियाएँ",
+      "सामाजिक कुरीतियाँ",
+      "अवकाश गतिविधियाँ"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? आय प्राप्त करने वाली गतिविधियाँ क्या कहलाती हैं?",
+    "options": [
+      "आर्थिक क्रियाएँ",
+      "सामाजिक कुरीतियाँ",
+      "अनुष्ठान",
+      "अवकाश गतिविधियाँ"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—आय प्राप्त करने वाली गतिविधियाँ क्या कहलाती हैं?",
+    "options": [
+      "सामाजिक कुरीतियाँ",
+      "आर्थिक क्रियाएँ",
+      "अवकाश गतिविधियाँ",
+      "अनुष्ठान"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारतीय अर्थव्यवस्था की संरचना में कितने प्रमुख क्षेत्र हैं?",
+    "options": [
+      "चार",
+      "तीन",
+      "पाँच",
+      "दो"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए: भारतीय अर्थव्यवस्था की संरचना में कितने प्रमुख क्षेत्र हैं?",
+    "options": [
+      "दो",
+      "चार",
+      "तीन",
+      "पाँच"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? भारतीय अर्थव्यवस्था की संरचना में कितने प्रमुख क्षेत्र हैं?",
+    "options": [
+      "चार",
+      "पाँच",
+      "दो",
+      "तीन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—भारतीय अर्थव्यवस्था की संरचना में कितने प्रमुख क्षेत्र हैं?",
+    "options": [
+      "तीन",
+      "चार",
+      "पाँच",
+      "दो"
+    ],
+    "a": 0
+  },
+  {
+    "q": "कृषि किस क्षेत्रक में आती है?",
+    "options": [
+      "द्वितीयक क्षेत्रक",
+      "प्राथमिक क्षेत्रक",
+      "सार्वजनिक क्षेत्रक",
+      "तृतीयक क्षेत्रक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए: कृषि किस क्षेत्रक में आती है?",
+    "options": [
+      "तृतीयक क्षेत्रक",
+      "द्वितीयक क्षेत्रक",
+      "प्राथमिक क्षेत्रक",
+      "सार्वजनिक क्षेत्रक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? कृषि किस क्षेत्रक में आती है?",
+    "options": [
+      "प्राथमिक क्षेत्रक",
+      "द्वितीयक क्षेत्रक",
+      "सार्वजनिक क्षेत्रक",
+      "तृतीयक क्षेत्रक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—कृषि किस क्षेत्रक में आती है?",
+    "options": [
+      "द्वितीयक क्षेत्रक",
+      "तृतीयक क्षेत्रक",
+      "प्राथमिक क्षेत्रक",
+      "सार्वजनिक क्षेत्रक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "उद्योग किस क्षेत्रक का उदाहरण है?",
+    "options": [
+      "प्राथमिक क्षेत्रक",
+      "तृतीयक क्षेत्रक",
+      "असंगठित क्षेत्रक",
+      "द्वितीयक क्षेत्रक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए: उद्योग किस क्षेत्रक का उदाहरण है?",
+    "options": [
+      "प्राथमिक क्षेत्रक",
+      "असंगठित क्षेत्रक",
+      "तृतीयक क्षेत्रक",
+      "द्वितीयक क्षेत्रक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? उद्योग किस क्षेत्रक का उदाहरण है?",
+    "options": [
+      "तृतीयक क्षेत्रक",
+      "असंगठित क्षेत्रक",
+      "प्राथमिक क्षेत्रक",
+      "द्वितीयक क्षेत्रक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—उद्योग किस क्षेत्रक का उदाहरण है?",
+    "options": [
+      "असंगठित क्षेत्रक",
+      "तृतीयक क्षेत्रक",
+      "प्राथमिक क्षेत्रक",
+      "द्वितीयक क्षेत्रक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "बैंकिंग और परिवहन किस क्षेत्रक में आते हैं?",
+    "options": [
+      "द्वितीयक क्षेत्रक",
+      "प्राथमिक क्षेत्रक",
+      "तृतीयक क्षेत्रक",
+      "कृषि क्षेत्रक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए: बैंकिंग और परिवहन किस क्षेत्रक में आते हैं?",
+    "options": [
+      "तृतीयक क्षेत्रक",
+      "कृषि क्षेत्रक",
+      "द्वितीयक क्षेत्रक",
+      "प्राथमिक क्षेत्रक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? बैंकिंग और परिवहन किस क्षेत्रक में आते हैं?",
+    "options": [
+      "कृषि क्षेत्रक",
+      "प्राथमिक क्षेत्रक",
+      "तृतीयक क्षेत्रक",
+      "द्वितीयक क्षेत्रक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—बैंकिंग और परिवहन किस क्षेत्रक में आते हैं?",
+    "options": [
+      "तृतीयक क्षेत्रक",
+      "कृषि क्षेत्रक",
+      "द्वितीयक क्षेत्रक",
+      "प्राथमिक क्षेत्रक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पूँजीवादी अर्थव्यवस्था में उत्पादन के साधनों पर मुख्यतः किसका स्वामित्व होता है?",
+    "options": [
+      "केवल सरकार का",
+      "ग्राम पंचायत का",
+      "विदेशी संस्थाओं का",
+      "निजी व्यक्तियों का"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए: पूँजीवादी अर्थव्यवस्था में उत्पादन के साधनों पर मुख्यतः किसका स्वामित्व होता है?",
+    "options": [
+      "विदेशी संस्थाओं का",
+      "केवल सरकार का",
+      "ग्राम पंचायत का",
+      "निजी व्यक्तियों का"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? पूँजीवादी अर्थव्यवस्था में उत्पादन के साधनों पर मुख्यतः किसका स्वामित्व होता है?",
+    "options": [
+      "निजी व्यक्तियों का",
+      "केवल सरकार का",
+      "ग्राम पंचायत का",
+      "विदेशी संस्थाओं का"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—पूँजीवादी अर्थव्यवस्था में उत्पादन के साधनों पर मुख्यतः किसका स्वामित्व होता है?",
+    "options": [
+      "निजी व्यक्तियों का",
+      "ग्राम पंचायत का",
+      "विदेशी संस्थाओं का",
+      "केवल सरकार का"
+    ],
+    "a": 0
+  },
+  {
+    "q": "समाजवादी अर्थव्यवस्था में उत्पादन के साधनों पर मुख्यतः किसका नियंत्रण होता है?",
+    "options": [
+      "विदेशी पर्यटकों का",
+      "व्यक्तिगत परिवारों का",
+      "राज्य/समाज का",
+      "केवल निजी कंपनियों का"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए: समाजवादी अर्थव्यवस्था में उत्पादन के साधनों पर मुख्यतः किसका नियंत्रण होता है?",
+    "options": [
+      "राज्य/समाज का",
+      "केवल निजी कंपनियों का",
+      "व्यक्तिगत परिवारों का",
+      "विदेशी पर्यटकों का"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? समाजवादी अर्थव्यवस्था में उत्पादन के साधनों पर मुख्यतः किसका नियंत्रण होता है?",
+    "options": [
+      "विदेशी पर्यटकों का",
+      "राज्य/समाज का",
+      "व्यक्तिगत परिवारों का",
+      "केवल निजी कंपनियों का"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—समाजवादी अर्थव्यवस्था में उत्पादन के साधनों पर मुख्यतः किसका नियंत्रण होता है?",
+    "options": [
+      "राज्य/समाज का",
+      "व्यक्तिगत परिवारों का",
+      "विदेशी पर्यटकों का",
+      "केवल निजी कंपनियों का"
+    ],
+    "a": 0
+  },
+  {
+    "q": "मिश्रित अर्थव्यवस्था में किसका सह-अस्तित्व होता है?",
+    "options": [
+      "केवल सरकारी उद्योगों का",
+      "केवल विदेशी व्यापार का",
+      "केवल कृषि का",
+      "सार्वजनिक और निजी क्षेत्र का"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए: मिश्रित अर्थव्यवस्था में किसका सह-अस्तित्व होता है?",
+    "options": [
+      "केवल सरकारी उद्योगों का",
+      "केवल विदेशी व्यापार का",
+      "केवल कृषि का",
+      "सार्वजनिक और निजी क्षेत्र का"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? मिश्रित अर्थव्यवस्था में किसका सह-अस्तित्व होता है?",
+    "options": [
+      "केवल कृषि का",
+      "सार्वजनिक और निजी क्षेत्र का",
+      "केवल सरकारी उद्योगों का",
+      "केवल विदेशी व्यापार का"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—मिश्रित अर्थव्यवस्था में किसका सह-अस्तित्व होता है?",
+    "options": [
+      "केवल सरकारी उद्योगों का",
+      "केवल कृषि का",
+      "सार्वजनिक और निजी क्षेत्र का",
+      "केवल विदेशी व्यापार का"
+    ],
+    "a": 2
+  },
+  {
+    "q": "आर्थिक विकास का व्यापक अर्थ क्या है?",
+    "options": [
+      "केवल उत्पादन में कमी",
+      "आय के साथ जीवन-स्तर में सुधार",
+      "केवल जनसंख्या वृद्धि",
+      "केवल कीमतों में वृद्धि"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए: आर्थिक विकास का व्यापक अर्थ क्या है?",
+    "options": [
+      "केवल उत्पादन में कमी",
+      "केवल कीमतों में वृद्धि",
+      "आय के साथ जीवन-स्तर में सुधार",
+      "केवल जनसंख्या वृद्धि"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? आर्थिक विकास का व्यापक अर्थ क्या है?",
+    "options": [
+      "केवल कीमतों में वृद्धि",
+      "केवल जनसंख्या वृद्धि",
+      "आय के साथ जीवन-स्तर में सुधार",
+      "केवल उत्पादन में कमी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—आर्थिक विकास का व्यापक अर्थ क्या है?",
+    "options": [
+      "आय के साथ जीवन-स्तर में सुधार",
+      "केवल उत्पादन में कमी",
+      "केवल कीमतों में वृद्धि",
+      "केवल जनसंख्या वृद्धि"
+    ],
+    "a": 0
+  },
+  {
+    "q": "आर्थिक वृद्धि मुख्यतः किसमें वृद्धि को दर्शाती है?",
+    "options": [
+      "आयात पर रोक",
+      "बेरोजगारी में वृद्धि",
+      "वास्तविक उत्पादन/आय",
+      "साक्षरता दर में कमी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए: आर्थिक वृद्धि मुख्यतः किसमें वृद्धि को दर्शाती है?",
+    "options": [
+      "वास्तविक उत्पादन/आय",
+      "आयात पर रोक",
+      "बेरोजगारी में वृद्धि",
+      "साक्षरता दर में कमी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? आर्थिक वृद्धि मुख्यतः किसमें वृद्धि को दर्शाती है?",
+    "options": [
+      "आयात पर रोक",
+      "साक्षरता दर में कमी",
+      "बेरोजगारी में वृद्धि",
+      "वास्तविक उत्पादन/आय"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—आर्थिक वृद्धि मुख्यतः किसमें वृद्धि को दर्शाती है?",
+    "options": [
+      "आयात पर रोक",
+      "वास्तविक उत्पादन/आय",
+      "बेरोजगारी में वृद्धि",
+      "साक्षरता दर में कमी"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सतत विकास का उद्देश्य क्या है?",
+    "options": [
+      "वर्तमान जरूरतें पूरी कर भविष्य की क्षमता बचाना",
+      "केवल तात्कालिक लाभ",
+      "प्राकृतिक संसाधनों को समाप्त करना",
+      "संसाधनों का असीमित दोहन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए: सतत विकास का उद्देश्य क्या है?",
+    "options": [
+      "प्राकृतिक संसाधनों को समाप्त करना",
+      "संसाधनों का असीमित दोहन",
+      "केवल तात्कालिक लाभ",
+      "वर्तमान जरूरतें पूरी कर भविष्य की क्षमता बचाना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? सतत विकास का उद्देश्य क्या है?",
+    "options": [
+      "संसाधनों का असीमित दोहन",
+      "केवल तात्कालिक लाभ",
+      "प्राकृतिक संसाधनों को समाप्त करना",
+      "वर्तमान जरूरतें पूरी कर भविष्य की क्षमता बचाना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—सतत विकास का उद्देश्य क्या है?",
+    "options": [
+      "प्राकृतिक संसाधनों को समाप्त करना",
+      "वर्तमान जरूरतें पूरी कर भविष्य की क्षमता बचाना",
+      "केवल तात्कालिक लाभ",
+      "संसाधनों का असीमित दोहन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "मानव विकास सूचकांक में कौन-से प्रमुख आयाम शामिल हैं?",
+    "options": [
+      "केवल जनसंख्या",
+      "स्वास्थ्य, शिक्षा और आय",
+      "केवल निर्यात",
+      "केवल कृषि उत्पादन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए: मानव विकास सूचकांक में कौन-से प्रमुख आयाम शामिल हैं?",
+    "options": [
+      "केवल जनसंख्या",
+      "केवल निर्यात",
+      "स्वास्थ्य, शिक्षा और आय",
+      "केवल कृषि उत्पादन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? मानव विकास सूचकांक में कौन-से प्रमुख आयाम शामिल हैं?",
+    "options": [
+      "स्वास्थ्य, शिक्षा और आय",
+      "केवल निर्यात",
+      "केवल जनसंख्या",
+      "केवल कृषि उत्पादन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—मानव विकास सूचकांक में कौन-से प्रमुख आयाम शामिल हैं?",
+    "options": [
+      "केवल जनसंख्या",
+      "केवल कृषि उत्पादन",
+      "स्वास्थ्य, शिक्षा और आय",
+      "केवल निर्यात"
+    ],
+    "a": 2
+  },
+  {
+    "q": "मानव विकास सूचकांक का संक्षिप्त नाम क्या है?",
+    "options": [
+      "HDI",
+      "CPI",
+      "NDP",
+      "GDP"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए: मानव विकास सूचकांक का संक्षिप्त नाम क्या है?",
+    "options": [
+      "HDI",
+      "NDP",
+      "CPI",
+      "GDP"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? मानव विकास सूचकांक का संक्षिप्त नाम क्या है?",
+    "options": [
+      "NDP",
+      "HDI",
+      "CPI",
+      "GDP"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—मानव विकास सूचकांक का संक्षिप्त नाम क्या है?",
+    "options": [
+      "HDI",
+      "CPI",
+      "NDP",
+      "GDP"
+    ],
+    "a": 0
+  },
+  {
+    "q": "आर्थिक नियोजन का अर्थ क्या है?",
+    "options": [
+      "आयात बंद करना",
+      "बिना लक्ष्य खर्च करना",
+      "केवल निजी बचत करना",
+      "पूर्व निर्धारित लक्ष्यों के अनुसार संसाधनों का उपयोग"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए: आर्थिक नियोजन का अर्थ क्या है?",
+    "options": [
+      "पूर्व निर्धारित लक्ष्यों के अनुसार संसाधनों का उपयोग",
+      "आयात बंद करना",
+      "बिना लक्ष्य खर्च करना",
+      "केवल निजी बचत करना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? आर्थिक नियोजन का अर्थ क्या है?",
+    "options": [
+      "बिना लक्ष्य खर्च करना",
+      "केवल निजी बचत करना",
+      "आयात बंद करना",
+      "पूर्व निर्धारित लक्ष्यों के अनुसार संसाधनों का उपयोग"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—आर्थिक नियोजन का अर्थ क्या है?",
+    "options": [
+      "आयात बंद करना",
+      "पूर्व निर्धारित लक्ष्यों के अनुसार संसाधनों का उपयोग",
+      "केवल निजी बचत करना",
+      "बिना लक्ष्य खर्च करना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत को स्वतंत्रता कब मिली?",
+    "options": [
+      "15 अगस्त 1950",
+      "15 अगस्त 1947",
+      "26 जनवरी 1950",
+      "2 अक्टूबर 1947"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए: भारत को स्वतंत्रता कब मिली?",
+    "options": [
+      "15 अगस्त 1947",
+      "26 जनवरी 1950",
+      "15 अगस्त 1950",
+      "2 अक्टूबर 1947"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? भारत को स्वतंत्रता कब मिली?",
+    "options": [
+      "15 अगस्त 1950",
+      "26 जनवरी 1950",
+      "15 अगस्त 1947",
+      "2 अक्टूबर 1947"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—भारत को स्वतंत्रता कब मिली?",
+    "options": [
+      "15 अगस्त 1947",
+      "26 जनवरी 1950",
+      "2 अक्टूबर 1947",
+      "15 अगस्त 1950"
+    ],
+    "a": 0
+  },
+  {
+    "q": "औपनिवेशिक शासन में भारत के आर्थिक शोषण से किस पर प्रतिकूल प्रभाव पड़ा?",
+    "options": [
+      "देश के आर्थिक विकास पर",
+      "केवल मौसम पर",
+      "केवल भाषा पर",
+      "केवल खेलों पर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए: औपनिवेशिक शासन में भारत के आर्थिक शोषण से किस पर प्रतिकूल प्रभाव पड़ा?",
+    "options": [
+      "केवल भाषा पर",
+      "केवल खेलों पर",
+      "देश के आर्थिक विकास पर",
+      "केवल मौसम पर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? औपनिवेशिक शासन में भारत के आर्थिक शोषण से किस पर प्रतिकूल प्रभाव पड़ा?",
+    "options": [
+      "केवल भाषा पर",
+      "केवल खेलों पर",
+      "देश के आर्थिक विकास पर",
+      "केवल मौसम पर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—औपनिवेशिक शासन में भारत के आर्थिक शोषण से किस पर प्रतिकूल प्रभाव पड़ा?",
+    "options": [
+      "केवल खेलों पर",
+      "केवल भाषा पर",
+      "देश के आर्थिक विकास पर",
+      "केवल मौसम पर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "बिहार के पिछड़ेपन का एक प्रमुख कारण क्या माना जाता है?",
+    "options": [
+      "मरुस्थलीय जलवायु",
+      "अत्यधिक समुद्री बंदरगाह",
+      "औद्योगिक विकास का अपेक्षाकृत कम स्तर",
+      "अत्यधिक हिमपात"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए: बिहार के पिछड़ेपन का एक प्रमुख कारण क्या माना जाता है?",
+    "options": [
+      "औद्योगिक विकास का अपेक्षाकृत कम स्तर",
+      "मरुस्थलीय जलवायु",
+      "अत्यधिक समुद्री बंदरगाह",
+      "अत्यधिक हिमपात"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? बिहार के पिछड़ेपन का एक प्रमुख कारण क्या माना जाता है?",
+    "options": [
+      "मरुस्थलीय जलवायु",
+      "अत्यधिक हिमपात",
+      "अत्यधिक समुद्री बंदरगाह",
+      "औद्योगिक विकास का अपेक्षाकृत कम स्तर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—बिहार के पिछड़ेपन का एक प्रमुख कारण क्या माना जाता है?",
+    "options": [
+      "मरुस्थलीय जलवायु",
+      "अत्यधिक समुद्री बंदरगाह",
+      "औद्योगिक विकास का अपेक्षाकृत कम स्तर",
+      "अत्यधिक हिमपात"
+    ],
+    "a": 2
+  },
+  {
+    "q": "बिहार के विकास के लिए किसका विकास महत्वपूर्ण है?",
+    "options": [
+      "केवल विलासिता वस्तुओं का",
+      "कृषि, उद्योग और आधारभूत संरचना",
+      "केवल आयात का",
+      "केवल मनोरंजन का"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए: बिहार के विकास के लिए किसका विकास महत्वपूर्ण है?",
+    "options": [
+      "केवल आयात का",
+      "केवल विलासिता वस्तुओं का",
+      "कृषि, उद्योग और आधारभूत संरचना",
+      "केवल मनोरंजन का"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? बिहार के विकास के लिए किसका विकास महत्वपूर्ण है?",
+    "options": [
+      "कृषि, उद्योग और आधारभूत संरचना",
+      "केवल मनोरंजन का",
+      "केवल आयात का",
+      "केवल विलासिता वस्तुओं का"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—बिहार के विकास के लिए किसका विकास महत्वपूर्ण है?",
+    "options": [
+      "कृषि, उद्योग और आधारभूत संरचना",
+      "केवल मनोरंजन का",
+      "केवल विलासिता वस्तुओं का",
+      "केवल आयात का"
+    ],
+    "a": 0
+  },
+  {
+    "q": "मूलभूत आवश्यकताओं में क्या शामिल है?",
+    "options": [
+      "भोजन, वस्त्र और आवास",
+      "केवल वाहन",
+      "केवल मनोरंजन",
+      "केवल आभूषण"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए: मूलभूत आवश्यकताओं में क्या शामिल है?",
+    "options": [
+      "केवल आभूषण",
+      "केवल वाहन",
+      "केवल मनोरंजन",
+      "भोजन, वस्त्र और आवास"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? मूलभूत आवश्यकताओं में क्या शामिल है?",
+    "options": [
+      "केवल आभूषण",
+      "केवल मनोरंजन",
+      "भोजन, वस्त्र और आवास",
+      "केवल वाहन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—मूलभूत आवश्यकताओं में क्या शामिल है?",
+    "options": [
+      "केवल आभूषण",
+      "केवल वाहन",
+      "भोजन, वस्त्र और आवास",
+      "केवल मनोरंजन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "आर्थिक विकास का एक सामाजिक संकेतक कौन है?",
+    "options": [
+      "केवल विदेशी मुद्रा भंडार",
+      "साक्षरता दर",
+      "केवल सोने का भाव",
+      "केवल शेयर सूचकांक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए: आर्थिक विकास का एक सामाजिक संकेतक कौन है?",
+    "options": [
+      "केवल शेयर सूचकांक",
+      "साक्षरता दर",
+      "केवल विदेशी मुद्रा भंडार",
+      "केवल सोने का भाव"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? आर्थिक विकास का एक सामाजिक संकेतक कौन है?",
+    "options": [
+      "केवल शेयर सूचकांक",
+      "साक्षरता दर",
+      "केवल सोने का भाव",
+      "केवल विदेशी मुद्रा भंडार"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—आर्थिक विकास का एक सामाजिक संकेतक कौन है?",
+    "options": [
+      "केवल विदेशी मुद्रा भंडार",
+      "साक्षरता दर",
+      "केवल सोने का भाव",
+      "केवल शेयर सूचकांक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "प्रति व्यक्ति आय किससे प्राप्त होती है?",
+    "options": [
+      "राष्ट्रीय/राज्य आय को जनसंख्या से भाग देकर",
+      "जनसंख्या को आय से गुणा करके",
+      "कर को निर्यात से जोड़कर",
+      "आयात को जनसंख्या से घटाकर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए: प्रति व्यक्ति आय किससे प्राप्त होती है?",
+    "options": [
+      "राष्ट्रीय/राज्य आय को जनसंख्या से भाग देकर",
+      "आयात को जनसंख्या से घटाकर",
+      "कर को निर्यात से जोड़कर",
+      "जनसंख्या को आय से गुणा करके"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? प्रति व्यक्ति आय किससे प्राप्त होती है?",
+    "options": [
+      "कर को निर्यात से जोड़कर",
+      "राष्ट्रीय/राज्य आय को जनसंख्या से भाग देकर",
+      "आयात को जनसंख्या से घटाकर",
+      "जनसंख्या को आय से गुणा करके"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—प्रति व्यक्ति आय किससे प्राप्त होती है?",
+    "options": [
+      "कर को निर्यात से जोड़कर",
+      "आयात को जनसंख्या से घटाकर",
+      "राष्ट्रीय/राज्य आय को जनसंख्या से भाग देकर",
+      "जनसंख्या को आय से गुणा करके"
+    ],
+    "a": 2
+  },
+  {
+    "q": "कुटीर उद्योग सामान्यतः किस स्तर पर संचालित होते हैं?",
+    "options": [
+      "छोटे पैमाने पर, प्रायः घर या स्थानीय स्तर पर",
+      "केवल सरकारी मंत्रालय में",
+      "केवल बहुराष्ट्रीय स्तर पर",
+      "केवल बड़े बंदरगाह पर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए: कुटीर उद्योग सामान्यतः किस स्तर पर संचालित होते हैं?",
+    "options": [
+      "केवल सरकारी मंत्रालय में",
+      "केवल बहुराष्ट्रीय स्तर पर",
+      "छोटे पैमाने पर, प्रायः घर या स्थानीय स्तर पर",
+      "केवल बड़े बंदरगाह पर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? कुटीर उद्योग सामान्यतः किस स्तर पर संचालित होते हैं?",
+    "options": [
+      "केवल सरकारी मंत्रालय में",
+      "छोटे पैमाने पर, प्रायः घर या स्थानीय स्तर पर",
+      "केवल बड़े बंदरगाह पर",
+      "केवल बहुराष्ट्रीय स्तर पर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—कुटीर उद्योग सामान्यतः किस स्तर पर संचालित होते हैं?",
+    "options": [
+      "केवल बड़े बंदरगाह पर",
+      "केवल बहुराष्ट्रीय स्तर पर",
+      "छोटे पैमाने पर, प्रायः घर या स्थानीय स्तर पर",
+      "केवल सरकारी मंत्रालय में"
+    ],
+    "a": 2
+  },
+  {
+    "q": "आर्थिक संसाधनों का विवेकपूर्ण उपयोग किस विकास से जुड़ा है?",
+    "options": [
+      "अल्पकालिक अपव्यय",
+      "असमान उपभोग",
+      "आर्थिक ठहराव",
+      "सतत विकास"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए: आर्थिक संसाधनों का विवेकपूर्ण उपयोग किस विकास से जुड़ा है?",
+    "options": [
+      "आर्थिक ठहराव",
+      "असमान उपभोग",
+      "अल्पकालिक अपव्यय",
+      "सतत विकास"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? आर्थिक संसाधनों का विवेकपूर्ण उपयोग किस विकास से जुड़ा है?",
+    "options": [
+      "सतत विकास",
+      "असमान उपभोग",
+      "अल्पकालिक अपव्यय",
+      "आर्थिक ठहराव"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—आर्थिक संसाधनों का विवेकपूर्ण उपयोग किस विकास से जुड़ा है?",
+    "options": [
+      "आर्थिक ठहराव",
+      "असमान उपभोग",
+      "सतत विकास",
+      "अल्पकालिक अपव्यय"
+    ],
+    "a": 2
+  },
+  {
+    "q": "देश के आर्थिक विकास में शिक्षा की भूमिका क्या है?",
+    "options": [
+      "तकनीकी ज्ञान रोकना",
+      "मानव संसाधन की गुणवत्ता बढ़ाना",
+      "उत्पादन क्षमता घटाना",
+      "रोजगार के अवसर समाप्त करना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए: देश के आर्थिक विकास में शिक्षा की भूमिका क्या है?",
+    "options": [
+      "उत्पादन क्षमता घटाना",
+      "तकनीकी ज्ञान रोकना",
+      "मानव संसाधन की गुणवत्ता बढ़ाना",
+      "रोजगार के अवसर समाप्त करना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? देश के आर्थिक विकास में शिक्षा की भूमिका क्या है?",
+    "options": [
+      "रोजगार के अवसर समाप्त करना",
+      "उत्पादन क्षमता घटाना",
+      "मानव संसाधन की गुणवत्ता बढ़ाना",
+      "तकनीकी ज्ञान रोकना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—देश के आर्थिक विकास में शिक्षा की भूमिका क्या है?",
+    "options": [
+      "उत्पादन क्षमता घटाना",
+      "रोजगार के अवसर समाप्त करना",
+      "मानव संसाधन की गुणवत्ता बढ़ाना",
+      "तकनीकी ज्ञान रोकना"
+    ],
+    "a": 2
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

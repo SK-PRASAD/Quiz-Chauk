@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "उपयोग में आने वाली वस्तुएँ क्या कहलाती हैं?",
+    "options": [
+      "प्रदूषक",
+      "संसाधन",
+      "अपशिष्ट",
+      "अवरोध"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — उपयोग में आने वाली वस्तुएँ क्या कहलाती हैं?",
+    "options": [
+      "अपशिष्ट",
+      "प्रदूषक",
+      "अवरोध",
+      "संसाधन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: उपयोग में आने वाली वस्तुएँ क्या कहलाती हैं?",
+    "options": [
+      "अवरोध",
+      "संसाधन",
+      "प्रदूषक",
+      "अपशिष्ट"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? उपयोग में आने वाली वस्तुएँ क्या कहलाती हैं?",
+    "options": [
+      "अपशिष्ट",
+      "प्रदूषक",
+      "संसाधन",
+      "अवरोध"
+    ],
+    "a": 2
+  },
+  {
+    "q": "प्रसिद्ध भूगोलवेत्ता जिम्मरमैन के अनुसार संसाधन कैसे बनते हैं?",
+    "options": [
+      "मानव उपयोग और तकनीक से",
+      "केवल जनसंख्या से",
+      "केवल धन से",
+      "केवल प्रकृति से"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — प्रसिद्ध भूगोलवेत्ता जिम्मरमैन के अनुसार संसाधन कैसे बनते हैं?",
+    "options": [
+      "केवल जनसंख्या से",
+      "केवल धन से",
+      "केवल प्रकृति से",
+      "मानव उपयोग और तकनीक से"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: प्रसिद्ध भूगोलवेत्ता जिम्मरमैन के अनुसार संसाधन कैसे बनते हैं?",
+    "options": [
+      "मानव उपयोग और तकनीक से",
+      "केवल जनसंख्या से",
+      "केवल प्रकृति से",
+      "केवल धन से"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? प्रसिद्ध भूगोलवेत्ता जिम्मरमैन के अनुसार संसाधन कैसे बनते हैं?",
+    "options": [
+      "केवल जनसंख्या से",
+      "केवल प्रकृति से",
+      "मानव उपयोग और तकनीक से",
+      "केवल धन से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "उत्पत्ति के आधार पर संसाधन कितने प्रकार के हैं?",
+    "options": [
+      "पाँच",
+      "दो — जैव और अजैव",
+      "चार",
+      "तीन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — उत्पत्ति के आधार पर संसाधन कितने प्रकार के हैं?",
+    "options": [
+      "चार",
+      "दो — जैव और अजैव",
+      "तीन",
+      "पाँच"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: उत्पत्ति के आधार पर संसाधन कितने प्रकार के हैं?",
+    "options": [
+      "तीन",
+      "दो — जैव और अजैव",
+      "चार",
+      "पाँच"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? उत्पत्ति के आधार पर संसाधन कितने प्रकार के हैं?",
+    "options": [
+      "तीन",
+      "चार",
+      "दो — जैव और अजैव",
+      "पाँच"
+    ],
+    "a": 2
+  },
+  {
+    "q": "जीवमंडल से प्राप्त होने वाले संसाधन क्या कहलाते हैं?",
+    "options": [
+      "अजैव संसाधन",
+      "राष्ट्रीय संसाधन",
+      "अनवीकरणीय संसाधन",
+      "जैव संसाधन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — जीवमंडल से प्राप्त होने वाले संसाधन क्या कहलाते हैं?",
+    "options": [
+      "राष्ट्रीय संसाधन",
+      "अजैव संसाधन",
+      "जैव संसाधन",
+      "अनवीकरणीय संसाधन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: जीवमंडल से प्राप्त होने वाले संसाधन क्या कहलाते हैं?",
+    "options": [
+      "अजैव संसाधन",
+      "जैव संसाधन",
+      "अनवीकरणीय संसाधन",
+      "राष्ट्रीय संसाधन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? जीवमंडल से प्राप्त होने वाले संसाधन क्या कहलाते हैं?",
+    "options": [
+      "राष्ट्रीय संसाधन",
+      "अजैव संसाधन",
+      "अनवीकरणीय संसाधन",
+      "जैव संसाधन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "चट्टानें और खनिज किस प्रकार के संसाधन हैं?",
+    "options": [
+      "मानवीय संसाधन",
+      "सामुदायिक संसाधन",
+      "जैव संसाधन",
+      "अजैव संसाधन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — चट्टानें और खनिज किस प्रकार के संसाधन हैं?",
+    "options": [
+      "सामुदायिक संसाधन",
+      "मानवीय संसाधन",
+      "जैव संसाधन",
+      "अजैव संसाधन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: चट्टानें और खनिज किस प्रकार के संसाधन हैं?",
+    "options": [
+      "अजैव संसाधन",
+      "जैव संसाधन",
+      "सामुदायिक संसाधन",
+      "मानवीय संसाधन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? चट्टानें और खनिज किस प्रकार के संसाधन हैं?",
+    "options": [
+      "अजैव संसाधन",
+      "मानवीय संसाधन",
+      "सामुदायिक संसाधन",
+      "जैव संसाधन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "उपयोगिता के आधार पर संसाधन के दो वर्ग कौन-से हैं?",
+    "options": [
+      "व्यक्तिगत और राष्ट्रीय",
+      "संभाव्य और विकसित",
+      "नवीकरणीय और अनवीकरणीय",
+      "जैव और अजैव"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — उपयोगिता के आधार पर संसाधन के दो वर्ग कौन-से हैं?",
+    "options": [
+      "जैव और अजैव",
+      "व्यक्तिगत और राष्ट्रीय",
+      "नवीकरणीय और अनवीकरणीय",
+      "संभाव्य और विकसित"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: उपयोगिता के आधार पर संसाधन के दो वर्ग कौन-से हैं?",
+    "options": [
+      "व्यक्तिगत और राष्ट्रीय",
+      "जैव और अजैव",
+      "नवीकरणीय और अनवीकरणीय",
+      "संभाव्य और विकसित"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? उपयोगिता के आधार पर संसाधन के दो वर्ग कौन-से हैं?",
+    "options": [
+      "जैव और अजैव",
+      "नवीकरणीय और अनवीकरणीय",
+      "संभाव्य और विकसित",
+      "व्यक्तिगत और राष्ट्रीय"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सौर ऊर्जा किस प्रकार का संसाधन है?",
+    "options": [
+      "अनवीकरणीय",
+      "अचक्रीय",
+      "अंतरराष्ट्रीय",
+      "नवीकरणीय"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — सौर ऊर्जा किस प्रकार का संसाधन है?",
+    "options": [
+      "अचक्रीय",
+      "अनवीकरणीय",
+      "अंतरराष्ट्रीय",
+      "नवीकरणीय"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: सौर ऊर्जा किस प्रकार का संसाधन है?",
+    "options": [
+      "नवीकरणीय",
+      "अनवीकरणीय",
+      "अंतरराष्ट्रीय",
+      "अचक्रीय"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? सौर ऊर्जा किस प्रकार का संसाधन है?",
+    "options": [
+      "अंतरराष्ट्रीय",
+      "अचक्रीय",
+      "अनवीकरणीय",
+      "नवीकरणीय"
+    ],
+    "a": 3
+  },
+  {
+    "q": "जीवाश्म ईंधन किस प्रकार के संसाधन हैं?",
+    "options": [
+      "सामुदायिक",
+      "सतत",
+      "नवीकरणीय",
+      "अनवीकरणीय"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — जीवाश्म ईंधन किस प्रकार के संसाधन हैं?",
+    "options": [
+      "सतत",
+      "अनवीकरणीय",
+      "नवीकरणीय",
+      "सामुदायिक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: जीवाश्म ईंधन किस प्रकार के संसाधन हैं?",
+    "options": [
+      "सतत",
+      "अनवीकरणीय",
+      "सामुदायिक",
+      "नवीकरणीय"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? जीवाश्म ईंधन किस प्रकार के संसाधन हैं?",
+    "options": [
+      "नवीकरणीय",
+      "सतत",
+      "सामुदायिक",
+      "अनवीकरणीय"
+    ],
+    "a": 3
+  },
+  {
+    "q": "स्वामित्व के आधार पर संसाधनों का एक प्रकार कौन-सा है?",
+    "options": [
+      "ज्वारीय संसाधन",
+      "मौसमी संसाधन",
+      "व्यक्तिगत संसाधन",
+      "अस्थायी संसाधन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — स्वामित्व के आधार पर संसाधनों का एक प्रकार कौन-सा है?",
+    "options": [
+      "ज्वारीय संसाधन",
+      "व्यक्तिगत संसाधन",
+      "अस्थायी संसाधन",
+      "मौसमी संसाधन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: स्वामित्व के आधार पर संसाधनों का एक प्रकार कौन-सा है?",
+    "options": [
+      "ज्वारीय संसाधन",
+      "मौसमी संसाधन",
+      "व्यक्तिगत संसाधन",
+      "अस्थायी संसाधन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? स्वामित्व के आधार पर संसाधनों का एक प्रकार कौन-सा है?",
+    "options": [
+      "ज्वारीय संसाधन",
+      "मौसमी संसाधन",
+      "व्यक्तिगत संसाधन",
+      "अस्थायी संसाधन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "गाँव का सामुदायिक तालाब किसका उदाहरण है?",
+    "options": [
+      "व्यक्तिगत संसाधन",
+      "सामुदायिक संसाधन",
+      "निजी खनिज",
+      "अंतरराष्ट्रीय संसाधन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — गाँव का सामुदायिक तालाब किसका उदाहरण है?",
+    "options": [
+      "अंतरराष्ट्रीय संसाधन",
+      "व्यक्तिगत संसाधन",
+      "सामुदायिक संसाधन",
+      "निजी खनिज"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: गाँव का सामुदायिक तालाब किसका उदाहरण है?",
+    "options": [
+      "सामुदायिक संसाधन",
+      "व्यक्तिगत संसाधन",
+      "निजी खनिज",
+      "अंतरराष्ट्रीय संसाधन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? गाँव का सामुदायिक तालाब किसका उदाहरण है?",
+    "options": [
+      "सामुदायिक संसाधन",
+      "निजी खनिज",
+      "व्यक्तिगत संसाधन",
+      "अंतरराष्ट्रीय संसाधन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "देश की राजनीतिक सीमा के भीतर उपलब्ध संसाधन किस श्रेणी में आते हैं?",
+    "options": [
+      "केवल निजी संसाधन",
+      "अंतरराष्ट्रीय संसाधन",
+      "केवल सामुदायिक संसाधन",
+      "राष्ट्रीय संसाधन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — देश की राजनीतिक सीमा के भीतर उपलब्ध संसाधन किस श्रेणी में आते हैं?",
+    "options": [
+      "केवल सामुदायिक संसाधन",
+      "केवल निजी संसाधन",
+      "अंतरराष्ट्रीय संसाधन",
+      "राष्ट्रीय संसाधन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: देश की राजनीतिक सीमा के भीतर उपलब्ध संसाधन किस श्रेणी में आते हैं?",
+    "options": [
+      "केवल सामुदायिक संसाधन",
+      "अंतरराष्ट्रीय संसाधन",
+      "राष्ट्रीय संसाधन",
+      "केवल निजी संसाधन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? देश की राजनीतिक सीमा के भीतर उपलब्ध संसाधन किस श्रेणी में आते हैं?",
+    "options": [
+      "राष्ट्रीय संसाधन",
+      "केवल सामुदायिक संसाधन",
+      "केवल निजी संसाधन",
+      "अंतरराष्ट्रीय संसाधन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "तटरेखा से 200 किलोमीटर तक का समुद्री क्षेत्र क्या कहलाता है?",
+    "options": [
+      "अपवर्जक आर्थिक क्षेत्र",
+      "ज्वारीय मैदान",
+      "महाद्वीपीय पठार",
+      "अंतरराष्ट्रीय जलक्षेत्र"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — तटरेखा से 200 किलोमीटर तक का समुद्री क्षेत्र क्या कहलाता है?",
+    "options": [
+      "महाद्वीपीय पठार",
+      "ज्वारीय मैदान",
+      "अंतरराष्ट्रीय जलक्षेत्र",
+      "अपवर्जक आर्थिक क्षेत्र"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: तटरेखा से 200 किलोमीटर तक का समुद्री क्षेत्र क्या कहलाता है?",
+    "options": [
+      "महाद्वीपीय पठार",
+      "अंतरराष्ट्रीय जलक्षेत्र",
+      "ज्वारीय मैदान",
+      "अपवर्जक आर्थिक क्षेत्र"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? तटरेखा से 200 किलोमीटर तक का समुद्री क्षेत्र क्या कहलाता है?",
+    "options": [
+      "महाद्वीपीय पठार",
+      "अंतरराष्ट्रीय जलक्षेत्र",
+      "अपवर्जक आर्थिक क्षेत्र",
+      "ज्वारीय मैदान"
+    ],
+    "a": 2
+  },
+  {
+    "q": "विकास की स्थिति के आधार पर संसाधन के कितने वर्ग बताए गए हैं?",
+    "options": [
+      "दो",
+      "चार",
+      "तीन",
+      "पाँच"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — विकास की स्थिति के आधार पर संसाधन के कितने वर्ग बताए गए हैं?",
+    "options": [
+      "दो",
+      "तीन",
+      "चार",
+      "पाँच"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: विकास की स्थिति के आधार पर संसाधन के कितने वर्ग बताए गए हैं?",
+    "options": [
+      "दो",
+      "चार",
+      "तीन",
+      "पाँच"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? विकास की स्थिति के आधार पर संसाधन के कितने वर्ग बताए गए हैं?",
+    "options": [
+      "पाँच",
+      "तीन",
+      "चार",
+      "दो"
+    ],
+    "a": 2
+  },
+  {
+    "q": "किसी क्षेत्र में मौजूद, पर अभी उपयोग में न आए संसाधन क्या कहलाते हैं?",
+    "options": [
+      "विकसित संसाधन",
+      "संभाव्य संसाधन",
+      "व्यक्तिगत संसाधन",
+      "सामुदायिक संसाधन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — किसी क्षेत्र में मौजूद, पर अभी उपयोग में न आए संसाधन क्या कहलाते हैं?",
+    "options": [
+      "संभाव्य संसाधन",
+      "सामुदायिक संसाधन",
+      "विकसित संसाधन",
+      "व्यक्तिगत संसाधन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: किसी क्षेत्र में मौजूद, पर अभी उपयोग में न आए संसाधन क्या कहलाते हैं?",
+    "options": [
+      "विकसित संसाधन",
+      "संभाव्य संसाधन",
+      "सामुदायिक संसाधन",
+      "व्यक्तिगत संसाधन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? किसी क्षेत्र में मौजूद, पर अभी उपयोग में न आए संसाधन क्या कहलाते हैं?",
+    "options": [
+      "संभाव्य संसाधन",
+      "सामुदायिक संसाधन",
+      "व्यक्तिगत संसाधन",
+      "विकसित संसाधन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सर्वेक्षण के बाद मात्रा और गुणवत्ता निर्धारित संसाधन क्या कहलाते हैं?",
+    "options": [
+      "अजैव संसाधन",
+      "अंतरराष्ट्रीय संसाधन",
+      "विकसित संसाधन",
+      "संभाव्य संसाधन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — सर्वेक्षण के बाद मात्रा और गुणवत्ता निर्धारित संसाधन क्या कहलाते हैं?",
+    "options": [
+      "विकसित संसाधन",
+      "संभाव्य संसाधन",
+      "अजैव संसाधन",
+      "अंतरराष्ट्रीय संसाधन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: सर्वेक्षण के बाद मात्रा और गुणवत्ता निर्धारित संसाधन क्या कहलाते हैं?",
+    "options": [
+      "संभाव्य संसाधन",
+      "अजैव संसाधन",
+      "अंतरराष्ट्रीय संसाधन",
+      "विकसित संसाधन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? सर्वेक्षण के बाद मात्रा और गुणवत्ता निर्धारित संसाधन क्या कहलाते हैं?",
+    "options": [
+      "विकसित संसाधन",
+      "संभाव्य संसाधन",
+      "अजैव संसाधन",
+      "अंतरराष्ट्रीय संसाधन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "तकनीक के अभाव में उपयोग न हो पा रहे संसाधन क्या कहलाते हैं?",
+    "options": [
+      "व्यक्तिगत संसाधन",
+      "भंडार संसाधन",
+      "जैव संसाधन",
+      "विकसित संसाधन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — तकनीक के अभाव में उपयोग न हो पा रहे संसाधन क्या कहलाते हैं?",
+    "options": [
+      "विकसित संसाधन",
+      "जैव संसाधन",
+      "भंडार संसाधन",
+      "व्यक्तिगत संसाधन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: तकनीक के अभाव में उपयोग न हो पा रहे संसाधन क्या कहलाते हैं?",
+    "options": [
+      "जैव संसाधन",
+      "भंडार संसाधन",
+      "विकसित संसाधन",
+      "व्यक्तिगत संसाधन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? तकनीक के अभाव में उपयोग न हो पा रहे संसाधन क्या कहलाते हैं?",
+    "options": [
+      "विकसित संसाधन",
+      "व्यक्तिगत संसाधन",
+      "जैव संसाधन",
+      "भंडार संसाधन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भंडार संसाधन का वह भाग जिसे उपलब्ध तकनीक से उपयोग किया जा सके, क्या कहलाता है?",
+    "options": [
+      "संचित कोष संसाधन",
+      "अनवीकरणीय संसाधन",
+      "सामुदायिक संसाधन",
+      "अंतरराष्ट्रीय संसाधन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — भंडार संसाधन का वह भाग जिसे उपलब्ध तकनीक से उपयोग किया जा सके, क्या कहलाता है?",
+    "options": [
+      "अनवीकरणीय संसाधन",
+      "संचित कोष संसाधन",
+      "अंतरराष्ट्रीय संसाधन",
+      "सामुदायिक संसाधन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: भंडार संसाधन का वह भाग जिसे उपलब्ध तकनीक से उपयोग किया जा सके, क्या कहलाता है?",
+    "options": [
+      "सामुदायिक संसाधन",
+      "अंतरराष्ट्रीय संसाधन",
+      "संचित कोष संसाधन",
+      "अनवीकरणीय संसाधन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? भंडार संसाधन का वह भाग जिसे उपलब्ध तकनीक से उपयोग किया जा सके, क्या कहलाता है?",
+    "options": [
+      "सामुदायिक संसाधन",
+      "अनवीकरणीय संसाधन",
+      "अंतरराष्ट्रीय संसाधन",
+      "संचित कोष संसाधन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "संसाधनों का विवेकपूर्ण उपयोग क्या कहलाता है?",
+    "options": [
+      "संसाधन दोहन",
+      "भूमि क्षरण",
+      "औद्योगीकरण",
+      "संसाधन नियोजन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — संसाधनों का विवेकपूर्ण उपयोग क्या कहलाता है?",
+    "options": [
+      "भूमि क्षरण",
+      "संसाधन नियोजन",
+      "औद्योगीकरण",
+      "संसाधन दोहन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: संसाधनों का विवेकपूर्ण उपयोग क्या कहलाता है?",
+    "options": [
+      "संसाधन नियोजन",
+      "संसाधन दोहन",
+      "भूमि क्षरण",
+      "औद्योगीकरण"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? संसाधनों का विवेकपूर्ण उपयोग क्या कहलाता है?",
+    "options": [
+      "औद्योगीकरण",
+      "संसाधन दोहन",
+      "संसाधन नियोजन",
+      "भूमि क्षरण"
+    ],
+    "a": 2
+  },
+  {
+    "q": "वर्तमान आवश्यकताओं की पूर्ति करते हुए भविष्य की क्षमता बचाए रखना क्या है?",
+    "options": [
+      "सतत विकास",
+      "एकल खेती",
+      "शहरीकरण",
+      "अंधाधुंध विकास"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — वर्तमान आवश्यकताओं की पूर्ति करते हुए भविष्य की क्षमता बचाए रखना क्या है?",
+    "options": [
+      "अंधाधुंध विकास",
+      "एकल खेती",
+      "सतत विकास",
+      "शहरीकरण"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: वर्तमान आवश्यकताओं की पूर्ति करते हुए भविष्य की क्षमता बचाए रखना क्या है?",
+    "options": [
+      "शहरीकरण",
+      "एकल खेती",
+      "सतत विकास",
+      "अंधाधुंध विकास"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? वर्तमान आवश्यकताओं की पूर्ति करते हुए भविष्य की क्षमता बचाए रखना क्या है?",
+    "options": [
+      "सतत विकास",
+      "शहरीकरण",
+      "एकल खेती",
+      "अंधाधुंध विकास"
+    ],
+    "a": 0
+  },
+  {
+    "q": "संसाधन नियोजन का पहला सोपान क्या है?",
+    "options": [
+      "जनगणना समाप्त करना",
+      "निर्यात रोकना",
+      "संसाधनों की पहचान के लिए सर्वेक्षण",
+      "उद्योगों का निजीकरण"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — संसाधन नियोजन का पहला सोपान क्या है?",
+    "options": [
+      "जनगणना समाप्त करना",
+      "संसाधनों की पहचान के लिए सर्वेक्षण",
+      "निर्यात रोकना",
+      "उद्योगों का निजीकरण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: संसाधन नियोजन का पहला सोपान क्या है?",
+    "options": [
+      "निर्यात रोकना",
+      "संसाधनों की पहचान के लिए सर्वेक्षण",
+      "उद्योगों का निजीकरण",
+      "जनगणना समाप्त करना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? संसाधन नियोजन का पहला सोपान क्या है?",
+    "options": [
+      "उद्योगों का निजीकरण",
+      "संसाधनों की पहचान के लिए सर्वेक्षण",
+      "निर्यात रोकना",
+      "जनगणना समाप्त करना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "संसाधन नियोजन में सर्वेक्षण के बाद क्या तैयार किया जाता है?",
+    "options": [
+      "केवल चुनाव सूची",
+      "केवल मौसम रिपोर्ट",
+      "केवल जनसंख्या सूची",
+      "संसाधनों का मानचित्र"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — संसाधन नियोजन में सर्वेक्षण के बाद क्या तैयार किया जाता है?",
+    "options": [
+      "संसाधनों का मानचित्र",
+      "केवल मौसम रिपोर्ट",
+      "केवल चुनाव सूची",
+      "केवल जनसंख्या सूची"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: संसाधन नियोजन में सर्वेक्षण के बाद क्या तैयार किया जाता है?",
+    "options": [
+      "केवल चुनाव सूची",
+      "केवल मौसम रिपोर्ट",
+      "केवल जनसंख्या सूची",
+      "संसाधनों का मानचित्र"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? संसाधन नियोजन में सर्वेक्षण के बाद क्या तैयार किया जाता है?",
+    "options": [
+      "केवल मौसम रिपोर्ट",
+      "केवल जनसंख्या सूची",
+      "संसाधनों का मानचित्र",
+      "केवल चुनाव सूची"
+    ],
+    "a": 2
+  },
+  {
+    "q": "मृदा निर्माण की प्रक्रिया में मुख्य भूमिका किसकी होती है?",
+    "options": [
+      "केवल मानवीय आवागमन की",
+      "केवल वायु प्रदूषण की",
+      "केवल ज्वार-भाटा की",
+      "चट्टानों के अपक्षय की"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — मृदा निर्माण की प्रक्रिया में मुख्य भूमिका किसकी होती है?",
+    "options": [
+      "केवल मानवीय आवागमन की",
+      "केवल ज्वार-भाटा की",
+      "चट्टानों के अपक्षय की",
+      "केवल वायु प्रदूषण की"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: मृदा निर्माण की प्रक्रिया में मुख्य भूमिका किसकी होती है?",
+    "options": [
+      "केवल ज्वार-भाटा की",
+      "चट्टानों के अपक्षय की",
+      "केवल मानवीय आवागमन की",
+      "केवल वायु प्रदूषण की"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? मृदा निर्माण की प्रक्रिया में मुख्य भूमिका किसकी होती है?",
+    "options": [
+      "चट्टानों के अपक्षय की",
+      "केवल वायु प्रदूषण की",
+      "केवल ज्वार-भाटा की",
+      "केवल मानवीय आवागमन की"
+    ],
+    "a": 0
+  },
+  {
+    "q": "जलोढ़ मिट्टी मुख्यतः कहाँ पाई जाती है?",
+    "options": [
+      "केवल पर्वत शिखरों पर",
+      "दक्कन के पठार के लावा क्षेत्र में",
+      "नदी घाटियों और उत्तरी मैदानों में",
+      "केवल मरुस्थल में"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — जलोढ़ मिट्टी मुख्यतः कहाँ पाई जाती है?",
+    "options": [
+      "नदी घाटियों और उत्तरी मैदानों में",
+      "केवल पर्वत शिखरों पर",
+      "दक्कन के पठार के लावा क्षेत्र में",
+      "केवल मरुस्थल में"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: जलोढ़ मिट्टी मुख्यतः कहाँ पाई जाती है?",
+    "options": [
+      "केवल पर्वत शिखरों पर",
+      "केवल मरुस्थल में",
+      "नदी घाटियों और उत्तरी मैदानों में",
+      "दक्कन के पठार के लावा क्षेत्र में"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? जलोढ़ मिट्टी मुख्यतः कहाँ पाई जाती है?",
+    "options": [
+      "केवल पर्वत शिखरों पर",
+      "नदी घाटियों और उत्तरी मैदानों में",
+      "केवल मरुस्थल में",
+      "दक्कन के पठार के लावा क्षेत्र में"
+    ],
+    "a": 1
+  },
+  {
+    "q": "काली मिट्टी किस फसल के लिए विशेष रूप से उपयुक्त मानी जाती है?",
+    "options": [
+      "चाय",
+      "नारियल",
+      "जूट",
+      "कपास"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — काली मिट्टी किस फसल के लिए विशेष रूप से उपयुक्त मानी जाती है?",
+    "options": [
+      "जूट",
+      "नारियल",
+      "चाय",
+      "कपास"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: काली मिट्टी किस फसल के लिए विशेष रूप से उपयुक्त मानी जाती है?",
+    "options": [
+      "नारियल",
+      "जूट",
+      "चाय",
+      "कपास"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? काली मिट्टी किस फसल के लिए विशेष रूप से उपयुक्त मानी जाती है?",
+    "options": [
+      "चाय",
+      "कपास",
+      "जूट",
+      "नारियल"
+    ],
+    "a": 1
+  },
+  {
+    "q": "मृदा अपरदन रोकने का एक उपाय कौन-सा है?",
+    "options": [
+      "अतिचराई",
+      "वनों की कटाई",
+      "वृक्षारोपण और समोच्च जुताई",
+      "ढाल पर अनियंत्रित जुताई"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — मृदा अपरदन रोकने का एक उपाय कौन-सा है?",
+    "options": [
+      "ढाल पर अनियंत्रित जुताई",
+      "वनों की कटाई",
+      "वृक्षारोपण और समोच्च जुताई",
+      "अतिचराई"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: मृदा अपरदन रोकने का एक उपाय कौन-सा है?",
+    "options": [
+      "ढाल पर अनियंत्रित जुताई",
+      "वृक्षारोपण और समोच्च जुताई",
+      "वनों की कटाई",
+      "अतिचराई"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? मृदा अपरदन रोकने का एक उपाय कौन-सा है?",
+    "options": [
+      "अतिचराई",
+      "वनों की कटाई",
+      "ढाल पर अनियंत्रित जुताई",
+      "वृक्षारोपण और समोच्च जुताई"
+    ],
+    "a": 3
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

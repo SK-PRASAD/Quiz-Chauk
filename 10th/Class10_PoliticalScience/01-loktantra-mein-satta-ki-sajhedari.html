@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "बेल्जियम में प्रमुख भाषायी समुदाय कौन-से हैं?",
+    "options": [
+      "हिंदी, उर्दू और पंजाबी भाषी",
+      "तमिल, तेलुगु और कन्नड़ भाषी",
+      "अरबी, फारसी और तुर्की भाषी",
+      "डच, फ्रेंच और जर्मन भाषी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही कथन/विकल्प चुनिए: बेल्जियम में प्रमुख भाषायी समुदाय कौन-से हैं?",
+    "options": [
+      "तमिल, तेलुगु और कन्नड़ भाषी",
+      "हिंदी, उर्दू और पंजाबी भाषी",
+      "डच, फ्रेंच और जर्मन भाषी",
+      "अरबी, फारसी और तुर्की भाषी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ के अनुसार, बेल्जियम में प्रमुख भाषायी समुदाय कौन-से हैं?",
+    "options": [
+      "डच, फ्रेंच और जर्मन भाषी",
+      "हिंदी, उर्दू और पंजाबी भाषी",
+      "अरबी, फारसी और तुर्की भाषी",
+      "तमिल, तेलुगु और कन्नड़ भाषी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "कौन-सा विकल्प सही उत्तर देता है? बेल्जियम में प्रमुख भाषायी समुदाय कौन-से हैं?",
+    "options": [
+      "अरबी, फारसी और तुर्की भाषी",
+      "डच, फ्रेंच और जर्मन भाषी",
+      "तमिल, तेलुगु और कन्नड़ भाषी",
+      "हिंदी, उर्दू और पंजाबी भाषी"
+    ],
+    "a": 1
+  },
+  {
+    "q": "बेल्जियम की राजधानी ब्रुसेल्स में बहुसंख्यक भाषा कौन-सी थी?",
+    "options": [
+      "अंग्रेज़ी",
+      "डच",
+      "जर्मन",
+      "फ्रेंच"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही कथन/विकल्प चुनिए: बेल्जियम की राजधानी ब्रुसेल्स में बहुसंख्यक भाषा कौन-सी थी?",
+    "options": [
+      "अंग्रेज़ी",
+      "फ्रेंच",
+      "जर्मन",
+      "डच"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पाठ के अनुसार, बेल्जियम की राजधानी ब्रुसेल्स में बहुसंख्यक भाषा कौन-सी थी?",
+    "options": [
+      "डच",
+      "अंग्रेज़ी",
+      "जर्मन",
+      "फ्रेंच"
+    ],
+    "a": 3
+  },
+  {
+    "q": "कौन-सा विकल्प सही उत्तर देता है? बेल्जियम की राजधानी ब्रुसेल्स में बहुसंख्यक भाषा कौन-सी थी?",
+    "options": [
+      "डच",
+      "फ्रेंच",
+      "जर्मन",
+      "अंग्रेज़ी"
+    ],
+    "a": 1
+  },
+  {
+    "q": "बेल्जियम में डच भाषी लोगों का प्रमुख क्षेत्र कौन-सा है?",
+    "options": [
+      "लक्समबर्ग",
+      "ब्रुसेल्स का फ्रेंच क्षेत्र",
+      "वालोनिया",
+      "फ्लेमिश क्षेत्र"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही कथन/विकल्प चुनिए: बेल्जियम में डच भाषी लोगों का प्रमुख क्षेत्र कौन-सा है?",
+    "options": [
+      "लक्समबर्ग",
+      "वालोनिया",
+      "ब्रुसेल्स का फ्रेंच क्षेत्र",
+      "फ्लेमिश क्षेत्र"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पाठ के अनुसार, बेल्जियम में डच भाषी लोगों का प्रमुख क्षेत्र कौन-सा है?",
+    "options": [
+      "लक्समबर्ग",
+      "ब्रुसेल्स का फ्रेंच क्षेत्र",
+      "वालोनिया",
+      "फ्लेमिश क्षेत्र"
+    ],
+    "a": 3
+  },
+  {
+    "q": "कौन-सा विकल्प सही उत्तर देता है? बेल्जियम में डच भाषी लोगों का प्रमुख क्षेत्र कौन-सा है?",
+    "options": [
+      "ब्रुसेल्स का फ्रेंच क्षेत्र",
+      "फ्लेमिश क्षेत्र",
+      "लक्समबर्ग",
+      "वालोनिया"
+    ],
+    "a": 1
+  },
+  {
+    "q": "बेल्जियम में फ्रेंच भाषी लोगों का प्रमुख क्षेत्र कौन-सा है?",
+    "options": [
+      "एंटवर्प",
+      "ब्रुसेल्स का डच क्षेत्र",
+      "वालोनिया",
+      "फ्लेमिश क्षेत्र"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही कथन/विकल्प चुनिए: बेल्जियम में फ्रेंच भाषी लोगों का प्रमुख क्षेत्र कौन-सा है?",
+    "options": [
+      "एंटवर्प",
+      "ब्रुसेल्स का डच क्षेत्र",
+      "फ्लेमिश क्षेत्र",
+      "वालोनिया"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पाठ के अनुसार, बेल्जियम में फ्रेंच भाषी लोगों का प्रमुख क्षेत्र कौन-सा है?",
+    "options": [
+      "ब्रुसेल्स का डच क्षेत्र",
+      "एंटवर्प",
+      "वालोनिया",
+      "फ्लेमिश क्षेत्र"
+    ],
+    "a": 2
+  },
+  {
+    "q": "कौन-सा विकल्प सही उत्तर देता है? बेल्जियम में फ्रेंच भाषी लोगों का प्रमुख क्षेत्र कौन-सा है?",
+    "options": [
+      "एंटवर्प",
+      "वालोनिया",
+      "ब्रुसेल्स का डच क्षेत्र",
+      "फ्लेमिश क्षेत्र"
+    ],
+    "a": 1
+  },
+  {
+    "q": "बेल्जियम में सामुदायिक सरकार का चुनाव किस आधार पर होता है?",
+    "options": [
+      "उम्र",
+      "व्यवसाय",
+      "आय",
+      "भाषा समुदाय"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही कथन/विकल्प चुनिए: बेल्जियम में सामुदायिक सरकार का चुनाव किस आधार पर होता है?",
+    "options": [
+      "व्यवसाय",
+      "उम्र",
+      "भाषा समुदाय",
+      "आय"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ के अनुसार, बेल्जियम में सामुदायिक सरकार का चुनाव किस आधार पर होता है?",
+    "options": [
+      "उम्र",
+      "व्यवसाय",
+      "भाषा समुदाय",
+      "आय"
+    ],
+    "a": 2
+  },
+  {
+    "q": "कौन-सा विकल्प सही उत्तर देता है? बेल्जियम में सामुदायिक सरकार का चुनाव किस आधार पर होता है?",
+    "options": [
+      "भाषा समुदाय",
+      "उम्र",
+      "व्यवसाय",
+      "आय"
+    ],
+    "a": 0
+  },
+  {
+    "q": "बेल्जियम में सामुदायिक सरकार किन विषयों पर निर्णय लेती है?",
+    "options": [
+      "मुद्रा और बैंकिंग",
+      "रक्षा और विदेश नीति",
+      "संस्कृति, शिक्षा और भाषा",
+      "रेलवे और डाक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही कथन/विकल्प चुनिए: बेल्जियम में सामुदायिक सरकार किन विषयों पर निर्णय लेती है?",
+    "options": [
+      "रक्षा और विदेश नीति",
+      "रेलवे और डाक",
+      "मुद्रा और बैंकिंग",
+      "संस्कृति, शिक्षा और भाषा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पाठ के अनुसार, बेल्जियम में सामुदायिक सरकार किन विषयों पर निर्णय लेती है?",
+    "options": [
+      "मुद्रा और बैंकिंग",
+      "रेलवे और डाक",
+      "संस्कृति, शिक्षा और भाषा",
+      "रक्षा और विदेश नीति"
+    ],
+    "a": 2
+  },
+  {
+    "q": "कौन-सा विकल्प सही उत्तर देता है? बेल्जियम में सामुदायिक सरकार किन विषयों पर निर्णय लेती है?",
+    "options": [
+      "रेलवे और डाक",
+      "संस्कृति, शिक्षा और भाषा",
+      "रक्षा और विदेश नीति",
+      "मुद्रा और बैंकिंग"
+    ],
+    "a": 1
+  },
+  {
+    "q": "बेल्जियम में सत्ता-साझेदारी का मुख्य उद्देश्य क्या था?",
+    "options": [
+      "एक भाषा लागू करना",
+      "राजशाही स्थापित करना",
+      "चुनाव समाप्त करना",
+      "भाषायी समुदायों के बीच तनाव कम करना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही कथन/विकल्प चुनिए: बेल्जियम में सत्ता-साझेदारी का मुख्य उद्देश्य क्या था?",
+    "options": [
+      "राजशाही स्थापित करना",
+      "एक भाषा लागू करना",
+      "भाषायी समुदायों के बीच तनाव कम करना",
+      "चुनाव समाप्त करना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ के अनुसार, बेल्जियम में सत्ता-साझेदारी का मुख्य उद्देश्य क्या था?",
+    "options": [
+      "राजशाही स्थापित करना",
+      "एक भाषा लागू करना",
+      "चुनाव समाप्त करना",
+      "भाषायी समुदायों के बीच तनाव कम करना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "कौन-सा विकल्प सही उत्तर देता है? बेल्जियम में सत्ता-साझेदारी का मुख्य उद्देश्य क्या था?",
+    "options": [
+      "चुनाव समाप्त करना",
+      "भाषायी समुदायों के बीच तनाव कम करना",
+      "एक भाषा लागू करना",
+      "राजशाही स्थापित करना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "श्रीलंका में बहुसंख्यक समुदाय कौन-सा है?",
+    "options": [
+      "सिंहली",
+      "डच",
+      "तमिल",
+      "फ्रेंच"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही कथन/विकल्प चुनिए: श्रीलंका में बहुसंख्यक समुदाय कौन-सा है?",
+    "options": [
+      "सिंहली",
+      "डच",
+      "तमिल",
+      "फ्रेंच"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पाठ के अनुसार, श्रीलंका में बहुसंख्यक समुदाय कौन-सा है?",
+    "options": [
+      "तमिल",
+      "सिंहली",
+      "फ्रेंच",
+      "डच"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कौन-सा विकल्प सही उत्तर देता है? श्रीलंका में बहुसंख्यक समुदाय कौन-सा है?",
+    "options": [
+      "डच",
+      "फ्रेंच",
+      "तमिल",
+      "सिंहली"
+    ],
+    "a": 3
+  },
+  {
+    "q": "श्रीलंका में प्रमुख अल्पसंख्यक भाषायी समुदाय कौन-सा है?",
+    "options": [
+      "जर्मन",
+      "फ्लेमिश",
+      "तमिल",
+      "सिंहली"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही कथन/विकल्प चुनिए: श्रीलंका में प्रमुख अल्पसंख्यक भाषायी समुदाय कौन-सा है?",
+    "options": [
+      "तमिल",
+      "सिंहली",
+      "जर्मन",
+      "फ्लेमिश"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पाठ के अनुसार, श्रीलंका में प्रमुख अल्पसंख्यक भाषायी समुदाय कौन-सा है?",
+    "options": [
+      "सिंहली",
+      "फ्लेमिश",
+      "जर्मन",
+      "तमिल"
+    ],
+    "a": 3
+  },
+  {
+    "q": "कौन-सा विकल्प सही उत्तर देता है? श्रीलंका में प्रमुख अल्पसंख्यक भाषायी समुदाय कौन-सा है?",
+    "options": [
+      "सिंहली",
+      "फ्लेमिश",
+      "जर्मन",
+      "तमिल"
+    ],
+    "a": 3
+  },
+  {
+    "q": "श्रीलंका ने 1956 में किस भाषा को एकमात्र राजभाषा बनाया?",
+    "options": [
+      "अंग्रेज़ी",
+      "तमिल",
+      "फ्रेंच",
+      "सिंहली"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही कथन/विकल्प चुनिए: श्रीलंका ने 1956 में किस भाषा को एकमात्र राजभाषा बनाया?",
+    "options": [
+      "तमिल",
+      "सिंहली",
+      "अंग्रेज़ी",
+      "फ्रेंच"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पाठ के अनुसार, श्रीलंका ने 1956 में किस भाषा को एकमात्र राजभाषा बनाया?",
+    "options": [
+      "तमिल",
+      "अंग्रेज़ी",
+      "सिंहली",
+      "फ्रेंच"
+    ],
+    "a": 2
+  },
+  {
+    "q": "कौन-सा विकल्प सही उत्तर देता है? श्रीलंका ने 1956 में किस भाषा को एकमात्र राजभाषा बनाया?",
+    "options": [
+      "तमिल",
+      "सिंहली",
+      "फ्रेंच",
+      "अंग्रेज़ी"
+    ],
+    "a": 1
+  },
+  {
+    "q": "श्रीलंका में बहुसंख्यकवाद की नीति से किस समुदाय में असंतोष बढ़ा?",
+    "options": [
+      "डच समुदाय",
+      "सिंहली समुदाय",
+      "फ्रेंच समुदाय",
+      "तमिल समुदाय"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही कथन/विकल्प चुनिए: श्रीलंका में बहुसंख्यकवाद की नीति से किस समुदाय में असंतोष बढ़ा?",
+    "options": [
+      "डच समुदाय",
+      "फ्रेंच समुदाय",
+      "तमिल समुदाय",
+      "सिंहली समुदाय"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ के अनुसार, श्रीलंका में बहुसंख्यकवाद की नीति से किस समुदाय में असंतोष बढ़ा?",
+    "options": [
+      "फ्रेंच समुदाय",
+      "डच समुदाय",
+      "तमिल समुदाय",
+      "सिंहली समुदाय"
+    ],
+    "a": 2
+  },
+  {
+    "q": "कौन-सा विकल्प सही उत्तर देता है? श्रीलंका में बहुसंख्यकवाद की नीति से किस समुदाय में असंतोष बढ़ा?",
+    "options": [
+      "तमिल समुदाय",
+      "फ्रेंच समुदाय",
+      "सिंहली समुदाय",
+      "डच समुदाय"
+    ],
+    "a": 0
+  },
+  {
+    "q": "बहुसंख्यकवाद का अर्थ क्या है?",
+    "options": [
+      "सभी समुदायों को समान अधिकार देना",
+      "बहुसंख्यक समुदाय द्वारा अपनी इच्छा अल्पसंख्यकों पर थोपना",
+      "सत्ता का विकेंद्रीकरण",
+      "न्यायपालिका की स्वतंत्रता"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही कथन/विकल्प चुनिए: बहुसंख्यकवाद का अर्थ क्या है?",
+    "options": [
+      "सत्ता का विकेंद्रीकरण",
+      "सभी समुदायों को समान अधिकार देना",
+      "बहुसंख्यक समुदाय द्वारा अपनी इच्छा अल्पसंख्यकों पर थोपना",
+      "न्यायपालिका की स्वतंत्रता"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ के अनुसार, बहुसंख्यकवाद का अर्थ क्या है?",
+    "options": [
+      "बहुसंख्यक समुदाय द्वारा अपनी इच्छा अल्पसंख्यकों पर थोपना",
+      "न्यायपालिका की स्वतंत्रता",
+      "सभी समुदायों को समान अधिकार देना",
+      "सत्ता का विकेंद्रीकरण"
+    ],
+    "a": 0
+  },
+  {
+    "q": "कौन-सा विकल्प सही उत्तर देता है? बहुसंख्यकवाद का अर्थ क्या है?",
+    "options": [
+      "सत्ता का विकेंद्रीकरण",
+      "सभी समुदायों को समान अधिकार देना",
+      "न्यायपालिका की स्वतंत्रता",
+      "बहुसंख्यक समुदाय द्वारा अपनी इच्छा अल्पसंख्यकों पर थोपना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सत्ता की साझेदारी का नैतिक कारण क्या है?",
+    "options": [
+      "लोकतंत्र की आत्मा और जनभागीदारी का सम्मान",
+      "चुनावों को सीमित करना",
+      "एक दल का शासन",
+      "निर्णय प्रक्रिया रोकना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही कथन/विकल्प चुनिए: सत्ता की साझेदारी का नैतिक कारण क्या है?",
+    "options": [
+      "चुनावों को सीमित करना",
+      "एक दल का शासन",
+      "लोकतंत्र की आत्मा और जनभागीदारी का सम्मान",
+      "निर्णय प्रक्रिया रोकना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ के अनुसार, सत्ता की साझेदारी का नैतिक कारण क्या है?",
+    "options": [
+      "चुनावों को सीमित करना",
+      "लोकतंत्र की आत्मा और जनभागीदारी का सम्मान",
+      "निर्णय प्रक्रिया रोकना",
+      "एक दल का शासन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कौन-सा विकल्प सही उत्तर देता है? सत्ता की साझेदारी का नैतिक कारण क्या है?",
+    "options": [
+      "एक दल का शासन",
+      "चुनावों को सीमित करना",
+      "लोकतंत्र की आत्मा और जनभागीदारी का सम्मान",
+      "निर्णय प्रक्रिया रोकना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सत्ता की साझेदारी का व्यावहारिक कारण क्या है?",
+    "options": [
+      "विरोध को प्रतिबंधित करना",
+      "सामाजिक विविधता मिटाना",
+      "सामाजिक संघर्ष और अस्थिरता की संभावना कम करना",
+      "सत्ता एक जगह केंद्रित करना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही कथन/विकल्प चुनिए: सत्ता की साझेदारी का व्यावहारिक कारण क्या है?",
+    "options": [
+      "सामाजिक विविधता मिटाना",
+      "सामाजिक संघर्ष और अस्थिरता की संभावना कम करना",
+      "सत्ता एक जगह केंद्रित करना",
+      "विरोध को प्रतिबंधित करना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पाठ के अनुसार, सत्ता की साझेदारी का व्यावहारिक कारण क्या है?",
+    "options": [
+      "विरोध को प्रतिबंधित करना",
+      "सामाजिक विविधता मिटाना",
+      "सत्ता एक जगह केंद्रित करना",
+      "सामाजिक संघर्ष और अस्थिरता की संभावना कम करना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "कौन-सा विकल्प सही उत्तर देता है? सत्ता की साझेदारी का व्यावहारिक कारण क्या है?",
+    "options": [
+      "सामाजिक संघर्ष और अस्थिरता की संभावना कम करना",
+      "सामाजिक विविधता मिटाना",
+      "विरोध को प्रतिबंधित करना",
+      "सत्ता एक जगह केंद्रित करना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सामाजिक विभाजन का एक आधार कौन-सा है?",
+    "options": [
+      "केवल मौसम",
+      "केवल वनस्पति",
+      "भाषा",
+      "केवल भू-आकृति"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही कथन/विकल्प चुनिए: सामाजिक विभाजन का एक आधार कौन-सा है?",
+    "options": [
+      "भाषा",
+      "केवल मौसम",
+      "केवल वनस्पति",
+      "केवल भू-आकृति"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पाठ के अनुसार, सामाजिक विभाजन का एक आधार कौन-सा है?",
+    "options": [
+      "भाषा",
+      "केवल भू-आकृति",
+      "केवल वनस्पति",
+      "केवल मौसम"
+    ],
+    "a": 0
+  },
+  {
+    "q": "कौन-सा विकल्प सही उत्तर देता है? सामाजिक विभाजन का एक आधार कौन-सा है?",
+    "options": [
+      "केवल वनस्पति",
+      "केवल भू-आकृति",
+      "भाषा",
+      "केवल मौसम"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सामाजिक विभाजन का दूसरा प्रमुख आधार कौन-सा है?",
+    "options": [
+      "धर्म",
+      "केवल जलवायु",
+      "केवल खनिज",
+      "केवल मिट्टी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही कथन/विकल्प चुनिए: सामाजिक विभाजन का दूसरा प्रमुख आधार कौन-सा है?",
+    "options": [
+      "केवल खनिज",
+      "धर्म",
+      "केवल जलवायु",
+      "केवल मिट्टी"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पाठ के अनुसार, सामाजिक विभाजन का दूसरा प्रमुख आधार कौन-सा है?",
+    "options": [
+      "केवल खनिज",
+      "केवल जलवायु",
+      "केवल मिट्टी",
+      "धर्म"
+    ],
+    "a": 3
+  },
+  {
+    "q": "कौन-सा विकल्प सही उत्तर देता है? सामाजिक विभाजन का दूसरा प्रमुख आधार कौन-सा है?",
+    "options": [
+      "केवल मिट्टी",
+      "धर्म",
+      "केवल खनिज",
+      "केवल जलवायु"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जाति आधारित असमानता किस प्रकार का विभाजन है?",
+    "options": [
+      "सामाजिक विभाजन",
+      "भौगोलिक विभाजन",
+      "प्राकृतिक आपदा",
+      "मौसमी विभाजन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही कथन/विकल्प चुनिए: जाति आधारित असमानता किस प्रकार का विभाजन है?",
+    "options": [
+      "भौगोलिक विभाजन",
+      "प्राकृतिक आपदा",
+      "मौसमी विभाजन",
+      "सामाजिक विभाजन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पाठ के अनुसार, जाति आधारित असमानता किस प्रकार का विभाजन है?",
+    "options": [
+      "सामाजिक विभाजन",
+      "भौगोलिक विभाजन",
+      "मौसमी विभाजन",
+      "प्राकृतिक आपदा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "कौन-सा विकल्प सही उत्तर देता है? जाति आधारित असमानता किस प्रकार का विभाजन है?",
+    "options": [
+      "मौसमी विभाजन",
+      "भौगोलिक विभाजन",
+      "प्राकृतिक आपदा",
+      "सामाजिक विभाजन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "लिंग आधारित असमानता का संबंध किससे है?",
+    "options": [
+      "राज्यों की सीमा",
+      "मुद्रा व्यवस्था",
+      "भाषायी सीमा",
+      "स्त्री और पुरुष के बीच सामाजिक भेदभाव"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही कथन/विकल्प चुनिए: लिंग आधारित असमानता का संबंध किससे है?",
+    "options": [
+      "मुद्रा व्यवस्था",
+      "राज्यों की सीमा",
+      "स्त्री और पुरुष के बीच सामाजिक भेदभाव",
+      "भाषायी सीमा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ के अनुसार, लिंग आधारित असमानता का संबंध किससे है?",
+    "options": [
+      "भाषायी सीमा",
+      "मुद्रा व्यवस्था",
+      "स्त्री और पुरुष के बीच सामाजिक भेदभाव",
+      "राज्यों की सीमा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "कौन-सा विकल्प सही उत्तर देता है? लिंग आधारित असमानता का संबंध किससे है?",
+    "options": [
+      "भाषायी सीमा",
+      "मुद्रा व्यवस्था",
+      "स्त्री और पुरुष के बीच सामाजिक भेदभाव",
+      "राज्यों की सीमा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सामाजिक विभिन्नता कब सामाजिक विभाजन का रूप ले सकती है?",
+    "options": [
+      "जब सभी अंतर समाप्त हों",
+      "जब एक सामाजिक अंतर दूसरे अंतर से जुड़कर समूहों को अलग करे",
+      "जब केवल मौसम बदले",
+      "जब कोई समूह न हो"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही कथन/विकल्प चुनिए: सामाजिक विभिन्नता कब सामाजिक विभाजन का रूप ले सकती है?",
+    "options": [
+      "जब सभी अंतर समाप्त हों",
+      "जब केवल मौसम बदले",
+      "जब कोई समूह न हो",
+      "जब एक सामाजिक अंतर दूसरे अंतर से जुड़कर समूहों को अलग करे"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पाठ के अनुसार, सामाजिक विभिन्नता कब सामाजिक विभाजन का रूप ले सकती है?",
+    "options": [
+      "जब कोई समूह न हो",
+      "जब केवल मौसम बदले",
+      "जब एक सामाजिक अंतर दूसरे अंतर से जुड़कर समूहों को अलग करे",
+      "जब सभी अंतर समाप्त हों"
+    ],
+    "a": 2
+  },
+  {
+    "q": "कौन-सा विकल्प सही उत्तर देता है? सामाजिक विभिन्नता कब सामाजिक विभाजन का रूप ले सकती है?",
+    "options": [
+      "जब केवल मौसम बदले",
+      "जब सभी अंतर समाप्त हों",
+      "जब एक सामाजिक अंतर दूसरे अंतर से जुड़कर समूहों को अलग करे",
+      "जब कोई समूह न हो"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सामाजिक विभिन्नताएँ हमेशा संघर्ष क्यों नहीं पैदा करतीं?",
+    "options": [
+      "क्योंकि समाज में मतभेद नहीं होते",
+      "क्योंकि लोग कई पहचानों और समूहों के सदस्य होते हैं",
+      "क्योंकि चुनाव नहीं होते",
+      "क्योंकि सभी की आय समान होती है"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही कथन/विकल्प चुनिए: सामाजिक विभिन्नताएँ हमेशा संघर्ष क्यों नहीं पैदा करतीं?",
+    "options": [
+      "क्योंकि लोग कई पहचानों और समूहों के सदस्य होते हैं",
+      "क्योंकि समाज में मतभेद नहीं होते",
+      "क्योंकि सभी की आय समान होती है",
+      "क्योंकि चुनाव नहीं होते"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पाठ के अनुसार, सामाजिक विभिन्नताएँ हमेशा संघर्ष क्यों नहीं पैदा करतीं?",
+    "options": [
+      "क्योंकि लोग कई पहचानों और समूहों के सदस्य होते हैं",
+      "क्योंकि सभी की आय समान होती है",
+      "क्योंकि समाज में मतभेद नहीं होते",
+      "क्योंकि चुनाव नहीं होते"
+    ],
+    "a": 0
+  },
+  {
+    "q": "कौन-सा विकल्प सही उत्तर देता है? सामाजिक विभिन्नताएँ हमेशा संघर्ष क्यों नहीं पैदा करतीं?",
+    "options": [
+      "क्योंकि चुनाव नहीं होते",
+      "क्योंकि लोग कई पहचानों और समूहों के सदस्य होते हैं",
+      "क्योंकि सभी की आय समान होती है",
+      "क्योंकि समाज में मतभेद नहीं होते"
+    ],
+    "a": 1
+  },
+  {
+    "q": "एक व्यक्ति की अलग-अलग सामाजिक पहचानें क्या कर सकती हैं?",
+    "options": [
+      "लोकतंत्र समाप्त कर सकती हैं",
+      "विभिन्न समूहों के बीच पुल बना सकती हैं",
+      "भाषा बदल सकती हैं",
+      "सभी संबंध समाप्त कर सकती हैं"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही कथन/विकल्प चुनिए: एक व्यक्ति की अलग-अलग सामाजिक पहचानें क्या कर सकती हैं?",
+    "options": [
+      "लोकतंत्र समाप्त कर सकती हैं",
+      "सभी संबंध समाप्त कर सकती हैं",
+      "भाषा बदल सकती हैं",
+      "विभिन्न समूहों के बीच पुल बना सकती हैं"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पाठ के अनुसार, एक व्यक्ति की अलग-अलग सामाजिक पहचानें क्या कर सकती हैं?",
+    "options": [
+      "सभी संबंध समाप्त कर सकती हैं",
+      "विभिन्न समूहों के बीच पुल बना सकती हैं",
+      "लोकतंत्र समाप्त कर सकती हैं",
+      "भाषा बदल सकती हैं"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कौन-सा विकल्प सही उत्तर देता है? एक व्यक्ति की अलग-अलग सामाजिक पहचानें क्या कर सकती हैं?",
+    "options": [
+      "भाषा बदल सकती हैं",
+      "लोकतंत्र समाप्त कर सकती हैं",
+      "विभिन्न समूहों के बीच पुल बना सकती हैं",
+      "सभी संबंध समाप्त कर सकती हैं"
+    ],
+    "a": 2
+  },
+  {
+    "q": "अमेरिका के नागरिक अधिकार आंदोलन का संबंध किससे था?",
+    "options": [
+      "औद्योगिक मजदूरों के वेतन से",
+      "भाषायी राज्यों से",
+      "अफ्रीकी-अमेरिकी लोगों के समान अधिकारों से",
+      "किसानों की सिंचाई से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही कथन/विकल्प चुनिए: अमेरिका के नागरिक अधिकार आंदोलन का संबंध किससे था?",
+    "options": [
+      "औद्योगिक मजदूरों के वेतन से",
+      "अफ्रीकी-अमेरिकी लोगों के समान अधिकारों से",
+      "किसानों की सिंचाई से",
+      "भाषायी राज्यों से"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पाठ के अनुसार, अमेरिका के नागरिक अधिकार आंदोलन का संबंध किससे था?",
+    "options": [
+      "अफ्रीकी-अमेरिकी लोगों के समान अधिकारों से",
+      "औद्योगिक मजदूरों के वेतन से",
+      "किसानों की सिंचाई से",
+      "भाषायी राज्यों से"
+    ],
+    "a": 0
+  },
+  {
+    "q": "कौन-सा विकल्प सही उत्तर देता है? अमेरिका के नागरिक अधिकार आंदोलन का संबंध किससे था?",
+    "options": [
+      "औद्योगिक मजदूरों के वेतन से",
+      "किसानों की सिंचाई से",
+      "अफ्रीकी-अमेरिकी लोगों के समान अधिकारों से",
+      "भाषायी राज्यों से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "अमेरिका में नागरिक अधिकार आंदोलन का प्रमुख नेता कौन था?",
+    "options": [
+      "अब्राहम लिंकन",
+      "विंस्टन चर्चिल",
+      "मार्टिन लूथर किंग जूनियर",
+      "नेल्सन मंडेला"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही कथन/विकल्प चुनिए: अमेरिका में नागरिक अधिकार आंदोलन का प्रमुख नेता कौन था?",
+    "options": [
+      "विंस्टन चर्चिल",
+      "नेल्सन मंडेला",
+      "अब्राहम लिंकन",
+      "मार्टिन लूथर किंग जूनियर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पाठ के अनुसार, अमेरिका में नागरिक अधिकार आंदोलन का प्रमुख नेता कौन था?",
+    "options": [
+      "नेल्सन मंडेला",
+      "मार्टिन लूथर किंग जूनियर",
+      "अब्राहम लिंकन",
+      "विंस्टन चर्चिल"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कौन-सा विकल्प सही उत्तर देता है? अमेरिका में नागरिक अधिकार आंदोलन का प्रमुख नेता कौन था?",
+    "options": [
+      "नेल्सन मंडेला",
+      "विंस्टन चर्चिल",
+      "मार्टिन लूथर किंग जूनियर",
+      "अब्राहम लिंकन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सामाजिक विभाजन की राजनीति का परिणाम किस पर निर्भर करता है?",
+    "options": [
+      "लोग अपनी पहचान और माँगों को कैसे व्यक्त करते हैं",
+      "केवल जनसंख्या पर",
+      "केवल मौसम पर",
+      "केवल मुद्रा पर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही कथन/विकल्प चुनिए: सामाजिक विभाजन की राजनीति का परिणाम किस पर निर्भर करता है?",
+    "options": [
+      "लोग अपनी पहचान और माँगों को कैसे व्यक्त करते हैं",
+      "केवल मौसम पर",
+      "केवल मुद्रा पर",
+      "केवल जनसंख्या पर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पाठ के अनुसार, सामाजिक विभाजन की राजनीति का परिणाम किस पर निर्भर करता है?",
+    "options": [
+      "केवल जनसंख्या पर",
+      "लोग अपनी पहचान और माँगों को कैसे व्यक्त करते हैं",
+      "केवल मुद्रा पर",
+      "केवल मौसम पर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कौन-सा विकल्प सही उत्तर देता है? सामाजिक विभाजन की राजनीति का परिणाम किस पर निर्भर करता है?",
+    "options": [
+      "लोग अपनी पहचान और माँगों को कैसे व्यक्त करते हैं",
+      "केवल मौसम पर",
+      "केवल मुद्रा पर",
+      "केवल जनसंख्या पर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सामाजिक विभाजन की राजनीति में कौन-सा कारक महत्वपूर्ण होता है?",
+    "options": [
+      "केवल प्राकृतिक संसाधन",
+      "केवल मौसम का बदलाव",
+      "केवल जनसंख्या का आकार",
+      "लोगों की पहचान, माँगों और राजनीतिक परिस्थितियों का मेल"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही कथन/विकल्प चुनिए: सामाजिक विभाजन की राजनीति में कौन-सा कारक महत्वपूर्ण होता है?",
+    "options": [
+      "केवल प्राकृतिक संसाधन",
+      "केवल मौसम का बदलाव",
+      "केवल जनसंख्या का आकार",
+      "लोगों की पहचान, माँगों और राजनीतिक परिस्थितियों का मेल"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पाठ के अनुसार, सामाजिक विभाजन की राजनीति में कौन-सा कारक महत्वपूर्ण होता है?",
+    "options": [
+      "केवल मौसम का बदलाव",
+      "केवल प्राकृतिक संसाधन",
+      "लोगों की पहचान, माँगों और राजनीतिक परिस्थितियों का मेल",
+      "केवल जनसंख्या का आकार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "कौन-सा विकल्प सही उत्तर देता है? सामाजिक विभाजन की राजनीति में कौन-सा कारक महत्वपूर्ण होता है?",
+    "options": [
+      "केवल जनसंख्या का आकार",
+      "लोगों की पहचान, माँगों और राजनीतिक परिस्थितियों का मेल",
+      "केवल प्राकृतिक संसाधन",
+      "केवल मौसम का बदलाव"
+    ],
+    "a": 1
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

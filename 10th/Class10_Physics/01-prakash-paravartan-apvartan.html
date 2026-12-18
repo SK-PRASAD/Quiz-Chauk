@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "परावर्तन के नियम के अनुसार आपतन कोण किसके बराबर होता है?",
+    "options": [
+      "परावर्तन कोण",
+      "अपवर्तन कोण",
+      "90°",
+      "विचलन कोण"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? परावर्तन के नियम के अनुसार आपतन कोण किसके बराबर होता है?",
+    "options": [
+      "विचलन कोण",
+      "परावर्तन कोण",
+      "90°",
+      "अपवर्तन कोण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: परावर्तन के नियम के अनुसार आपतन कोण किसके बराबर होता है?",
+    "options": [
+      "परावर्तन कोण",
+      "90°",
+      "विचलन कोण",
+      "अपवर्तन कोण"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: परावर्तन के नियम के अनुसार आपतन कोण किसके बराबर होता है?",
+    "options": [
+      "अपवर्तन कोण",
+      "परावर्तन कोण",
+      "90°",
+      "विचलन कोण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "आपतित किरण, अभिलंब और परावर्तित किरण किसमें होते हैं?",
+    "options": [
+      "एक ही तल में",
+      "अलग-अलग तलों में",
+      "केवल दर्पण के तल में",
+      "परस्पर लंबवत तलों में"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? आपतित किरण, अभिलंब और परावर्तित किरण किसमें होते हैं?",
+    "options": [
+      "परस्पर लंबवत तलों में",
+      "केवल दर्पण के तल में",
+      "अलग-अलग तलों में",
+      "एक ही तल में"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: आपतित किरण, अभिलंब और परावर्तित किरण किसमें होते हैं?",
+    "options": [
+      "एक ही तल में",
+      "अलग-अलग तलों में",
+      "परस्पर लंबवत तलों में",
+      "केवल दर्पण के तल में"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: आपतित किरण, अभिलंब और परावर्तित किरण किसमें होते हैं?",
+    "options": [
+      "अलग-अलग तलों में",
+      "केवल दर्पण के तल में",
+      "परस्पर लंबवत तलों में",
+      "एक ही तल में"
+    ],
+    "a": 3
+  },
+  {
+    "q": "अवतल दर्पण का परावर्तक पृष्ठ कैसा होता है?",
+    "options": [
+      "दोनों ओर समतल",
+      "बाहर की ओर वक्र",
+      "अंदर की ओर वक्र",
+      "समतल"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? अवतल दर्पण का परावर्तक पृष्ठ कैसा होता है?",
+    "options": [
+      "दोनों ओर समतल",
+      "अंदर की ओर वक्र",
+      "समतल",
+      "बाहर की ओर वक्र"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: अवतल दर्पण का परावर्तक पृष्ठ कैसा होता है?",
+    "options": [
+      "दोनों ओर समतल",
+      "समतल",
+      "बाहर की ओर वक्र",
+      "अंदर की ओर वक्र"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: अवतल दर्पण का परावर्तक पृष्ठ कैसा होता है?",
+    "options": [
+      "बाहर की ओर वक्र",
+      "दोनों ओर समतल",
+      "अंदर की ओर वक्र",
+      "समतल"
+    ],
+    "a": 2
+  },
+  {
+    "q": "उत्तल दर्पण का परावर्तक पृष्ठ कैसा होता है?",
+    "options": [
+      "अंदर की ओर वक्र",
+      "बाहर की ओर वक्र",
+      "समतल",
+      "अंदर की ओर सपाट"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? उत्तल दर्पण का परावर्तक पृष्ठ कैसा होता है?",
+    "options": [
+      "बाहर की ओर वक्र",
+      "समतल",
+      "अंदर की ओर वक्र",
+      "अंदर की ओर सपाट"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: उत्तल दर्पण का परावर्तक पृष्ठ कैसा होता है?",
+    "options": [
+      "अंदर की ओर सपाट",
+      "बाहर की ओर वक्र",
+      "समतल",
+      "अंदर की ओर वक्र"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: उत्तल दर्पण का परावर्तक पृष्ठ कैसा होता है?",
+    "options": [
+      "बाहर की ओर वक्र",
+      "अंदर की ओर सपाट",
+      "अंदर की ओर वक्र",
+      "समतल"
+    ],
+    "a": 0
+  },
+  {
+    "q": "गोलीय दर्पण के ध्रुव का संकेत क्या है?",
+    "options": [
+      "P",
+      "F",
+      "R",
+      "C"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? गोलीय दर्पण के ध्रुव का संकेत क्या है?",
+    "options": [
+      "R",
+      "F",
+      "P",
+      "C"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: गोलीय दर्पण के ध्रुव का संकेत क्या है?",
+    "options": [
+      "F",
+      "R",
+      "P",
+      "C"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: गोलीय दर्पण के ध्रुव का संकेत क्या है?",
+    "options": [
+      "P",
+      "F",
+      "C",
+      "R"
+    ],
+    "a": 0
+  },
+  {
+    "q": "गोलीय दर्पण की फोकस दूरी और वक्रता त्रिज्या का संबंध क्या है?",
+    "options": [
+      "f = 2R",
+      "f = R",
+      "f = R/2",
+      "f = R²"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? गोलीय दर्पण की फोकस दूरी और वक्रता त्रिज्या का संबंध क्या है?",
+    "options": [
+      "f = R/2",
+      "f = R²",
+      "f = 2R",
+      "f = R"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: गोलीय दर्पण की फोकस दूरी और वक्रता त्रिज्या का संबंध क्या है?",
+    "options": [
+      "f = R/2",
+      "f = R",
+      "f = 2R",
+      "f = R²"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: गोलीय दर्पण की फोकस दूरी और वक्रता त्रिज्या का संबंध क्या है?",
+    "options": [
+      "f = 2R",
+      "f = R²",
+      "f = R",
+      "f = R/2"
+    ],
+    "a": 3
+  },
+  {
+    "q": "वाहनों में पीछे का दृश्य देखने के लिए कौन-सा दर्पण लगाया जाता है?",
+    "options": [
+      "समतल दर्पण",
+      "समतल लेंस",
+      "उत्तल दर्पण",
+      "अवतल दर्पण"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? वाहनों में पीछे का दृश्य देखने के लिए कौन-सा दर्पण लगाया जाता है?",
+    "options": [
+      "अवतल दर्पण",
+      "उत्तल दर्पण",
+      "समतल लेंस",
+      "समतल दर्पण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: वाहनों में पीछे का दृश्य देखने के लिए कौन-सा दर्पण लगाया जाता है?",
+    "options": [
+      "समतल लेंस",
+      "उत्तल दर्पण",
+      "अवतल दर्पण",
+      "समतल दर्पण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: वाहनों में पीछे का दृश्य देखने के लिए कौन-सा दर्पण लगाया जाता है?",
+    "options": [
+      "समतल दर्पण",
+      "समतल लेंस",
+      "अवतल दर्पण",
+      "उत्तल दर्पण"
+    ],
+    "a": 3
+  },
+  {
+    "q": "उत्तल दर्पण में प्रतिबिंब सामान्यतः कैसा बनता है?",
+    "options": [
+      "वास्तविक, उल्टा और बड़ा",
+      "आभासी, उल्टा और बड़ा",
+      "वास्तविक, सीधा और समान",
+      "आभासी, सीधा और छोटा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? उत्तल दर्पण में प्रतिबिंब सामान्यतः कैसा बनता है?",
+    "options": [
+      "आभासी, सीधा और छोटा",
+      "वास्तविक, सीधा और समान",
+      "वास्तविक, उल्टा और बड़ा",
+      "आभासी, उल्टा और बड़ा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: उत्तल दर्पण में प्रतिबिंब सामान्यतः कैसा बनता है?",
+    "options": [
+      "आभासी, उल्टा और बड़ा",
+      "आभासी, सीधा और छोटा",
+      "वास्तविक, सीधा और समान",
+      "वास्तविक, उल्टा और बड़ा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: उत्तल दर्पण में प्रतिबिंब सामान्यतः कैसा बनता है?",
+    "options": [
+      "वास्तविक, सीधा और समान",
+      "आभासी, उल्टा और बड़ा",
+      "वास्तविक, उल्टा और बड़ा",
+      "आभासी, सीधा और छोटा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "दर्पण सूत्र कौन-सा है?",
+    "options": [
+      "f = uv",
+      "1/f = 1/v + 1/u",
+      "f = u + v",
+      "1/f = 1/v - 1/u"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? दर्पण सूत्र कौन-सा है?",
+    "options": [
+      "1/f = 1/v + 1/u",
+      "1/f = 1/v - 1/u",
+      "f = uv",
+      "f = u + v"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: दर्पण सूत्र कौन-सा है?",
+    "options": [
+      "f = uv",
+      "1/f = 1/v - 1/u",
+      "f = u + v",
+      "1/f = 1/v + 1/u"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: दर्पण सूत्र कौन-सा है?",
+    "options": [
+      "f = u + v",
+      "1/f = 1/v - 1/u",
+      "1/f = 1/v + 1/u",
+      "f = uv"
+    ],
+    "a": 2
+  },
+  {
+    "q": "दर्पण में आवर्धन का सूत्र क्या है?",
+    "options": [
+      "m = -v/u",
+      "m = f/u",
+      "m = u/v",
+      "m = v/u"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? दर्पण में आवर्धन का सूत्र क्या है?",
+    "options": [
+      "m = -v/u",
+      "m = f/u",
+      "m = v/u",
+      "m = u/v"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: दर्पण में आवर्धन का सूत्र क्या है?",
+    "options": [
+      "m = f/u",
+      "m = u/v",
+      "m = -v/u",
+      "m = v/u"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: दर्पण में आवर्धन का सूत्र क्या है?",
+    "options": [
+      "m = f/u",
+      "m = -v/u",
+      "m = v/u",
+      "m = u/v"
+    ],
+    "a": 1
+  },
+  {
+    "q": "प्रकाश का अपवर्तन क्यों होता है?",
+    "options": [
+      "दर्पण के मुड़ने से",
+      "ताप बढ़ने से",
+      "माध्यम बदलने पर चाल बदलने से",
+      "प्रकाश का रंग बदलने से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? प्रकाश का अपवर्तन क्यों होता है?",
+    "options": [
+      "प्रकाश का रंग बदलने से",
+      "ताप बढ़ने से",
+      "माध्यम बदलने पर चाल बदलने से",
+      "दर्पण के मुड़ने से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: प्रकाश का अपवर्तन क्यों होता है?",
+    "options": [
+      "माध्यम बदलने पर चाल बदलने से",
+      "प्रकाश का रंग बदलने से",
+      "दर्पण के मुड़ने से",
+      "ताप बढ़ने से"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: प्रकाश का अपवर्तन क्यों होता है?",
+    "options": [
+      "प्रकाश का रंग बदलने से",
+      "ताप बढ़ने से",
+      "माध्यम बदलने पर चाल बदलने से",
+      "दर्पण के मुड़ने से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "वायु से काँच में जाने पर किरण सामान्यतः किस ओर मुड़ती है?",
+    "options": [
+      "अभिलंब से दूर",
+      "बिना मुड़े",
+      "दर्पण की ओर",
+      "अभिलंब की ओर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? वायु से काँच में जाने पर किरण सामान्यतः किस ओर मुड़ती है?",
+    "options": [
+      "अभिलंब की ओर",
+      "दर्पण की ओर",
+      "बिना मुड़े",
+      "अभिलंब से दूर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: वायु से काँच में जाने पर किरण सामान्यतः किस ओर मुड़ती है?",
+    "options": [
+      "अभिलंब से दूर",
+      "दर्पण की ओर",
+      "बिना मुड़े",
+      "अभिलंब की ओर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: वायु से काँच में जाने पर किरण सामान्यतः किस ओर मुड़ती है?",
+    "options": [
+      "दर्पण की ओर",
+      "अभिलंब से दूर",
+      "बिना मुड़े",
+      "अभिलंब की ओर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "काँच से वायु में जाने पर किरण सामान्यतः किस ओर मुड़ती है?",
+    "options": [
+      "हमेशा सीधी",
+      "मुख्य अक्ष की ओर",
+      "अभिलंब से दूर",
+      "अभिलंब की ओर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? काँच से वायु में जाने पर किरण सामान्यतः किस ओर मुड़ती है?",
+    "options": [
+      "मुख्य अक्ष की ओर",
+      "अभिलंब से दूर",
+      "हमेशा सीधी",
+      "अभिलंब की ओर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: काँच से वायु में जाने पर किरण सामान्यतः किस ओर मुड़ती है?",
+    "options": [
+      "अभिलंब से दूर",
+      "मुख्य अक्ष की ओर",
+      "अभिलंब की ओर",
+      "हमेशा सीधी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: काँच से वायु में जाने पर किरण सामान्यतः किस ओर मुड़ती है?",
+    "options": [
+      "मुख्य अक्ष की ओर",
+      "हमेशा सीधी",
+      "अभिलंब से दूर",
+      "अभिलंब की ओर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "अपवर्तन के नियम को किस नाम से जाना जाता है?",
+    "options": [
+      "फैराडे का नियम",
+      "स्नेल का नियम",
+      "ओम का नियम",
+      "न्यूटन का नियम"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? अपवर्तन के नियम को किस नाम से जाना जाता है?",
+    "options": [
+      "स्नेल का नियम",
+      "फैराडे का नियम",
+      "न्यूटन का नियम",
+      "ओम का नियम"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: अपवर्तन के नियम को किस नाम से जाना जाता है?",
+    "options": [
+      "स्नेल का नियम",
+      "न्यूटन का नियम",
+      "ओम का नियम",
+      "फैराडे का नियम"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: अपवर्तन के नियम को किस नाम से जाना जाता है?",
+    "options": [
+      "न्यूटन का नियम",
+      "ओम का नियम",
+      "फैराडे का नियम",
+      "स्नेल का नियम"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निरपेक्ष अपवर्तनांक का सूत्र क्या है?",
+    "options": [
+      "n = v/c",
+      "n = c + v",
+      "n = c/v",
+      "n = c × v"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? निरपेक्ष अपवर्तनांक का सूत्र क्या है?",
+    "options": [
+      "n = v/c",
+      "n = c/v",
+      "n = c × v",
+      "n = c + v"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: निरपेक्ष अपवर्तनांक का सूत्र क्या है?",
+    "options": [
+      "n = c/v",
+      "n = c + v",
+      "n = c × v",
+      "n = v/c"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: निरपेक्ष अपवर्तनांक का सूत्र क्या है?",
+    "options": [
+      "n = c + v",
+      "n = v/c",
+      "n = c/v",
+      "n = c × v"
+    ],
+    "a": 2
+  },
+  {
+    "q": "उत्तल लेंस बीच में कैसा होता है?",
+    "options": [
+      "किनारों से मोटा",
+      "किनारों से पतला",
+      "समान मोटाई का",
+      "केवल एक ओर मोटा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? उत्तल लेंस बीच में कैसा होता है?",
+    "options": [
+      "किनारों से मोटा",
+      "केवल एक ओर मोटा",
+      "किनारों से पतला",
+      "समान मोटाई का"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: उत्तल लेंस बीच में कैसा होता है?",
+    "options": [
+      "किनारों से मोटा",
+      "केवल एक ओर मोटा",
+      "किनारों से पतला",
+      "समान मोटाई का"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: उत्तल लेंस बीच में कैसा होता है?",
+    "options": [
+      "किनारों से पतला",
+      "किनारों से मोटा",
+      "केवल एक ओर मोटा",
+      "समान मोटाई का"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अवतल लेंस बीच में कैसा होता है?",
+    "options": [
+      "समान मोटाई का",
+      "किनारों से पतला",
+      "किनारों से मोटा",
+      "दोनों सिरों पर नुकीला"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? अवतल लेंस बीच में कैसा होता है?",
+    "options": [
+      "किनारों से मोटा",
+      "दोनों सिरों पर नुकीला",
+      "किनारों से पतला",
+      "समान मोटाई का"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: अवतल लेंस बीच में कैसा होता है?",
+    "options": [
+      "समान मोटाई का",
+      "किनारों से पतला",
+      "किनारों से मोटा",
+      "दोनों सिरों पर नुकीला"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: अवतल लेंस बीच में कैसा होता है?",
+    "options": [
+      "समान मोटाई का",
+      "दोनों सिरों पर नुकीला",
+      "किनारों से मोटा",
+      "किनारों से पतला"
+    ],
+    "a": 3
+  },
+  {
+    "q": "उत्तल लेंस किस प्रकार का लेंस है?",
+    "options": [
+      "अपसारी",
+      "समतल",
+      "परावर्तक",
+      "अभिसारी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? उत्तल लेंस किस प्रकार का लेंस है?",
+    "options": [
+      "अभिसारी",
+      "समतल",
+      "परावर्तक",
+      "अपसारी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: उत्तल लेंस किस प्रकार का लेंस है?",
+    "options": [
+      "परावर्तक",
+      "अभिसारी",
+      "समतल",
+      "अपसारी"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: उत्तल लेंस किस प्रकार का लेंस है?",
+    "options": [
+      "परावर्तक",
+      "अभिसारी",
+      "समतल",
+      "अपसारी"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अवतल लेंस किस प्रकार का लेंस है?",
+    "options": [
+      "परावर्तक",
+      "अभिसारी",
+      "अपसारी",
+      "समतल"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? अवतल लेंस किस प्रकार का लेंस है?",
+    "options": [
+      "परावर्तक",
+      "अभिसारी",
+      "समतल",
+      "अपसारी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: अवतल लेंस किस प्रकार का लेंस है?",
+    "options": [
+      "अभिसारी",
+      "अपसारी",
+      "परावर्तक",
+      "समतल"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: अवतल लेंस किस प्रकार का लेंस है?",
+    "options": [
+      "परावर्तक",
+      "अपसारी",
+      "अभिसारी",
+      "समतल"
+    ],
+    "a": 1
+  },
+  {
+    "q": "लेंस की क्षमता की SI इकाई क्या है?",
+    "options": [
+      "डायोप्टर",
+      "न्यूटन",
+      "मीटर",
+      "जूल"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? लेंस की क्षमता की SI इकाई क्या है?",
+    "options": [
+      "जूल",
+      "न्यूटन",
+      "डायोप्टर",
+      "मीटर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: लेंस की क्षमता की SI इकाई क्या है?",
+    "options": [
+      "न्यूटन",
+      "जूल",
+      "मीटर",
+      "डायोप्टर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: लेंस की क्षमता की SI इकाई क्या है?",
+    "options": [
+      "न्यूटन",
+      "डायोप्टर",
+      "मीटर",
+      "जूल"
+    ],
+    "a": 1
+  },
+  {
+    "q": "लेंस क्षमता का सूत्र क्या है?",
+    "options": [
+      "P = 1/f (f मीटर में)",
+      "P = f",
+      "P = f²",
+      "P = 1/f²"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? लेंस क्षमता का सूत्र क्या है?",
+    "options": [
+      "P = 1/f²",
+      "P = f²",
+      "P = 1/f (f मीटर में)",
+      "P = f"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: लेंस क्षमता का सूत्र क्या है?",
+    "options": [
+      "P = f²",
+      "P = 1/f²",
+      "P = f",
+      "P = 1/f (f मीटर में)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: लेंस क्षमता का सूत्र क्या है?",
+    "options": [
+      "P = f",
+      "P = f²",
+      "P = 1/f²",
+      "P = 1/f (f मीटर में)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "उत्तल लेंस की क्षमता का चिह्न कैसा होता है?",
+    "options": [
+      "ऋणात्मक",
+      "अनंत",
+      "शून्य",
+      "धनात्मक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? उत्तल लेंस की क्षमता का चिह्न कैसा होता है?",
+    "options": [
+      "धनात्मक",
+      "ऋणात्मक",
+      "शून्य",
+      "अनंत"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: उत्तल लेंस की क्षमता का चिह्न कैसा होता है?",
+    "options": [
+      "ऋणात्मक",
+      "अनंत",
+      "शून्य",
+      "धनात्मक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: उत्तल लेंस की क्षमता का चिह्न कैसा होता है?",
+    "options": [
+      "धनात्मक",
+      "शून्य",
+      "ऋणात्मक",
+      "अनंत"
+    ],
+    "a": 0
+  },
+  {
+    "q": "अवतल लेंस की क्षमता का चिह्न कैसा होता है?",
+    "options": [
+      "धनात्मक",
+      "ऋणात्मक",
+      "शून्य",
+      "हमेशा अनंत"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? अवतल लेंस की क्षमता का चिह्न कैसा होता है?",
+    "options": [
+      "धनात्मक",
+      "ऋणात्मक",
+      "शून्य",
+      "हमेशा अनंत"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: अवतल लेंस की क्षमता का चिह्न कैसा होता है?",
+    "options": [
+      "ऋणात्मक",
+      "धनात्मक",
+      "हमेशा अनंत",
+      "शून्य"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: अवतल लेंस की क्षमता का चिह्न कैसा होता है?",
+    "options": [
+      "ऋणात्मक",
+      "शून्य",
+      "हमेशा अनंत",
+      "धनात्मक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "लेंस सूत्र कौन-सा है?",
+    "options": [
+      "f = uv",
+      "f = u + v",
+      "1/f = 1/v + 1/u",
+      "1/f = 1/v - 1/u"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? लेंस सूत्र कौन-सा है?",
+    "options": [
+      "1/f = 1/v + 1/u",
+      "f = uv",
+      "1/f = 1/v - 1/u",
+      "f = u + v"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: लेंस सूत्र कौन-सा है?",
+    "options": [
+      "f = uv",
+      "f = u + v",
+      "1/f = 1/v + 1/u",
+      "1/f = 1/v - 1/u"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: लेंस सूत्र कौन-सा है?",
+    "options": [
+      "1/f = 1/v - 1/u",
+      "f = u + v",
+      "f = uv",
+      "1/f = 1/v + 1/u"
+    ],
+    "a": 0
+  },
+  {
+    "q": "वास्तविक प्रतिबिंब को पर्दे पर प्राप्त किया जा सकता है?",
+    "options": [
+      "नहीं",
+      "केवल उत्तल दर्पण से",
+      "केवल अंधेरे में नहीं",
+      "हाँ"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? वास्तविक प्रतिबिंब को पर्दे पर प्राप्त किया जा सकता है?",
+    "options": [
+      "हाँ",
+      "केवल उत्तल दर्पण से",
+      "नहीं",
+      "केवल अंधेरे में नहीं"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: वास्तविक प्रतिबिंब को पर्दे पर प्राप्त किया जा सकता है?",
+    "options": [
+      "केवल अंधेरे में नहीं",
+      "हाँ",
+      "केवल उत्तल दर्पण से",
+      "नहीं"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: वास्तविक प्रतिबिंब को पर्दे पर प्राप्त किया जा सकता है?",
+    "options": [
+      "नहीं",
+      "हाँ",
+      "केवल उत्तल दर्पण से",
+      "केवल अंधेरे में नहीं"
+    ],
+    "a": 1
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

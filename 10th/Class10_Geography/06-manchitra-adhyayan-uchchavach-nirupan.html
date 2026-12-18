@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "मानचित्र पर धरातल की ऊँचाई और आकृति दिखाने की प्रक्रिया क्या कहलाती है?",
+    "options": [
+      "उच्चावच निरूपण",
+      "जनगणना",
+      "भूमि मापन कर",
+      "मौसम पूर्वानुमान"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — मानचित्र पर धरातल की ऊँचाई और आकृति दिखाने की प्रक्रिया क्या कहलाती है?",
+    "options": [
+      "भूमि मापन कर",
+      "जनगणना",
+      "मौसम पूर्वानुमान",
+      "उच्चावच निरूपण"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: मानचित्र पर धरातल की ऊँचाई और आकृति दिखाने की प्रक्रिया क्या कहलाती है?",
+    "options": [
+      "भूमि मापन कर",
+      "मौसम पूर्वानुमान",
+      "जनगणना",
+      "उच्चावच निरूपण"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? मानचित्र पर धरातल की ऊँचाई और आकृति दिखाने की प्रक्रिया क्या कहलाती है?",
+    "options": [
+      "जनगणना",
+      "भूमि मापन कर",
+      "उच्चावच निरूपण",
+      "मौसम पूर्वानुमान"
+    ],
+    "a": 2
+  },
+  {
+    "q": "समोच्च रेखा किसे कहते हैं?",
+    "options": [
+      "नदी की धारा",
+      "समान जनसंख्या की सीमा",
+      "समान ऊँचाई वाले स्थानों को जोड़ने वाली रेखा",
+      "समान वर्षा वाले स्थानों की रेखा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — समोच्च रेखा किसे कहते हैं?",
+    "options": [
+      "नदी की धारा",
+      "समान ऊँचाई वाले स्थानों को जोड़ने वाली रेखा",
+      "समान वर्षा वाले स्थानों की रेखा",
+      "समान जनसंख्या की सीमा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: समोच्च रेखा किसे कहते हैं?",
+    "options": [
+      "समान जनसंख्या की सीमा",
+      "समान ऊँचाई वाले स्थानों को जोड़ने वाली रेखा",
+      "समान वर्षा वाले स्थानों की रेखा",
+      "नदी की धारा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? समोच्च रेखा किसे कहते हैं?",
+    "options": [
+      "समान ऊँचाई वाले स्थानों को जोड़ने वाली रेखा",
+      "नदी की धारा",
+      "समान जनसंख्या की सीमा",
+      "समान वर्षा वाले स्थानों की रेखा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "समोच्च रेखाओं के बीच ऊर्ध्वाधर ऊँचाई का अंतर क्या कहलाता है?",
+    "options": [
+      "क्षैतिज पैमाना",
+      "दिशा सूचक",
+      "समोच्च अंतराल",
+      "मानचित्र शीर्षक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — समोच्च रेखाओं के बीच ऊर्ध्वाधर ऊँचाई का अंतर क्या कहलाता है?",
+    "options": [
+      "समोच्च अंतराल",
+      "मानचित्र शीर्षक",
+      "दिशा सूचक",
+      "क्षैतिज पैमाना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: समोच्च रेखाओं के बीच ऊर्ध्वाधर ऊँचाई का अंतर क्या कहलाता है?",
+    "options": [
+      "क्षैतिज पैमाना",
+      "समोच्च अंतराल",
+      "मानचित्र शीर्षक",
+      "दिशा सूचक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? समोच्च रेखाओं के बीच ऊर्ध्वाधर ऊँचाई का अंतर क्या कहलाता है?",
+    "options": [
+      "मानचित्र शीर्षक",
+      "दिशा सूचक",
+      "समोच्च अंतराल",
+      "क्षैतिज पैमाना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "समोच्च रेखाएँ सामान्यतः कैसी होती हैं?",
+    "options": [
+      "हमेशा सीधी समानांतर रेखाएँ",
+      "बंद वक्र रेखाएँ",
+      "केवल बिंदु",
+      "केवल तीर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — समोच्च रेखाएँ सामान्यतः कैसी होती हैं?",
+    "options": [
+      "केवल बिंदु",
+      "हमेशा सीधी समानांतर रेखाएँ",
+      "बंद वक्र रेखाएँ",
+      "केवल तीर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: समोच्च रेखाएँ सामान्यतः कैसी होती हैं?",
+    "options": [
+      "बंद वक्र रेखाएँ",
+      "हमेशा सीधी समानांतर रेखाएँ",
+      "केवल बिंदु",
+      "केवल तीर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? समोच्च रेखाएँ सामान्यतः कैसी होती हैं?",
+    "options": [
+      "हमेशा सीधी समानांतर रेखाएँ",
+      "केवल बिंदु",
+      "बंद वक्र रेखाएँ",
+      "केवल तीर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "समोच्च रेखाएँ एक-दूसरे को सामान्यतः क्यों नहीं काटतीं?",
+    "options": [
+      "क्योंकि पैमाना नहीं होता",
+      "क्योंकि मानचित्र सपाट है",
+      "एक बिंदु की एक ही ऊँचाई होती है",
+      "क्योंकि नदियाँ नहीं होतीं"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — समोच्च रेखाएँ एक-दूसरे को सामान्यतः क्यों नहीं काटतीं?",
+    "options": [
+      "क्योंकि पैमाना नहीं होता",
+      "क्योंकि मानचित्र सपाट है",
+      "क्योंकि नदियाँ नहीं होतीं",
+      "एक बिंदु की एक ही ऊँचाई होती है"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: समोच्च रेखाएँ एक-दूसरे को सामान्यतः क्यों नहीं काटतीं?",
+    "options": [
+      "क्योंकि पैमाना नहीं होता",
+      "क्योंकि मानचित्र सपाट है",
+      "एक बिंदु की एक ही ऊँचाई होती है",
+      "क्योंकि नदियाँ नहीं होतीं"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? समोच्च रेखाएँ एक-दूसरे को सामान्यतः क्यों नहीं काटतीं?",
+    "options": [
+      "एक बिंदु की एक ही ऊँचाई होती है",
+      "क्योंकि मानचित्र सपाट है",
+      "क्योंकि पैमाना नहीं होता",
+      "क्योंकि नदियाँ नहीं होतीं"
+    ],
+    "a": 0
+  },
+  {
+    "q": "समोच्च रेखाएँ बहुत पास-पास हों तो ढाल कैसी होती है?",
+    "options": [
+      "समतल भूमि",
+      "तीव्र ढाल",
+      "समुद्र तल",
+      "मंद ढाल"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — समोच्च रेखाएँ बहुत पास-पास हों तो ढाल कैसी होती है?",
+    "options": [
+      "समतल भूमि",
+      "समुद्र तल",
+      "तीव्र ढाल",
+      "मंद ढाल"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: समोच्च रेखाएँ बहुत पास-पास हों तो ढाल कैसी होती है?",
+    "options": [
+      "समुद्र तल",
+      "मंद ढाल",
+      "समतल भूमि",
+      "तीव्र ढाल"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? समोच्च रेखाएँ बहुत पास-पास हों तो ढाल कैसी होती है?",
+    "options": [
+      "समतल भूमि",
+      "तीव्र ढाल",
+      "समुद्र तल",
+      "मंद ढाल"
+    ],
+    "a": 1
+  },
+  {
+    "q": "समोच्च रेखाएँ दूर-दूर हों तो ढाल कैसी होती है?",
+    "options": [
+      "मंद ढाल",
+      "खड़ी चट्टान",
+      "तीव्र ढाल",
+      "ऊर्ध्वाधर दीवार"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — समोच्च रेखाएँ दूर-दूर हों तो ढाल कैसी होती है?",
+    "options": [
+      "खड़ी चट्टान",
+      "तीव्र ढाल",
+      "मंद ढाल",
+      "ऊर्ध्वाधर दीवार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: समोच्च रेखाएँ दूर-दूर हों तो ढाल कैसी होती है?",
+    "options": [
+      "खड़ी चट्टान",
+      "तीव्र ढाल",
+      "ऊर्ध्वाधर दीवार",
+      "मंद ढाल"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? समोच्च रेखाएँ दूर-दूर हों तो ढाल कैसी होती है?",
+    "options": [
+      "ऊर्ध्वाधर दीवार",
+      "तीव्र ढाल",
+      "मंद ढाल",
+      "खड़ी चट्टान"
+    ],
+    "a": 2
+  },
+  {
+    "q": "एक-दूसरे के निकट बंद समोच्च वृत्त ऊँचाई की ओर बढ़ते हों तो क्या दर्शाते हैं?",
+    "options": [
+      "पहाड़ी या शिखर",
+      "समुद्र",
+      "मैदान",
+      "घाटी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — एक-दूसरे के निकट बंद समोच्च वृत्त ऊँचाई की ओर बढ़ते हों तो क्या दर्शाते हैं?",
+    "options": [
+      "पहाड़ी या शिखर",
+      "घाटी",
+      "मैदान",
+      "समुद्र"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: एक-दूसरे के निकट बंद समोच्च वृत्त ऊँचाई की ओर बढ़ते हों तो क्या दर्शाते हैं?",
+    "options": [
+      "समुद्र",
+      "मैदान",
+      "पहाड़ी या शिखर",
+      "घाटी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? एक-दूसरे के निकट बंद समोच्च वृत्त ऊँचाई की ओर बढ़ते हों तो क्या दर्शाते हैं?",
+    "options": [
+      "पहाड़ी या शिखर",
+      "मैदान",
+      "घाटी",
+      "समुद्र"
+    ],
+    "a": 0
+  },
+  {
+    "q": "समोच्च रेखाओं का V आकार यदि ऊँचाई की ओर इंगित करे तो सामान्यतः क्या दर्शाता है?",
+    "options": [
+      "पठार का समतल भाग",
+      "घाटी",
+      "रेगिस्तान",
+      "शिखर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — समोच्च रेखाओं का V आकार यदि ऊँचाई की ओर इंगित करे तो सामान्यतः क्या दर्शाता है?",
+    "options": [
+      "पठार का समतल भाग",
+      "रेगिस्तान",
+      "घाटी",
+      "शिखर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: समोच्च रेखाओं का V आकार यदि ऊँचाई की ओर इंगित करे तो सामान्यतः क्या दर्शाता है?",
+    "options": [
+      "घाटी",
+      "रेगिस्तान",
+      "पठार का समतल भाग",
+      "शिखर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? समोच्च रेखाओं का V आकार यदि ऊँचाई की ओर इंगित करे तो सामान्यतः क्या दर्शाता है?",
+    "options": [
+      "पठार का समतल भाग",
+      "रेगिस्तान",
+      "शिखर",
+      "घाटी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "समोच्च रेखाओं का V आकार यदि नीचे की ओर इंगित करे तो सामान्यतः क्या दर्शाता है?",
+    "options": [
+      "समुद्र तट",
+      "रेतीला मैदान",
+      "पहाड़ी शिखर",
+      "जलधारा/घाटी की दिशा का संकेत"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — समोच्च रेखाओं का V आकार यदि नीचे की ओर इंगित करे तो सामान्यतः क्या दर्शाता है?",
+    "options": [
+      "पहाड़ी शिखर",
+      "रेतीला मैदान",
+      "समुद्र तट",
+      "जलधारा/घाटी की दिशा का संकेत"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: समोच्च रेखाओं का V आकार यदि नीचे की ओर इंगित करे तो सामान्यतः क्या दर्शाता है?",
+    "options": [
+      "समुद्र तट",
+      "पहाड़ी शिखर",
+      "रेतीला मैदान",
+      "जलधारा/घाटी की दिशा का संकेत"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? समोच्च रेखाओं का V आकार यदि नीचे की ओर इंगित करे तो सामान्यतः क्या दर्शाता है?",
+    "options": [
+      "जलधारा/घाटी की दिशा का संकेत",
+      "पहाड़ी शिखर",
+      "समुद्र तट",
+      "रेतीला मैदान"
+    ],
+    "a": 0
+  },
+  {
+    "q": "समोच्च रेखाओं से किसका अनुमान लगाया जा सकता है?",
+    "options": [
+      "जनसंख्या की भाषा",
+      "ढाल और धरातलीय स्वरूप",
+      "मृदा का रासायनिक सूत्र",
+      "वस्तुओं की कीमत"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — समोच्च रेखाओं से किसका अनुमान लगाया जा सकता है?",
+    "options": [
+      "ढाल और धरातलीय स्वरूप",
+      "मृदा का रासायनिक सूत्र",
+      "जनसंख्या की भाषा",
+      "वस्तुओं की कीमत"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: समोच्च रेखाओं से किसका अनुमान लगाया जा सकता है?",
+    "options": [
+      "मृदा का रासायनिक सूत्र",
+      "ढाल और धरातलीय स्वरूप",
+      "वस्तुओं की कीमत",
+      "जनसंख्या की भाषा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? समोच्च रेखाओं से किसका अनुमान लगाया जा सकता है?",
+    "options": [
+      "ढाल और धरातलीय स्वरूप",
+      "वस्तुओं की कीमत",
+      "जनसंख्या की भाषा",
+      "मृदा का रासायनिक सूत्र"
+    ],
+    "a": 0
+  },
+  {
+    "q": "मानचित्र में पैमाना क्या बताता है?",
+    "options": [
+      "वर्षा की मात्रा",
+      "मानचित्र दूरी और वास्तविक दूरी का अनुपात",
+      "भूमि का स्वामित्व",
+      "उत्तर दिशा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — मानचित्र में पैमाना क्या बताता है?",
+    "options": [
+      "उत्तर दिशा",
+      "वर्षा की मात्रा",
+      "भूमि का स्वामित्व",
+      "मानचित्र दूरी और वास्तविक दूरी का अनुपात"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: मानचित्र में पैमाना क्या बताता है?",
+    "options": [
+      "मानचित्र दूरी और वास्तविक दूरी का अनुपात",
+      "भूमि का स्वामित्व",
+      "उत्तर दिशा",
+      "वर्षा की मात्रा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? मानचित्र में पैमाना क्या बताता है?",
+    "options": [
+      "भूमि का स्वामित्व",
+      "वर्षा की मात्रा",
+      "मानचित्र दूरी और वास्तविक दूरी का अनुपात",
+      "उत्तर दिशा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "मानचित्र में उत्तर दिशा दिखाने के लिए किसका उपयोग किया जाता है?",
+    "options": [
+      "उत्तर संकेतक",
+      "समोच्च अंतराल",
+      "रंग सूचक",
+      "दूरी आलेख"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — मानचित्र में उत्तर दिशा दिखाने के लिए किसका उपयोग किया जाता है?",
+    "options": [
+      "दूरी आलेख",
+      "समोच्च अंतराल",
+      "उत्तर संकेतक",
+      "रंग सूचक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: मानचित्र में उत्तर दिशा दिखाने के लिए किसका उपयोग किया जाता है?",
+    "options": [
+      "दूरी आलेख",
+      "समोच्च अंतराल",
+      "रंग सूचक",
+      "उत्तर संकेतक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? मानचित्र में उत्तर दिशा दिखाने के लिए किसका उपयोग किया जाता है?",
+    "options": [
+      "समोच्च अंतराल",
+      "उत्तर संकेतक",
+      "दूरी आलेख",
+      "रंग सूचक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "स्थलाकृतिक मानचित्र में प्राकृतिक और सांस्कृतिक विशेषताएँ क्या दर्शाती हैं?",
+    "options": [
+      "केवल जनसंख्या आयु",
+      "केवल मुद्रा",
+      "केवल राजनीतिक भाषण",
+      "नदियाँ, पहाड़, सड़कें और बस्तियाँ"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — स्थलाकृतिक मानचित्र में प्राकृतिक और सांस्कृतिक विशेषताएँ क्या दर्शाती हैं?",
+    "options": [
+      "नदियाँ, पहाड़, सड़कें और बस्तियाँ",
+      "केवल राजनीतिक भाषण",
+      "केवल जनसंख्या आयु",
+      "केवल मुद्रा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: स्थलाकृतिक मानचित्र में प्राकृतिक और सांस्कृतिक विशेषताएँ क्या दर्शाती हैं?",
+    "options": [
+      "केवल मुद्रा",
+      "केवल जनसंख्या आयु",
+      "केवल राजनीतिक भाषण",
+      "नदियाँ, पहाड़, सड़कें और बस्तियाँ"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? स्थलाकृतिक मानचित्र में प्राकृतिक और सांस्कृतिक विशेषताएँ क्या दर्शाती हैं?",
+    "options": [
+      "केवल जनसंख्या आयु",
+      "केवल राजनीतिक भाषण",
+      "नदियाँ, पहाड़, सड़कें और बस्तियाँ",
+      "केवल मुद्रा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "नदी घाटी का आकार समोच्च मानचित्र पर किससे पहचाना जा सकता है?",
+    "options": [
+      "सीधी क्षैतिज रेखाओं से",
+      "बिना किसी रेखा के",
+      "V आकार की समोच्च रेखाओं से",
+      "वृत्ताकार समोच्च से ही"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — नदी घाटी का आकार समोच्च मानचित्र पर किससे पहचाना जा सकता है?",
+    "options": [
+      "सीधी क्षैतिज रेखाओं से",
+      "बिना किसी रेखा के",
+      "वृत्ताकार समोच्च से ही",
+      "V आकार की समोच्च रेखाओं से"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: नदी घाटी का आकार समोच्च मानचित्र पर किससे पहचाना जा सकता है?",
+    "options": [
+      "सीधी क्षैतिज रेखाओं से",
+      "V आकार की समोच्च रेखाओं से",
+      "वृत्ताकार समोच्च से ही",
+      "बिना किसी रेखा के"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? नदी घाटी का आकार समोच्च मानचित्र पर किससे पहचाना जा सकता है?",
+    "options": [
+      "बिना किसी रेखा के",
+      "वृत्ताकार समोच्च से ही",
+      "सीधी क्षैतिज रेखाओं से",
+      "V आकार की समोच्च रेखाओं से"
+    ],
+    "a": 3
+  },
+  {
+    "q": "समोच्च रेखाओं का अंतराल मानचित्र पर समान क्यों रखा जाता है?",
+    "options": [
+      "रंग भरने के लिए",
+      "दिशा बदलने के लिए",
+      "जनसंख्या बताने के लिए",
+      "ऊँचाइयों की तुलना स्पष्ट रखने के लिए"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — समोच्च रेखाओं का अंतराल मानचित्र पर समान क्यों रखा जाता है?",
+    "options": [
+      "ऊँचाइयों की तुलना स्पष्ट रखने के लिए",
+      "दिशा बदलने के लिए",
+      "रंग भरने के लिए",
+      "जनसंख्या बताने के लिए"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: समोच्च रेखाओं का अंतराल मानचित्र पर समान क्यों रखा जाता है?",
+    "options": [
+      "दिशा बदलने के लिए",
+      "जनसंख्या बताने के लिए",
+      "रंग भरने के लिए",
+      "ऊँचाइयों की तुलना स्पष्ट रखने के लिए"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? समोच्च रेखाओं का अंतराल मानचित्र पर समान क्यों रखा जाता है?",
+    "options": [
+      "दिशा बदलने के लिए",
+      "जनसंख्या बताने के लिए",
+      "ऊँचाइयों की तुलना स्पष्ट रखने के लिए",
+      "रंग भरने के लिए"
+    ],
+    "a": 2
+  },
+  {
+    "q": "यदि दो समोच्च रेखाओं के बीच ऊँचाई का अंतर 20 मीटर है, तो समोच्च अंतराल कितना है?",
+    "options": [
+      "20 मीटर",
+      "100 मीटर",
+      "10 मीटर",
+      "40 मीटर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — यदि दो समोच्च रेखाओं के बीच ऊँचाई का अंतर 20 मीटर है, तो समोच्च अंतराल कितना है?",
+    "options": [
+      "100 मीटर",
+      "40 मीटर",
+      "20 मीटर",
+      "10 मीटर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: यदि दो समोच्च रेखाओं के बीच ऊँचाई का अंतर 20 मीटर है, तो समोच्च अंतराल कितना है?",
+    "options": [
+      "20 मीटर",
+      "100 मीटर",
+      "10 मीटर",
+      "40 मीटर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? यदि दो समोच्च रेखाओं के बीच ऊँचाई का अंतर 20 मीटर है, तो समोच्च अंतराल कितना है?",
+    "options": [
+      "20 मीटर",
+      "10 मीटर",
+      "40 मीटर",
+      "100 मीटर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "मानचित्र पर 1:50,000 पैमाने का अर्थ क्या है?",
+    "options": [
+      "पैमाना 1 किलोमीटर",
+      "1 इकाई = 50 इकाई",
+      "मानचित्र की 1 इकाई जमीन की 50,000 समान इकाइयों के बराबर",
+      "50,000 इकाई = 1 इकाई जमीन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — मानचित्र पर 1:50,000 पैमाने का अर्थ क्या है?",
+    "options": [
+      "50,000 इकाई = 1 इकाई जमीन",
+      "1 इकाई = 50 इकाई",
+      "पैमाना 1 किलोमीटर",
+      "मानचित्र की 1 इकाई जमीन की 50,000 समान इकाइयों के बराबर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: मानचित्र पर 1:50,000 पैमाने का अर्थ क्या है?",
+    "options": [
+      "1 इकाई = 50 इकाई",
+      "पैमाना 1 किलोमीटर",
+      "50,000 इकाई = 1 इकाई जमीन",
+      "मानचित्र की 1 इकाई जमीन की 50,000 समान इकाइयों के बराबर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? मानचित्र पर 1:50,000 पैमाने का अर्थ क्या है?",
+    "options": [
+      "1 इकाई = 50 इकाई",
+      "पैमाना 1 किलोमीटर",
+      "50,000 इकाई = 1 इकाई जमीन",
+      "मानचित्र की 1 इकाई जमीन की 50,000 समान इकाइयों के बराबर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "समोच्च रेखाओं से पठार की पहचान कैसे होती है?",
+    "options": [
+      "समुद्र के भीतर ढाल",
+      "सभी दिशाओं में गहरी घाटी",
+      "ऊँचा अपेक्षाकृत समतल भाग और किनारों पर तीव्र ढाल",
+      "केवल रेत के टीले"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — समोच्च रेखाओं से पठार की पहचान कैसे होती है?",
+    "options": [
+      "समुद्र के भीतर ढाल",
+      "सभी दिशाओं में गहरी घाटी",
+      "ऊँचा अपेक्षाकृत समतल भाग और किनारों पर तीव्र ढाल",
+      "केवल रेत के टीले"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: समोच्च रेखाओं से पठार की पहचान कैसे होती है?",
+    "options": [
+      "केवल रेत के टीले",
+      "सभी दिशाओं में गहरी घाटी",
+      "ऊँचा अपेक्षाकृत समतल भाग और किनारों पर तीव्र ढाल",
+      "समुद्र के भीतर ढाल"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? समोच्च रेखाओं से पठार की पहचान कैसे होती है?",
+    "options": [
+      "सभी दिशाओं में गहरी घाटी",
+      "केवल रेत के टीले",
+      "समुद्र के भीतर ढाल",
+      "ऊँचा अपेक्षाकृत समतल भाग और किनारों पर तीव्र ढाल"
+    ],
+    "a": 3
+  },
+  {
+    "q": "समोच्च रेखाओं से कटक/रिज का संकेत क्या हो सकता है?",
+    "options": [
+      "गहरी झील",
+      "लंबा ऊँचा भू-भाग",
+      "समुद्री गर्त",
+      "समतल मैदान"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — समोच्च रेखाओं से कटक/रिज का संकेत क्या हो सकता है?",
+    "options": [
+      "गहरी झील",
+      "समतल मैदान",
+      "लंबा ऊँचा भू-भाग",
+      "समुद्री गर्त"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: समोच्च रेखाओं से कटक/रिज का संकेत क्या हो सकता है?",
+    "options": [
+      "लंबा ऊँचा भू-भाग",
+      "समुद्री गर्त",
+      "समतल मैदान",
+      "गहरी झील"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? समोच्च रेखाओं से कटक/रिज का संकेत क्या हो सकता है?",
+    "options": [
+      "लंबा ऊँचा भू-भाग",
+      "समुद्री गर्त",
+      "समतल मैदान",
+      "गहरी झील"
+    ],
+    "a": 0
+  },
+  {
+    "q": "मानचित्र में रंगों का प्रयोग किसलिए किया जाता है?",
+    "options": [
+      "पैमाना हटाने के लिए",
+      "दिशा छिपाने के लिए",
+      "विभिन्न भौगोलिक विशेषताओं को अलग दिखाने के लिए",
+      "मानचित्र छोटा करने के लिए"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — मानचित्र में रंगों का प्रयोग किसलिए किया जाता है?",
+    "options": [
+      "विभिन्न भौगोलिक विशेषताओं को अलग दिखाने के लिए",
+      "दिशा छिपाने के लिए",
+      "मानचित्र छोटा करने के लिए",
+      "पैमाना हटाने के लिए"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: मानचित्र में रंगों का प्रयोग किसलिए किया जाता है?",
+    "options": [
+      "दिशा छिपाने के लिए",
+      "विभिन्न भौगोलिक विशेषताओं को अलग दिखाने के लिए",
+      "पैमाना हटाने के लिए",
+      "मानचित्र छोटा करने के लिए"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? मानचित्र में रंगों का प्रयोग किसलिए किया जाता है?",
+    "options": [
+      "पैमाना हटाने के लिए",
+      "विभिन्न भौगोलिक विशेषताओं को अलग दिखाने के लिए",
+      "मानचित्र छोटा करने के लिए",
+      "दिशा छिपाने के लिए"
+    ],
+    "a": 1
+  },
+  {
+    "q": "नीले रंग का पारंपरिक मानचित्र संकेत सामान्यतः किसके लिए होता है?",
+    "options": [
+      "वन",
+      "रेत",
+      "जल निकाय",
+      "सड़क"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — नीले रंग का पारंपरिक मानचित्र संकेत सामान्यतः किसके लिए होता है?",
+    "options": [
+      "जल निकाय",
+      "रेत",
+      "वन",
+      "सड़क"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: नीले रंग का पारंपरिक मानचित्र संकेत सामान्यतः किसके लिए होता है?",
+    "options": [
+      "जल निकाय",
+      "सड़क",
+      "वन",
+      "रेत"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? नीले रंग का पारंपरिक मानचित्र संकेत सामान्यतः किसके लिए होता है?",
+    "options": [
+      "वन",
+      "रेत",
+      "सड़क",
+      "जल निकाय"
+    ],
+    "a": 3
+  },
+  {
+    "q": "हरे रंग का पारंपरिक मानचित्र संकेत सामान्यतः किसके लिए प्रयुक्त होता है?",
+    "options": [
+      "बर्फ",
+      "वनस्पति/वन क्षेत्र",
+      "जल निकाय",
+      "रेलमार्ग"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — हरे रंग का पारंपरिक मानचित्र संकेत सामान्यतः किसके लिए प्रयुक्त होता है?",
+    "options": [
+      "वनस्पति/वन क्षेत्र",
+      "जल निकाय",
+      "रेलमार्ग",
+      "बर्फ"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: हरे रंग का पारंपरिक मानचित्र संकेत सामान्यतः किसके लिए प्रयुक्त होता है?",
+    "options": [
+      "वनस्पति/वन क्षेत्र",
+      "रेलमार्ग",
+      "बर्फ",
+      "जल निकाय"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? हरे रंग का पारंपरिक मानचित्र संकेत सामान्यतः किसके लिए प्रयुक्त होता है?",
+    "options": [
+      "रेलमार्ग",
+      "बर्फ",
+      "जल निकाय",
+      "वनस्पति/वन क्षेत्र"
+    ],
+    "a": 3
+  },
+  {
+    "q": "स्थलाकृतिक मानचित्र का उपयोग किस कार्य में किया जा सकता है?",
+    "options": [
+      "केवल चुनाव परिणाम",
+      "केवल बैंकिंग",
+      "केवल भाषा सर्वेक्षण",
+      "भू-आकृति और मार्गों का अध्ययन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — स्थलाकृतिक मानचित्र का उपयोग किस कार्य में किया जा सकता है?",
+    "options": [
+      "भू-आकृति और मार्गों का अध्ययन",
+      "केवल भाषा सर्वेक्षण",
+      "केवल चुनाव परिणाम",
+      "केवल बैंकिंग"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: स्थलाकृतिक मानचित्र का उपयोग किस कार्य में किया जा सकता है?",
+    "options": [
+      "केवल भाषा सर्वेक्षण",
+      "केवल बैंकिंग",
+      "केवल चुनाव परिणाम",
+      "भू-आकृति और मार्गों का अध्ययन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? स्थलाकृतिक मानचित्र का उपयोग किस कार्य में किया जा सकता है?",
+    "options": [
+      "केवल बैंकिंग",
+      "केवल चुनाव परिणाम",
+      "केवल भाषा सर्वेक्षण",
+      "भू-आकृति और मार्गों का अध्ययन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "उच्चावच निरूपण की एक विधि कौन-सी है?",
+    "options": [
+      "जनगणना विधि",
+      "व्यापार संतुलन विधि",
+      "समोच्च रेखा विधि",
+      "वर्षा मापन विधि"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — उच्चावच निरूपण की एक विधि कौन-सी है?",
+    "options": [
+      "समोच्च रेखा विधि",
+      "व्यापार संतुलन विधि",
+      "वर्षा मापन विधि",
+      "जनगणना विधि"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: उच्चावच निरूपण की एक विधि कौन-सी है?",
+    "options": [
+      "वर्षा मापन विधि",
+      "जनगणना विधि",
+      "समोच्च रेखा विधि",
+      "व्यापार संतुलन विधि"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? उच्चावच निरूपण की एक विधि कौन-सी है?",
+    "options": [
+      "व्यापार संतुलन विधि",
+      "जनगणना विधि",
+      "समोच्च रेखा विधि",
+      "वर्षा मापन विधि"
+    ],
+    "a": 2
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

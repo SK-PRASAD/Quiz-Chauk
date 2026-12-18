@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk | अर्थशास्त्र अध्याय 5</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "रोजगार का अर्थ क्या है?",
+    "options": [
+      "केवल अवकाश",
+      "केवल बचत",
+      "केवल उपभोग",
+      "आय अर्जित करने के लिए किया गया कार्य"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए: रोजगार का अर्थ क्या है?",
+    "options": [
+      "केवल अवकाश",
+      "केवल उपभोग",
+      "केवल बचत",
+      "आय अर्जित करने के लिए किया गया कार्य"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? रोजगार का अर्थ क्या है?",
+    "options": [
+      "केवल अवकाश",
+      "आय अर्जित करने के लिए किया गया कार्य",
+      "केवल बचत",
+      "केवल उपभोग"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—रोजगार का अर्थ क्या है?",
+    "options": [
+      "केवल बचत",
+      "केवल अवकाश",
+      "आय अर्जित करने के लिए किया गया कार्य",
+      "केवल उपभोग"
+    ],
+    "a": 2
+  },
+  {
+    "q": "प्राथमिक क्षेत्र में रोजगार का उदाहरण क्या है?",
+    "options": [
+      "बैंकिंग",
+      "कार निर्माण",
+      "शिक्षण",
+      "कृषि कार्य"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए: प्राथमिक क्षेत्र में रोजगार का उदाहरण क्या है?",
+    "options": [
+      "शिक्षण",
+      "कार निर्माण",
+      "बैंकिंग",
+      "कृषि कार्य"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? प्राथमिक क्षेत्र में रोजगार का उदाहरण क्या है?",
+    "options": [
+      "कार निर्माण",
+      "शिक्षण",
+      "कृषि कार्य",
+      "बैंकिंग"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—प्राथमिक क्षेत्र में रोजगार का उदाहरण क्या है?",
+    "options": [
+      "कृषि कार्य",
+      "कार निर्माण",
+      "शिक्षण",
+      "बैंकिंग"
+    ],
+    "a": 0
+  },
+  {
+    "q": "द्वितीयक क्षेत्र में रोजगार का उदाहरण क्या है?",
+    "options": [
+      "खेती",
+      "विनिर्माण/उद्योग",
+      "बैंकिंग",
+      "मछली पकड़ना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए: द्वितीयक क्षेत्र में रोजगार का उदाहरण क्या है?",
+    "options": [
+      "बैंकिंग",
+      "खेती",
+      "मछली पकड़ना",
+      "विनिर्माण/उद्योग"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? द्वितीयक क्षेत्र में रोजगार का उदाहरण क्या है?",
+    "options": [
+      "बैंकिंग",
+      "खेती",
+      "मछली पकड़ना",
+      "विनिर्माण/उद्योग"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—द्वितीयक क्षेत्र में रोजगार का उदाहरण क्या है?",
+    "options": [
+      "मछली पकड़ना",
+      "खेती",
+      "बैंकिंग",
+      "विनिर्माण/उद्योग"
+    ],
+    "a": 3
+  },
+  {
+    "q": "तृतीयक क्षेत्र को अन्य किस नाम से जाना जाता है?",
+    "options": [
+      "सेवा क्षेत्र",
+      "घरेलू क्षेत्र",
+      "खनन क्षेत्र",
+      "कृषि क्षेत्र"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए: तृतीयक क्षेत्र को अन्य किस नाम से जाना जाता है?",
+    "options": [
+      "सेवा क्षेत्र",
+      "खनन क्षेत्र",
+      "कृषि क्षेत्र",
+      "घरेलू क्षेत्र"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? तृतीयक क्षेत्र को अन्य किस नाम से जाना जाता है?",
+    "options": [
+      "कृषि क्षेत्र",
+      "घरेलू क्षेत्र",
+      "खनन क्षेत्र",
+      "सेवा क्षेत्र"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—तृतीयक क्षेत्र को अन्य किस नाम से जाना जाता है?",
+    "options": [
+      "घरेलू क्षेत्र",
+      "कृषि क्षेत्र",
+      "खनन क्षेत्र",
+      "सेवा क्षेत्र"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सेवा क्षेत्र का उदाहरण कौन है?",
+    "options": [
+      "गेहूँ की खेती",
+      "कपड़ा बुनाई कारखाना",
+      "लौह अयस्क खनन",
+      "परिवहन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए: सेवा क्षेत्र का उदाहरण कौन है?",
+    "options": [
+      "परिवहन",
+      "कपड़ा बुनाई कारखाना",
+      "लौह अयस्क खनन",
+      "गेहूँ की खेती"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? सेवा क्षेत्र का उदाहरण कौन है?",
+    "options": [
+      "लौह अयस्क खनन",
+      "परिवहन",
+      "गेहूँ की खेती",
+      "कपड़ा बुनाई कारखाना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—सेवा क्षेत्र का उदाहरण कौन है?",
+    "options": [
+      "परिवहन",
+      "लौह अयस्क खनन",
+      "गेहूँ की खेती",
+      "कपड़ा बुनाई कारखाना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "स्वरोजगार का अर्थ क्या है?",
+    "options": [
+      "व्यक्ति का स्वयं का काम/उद्यम करना",
+      "बिना काम आय पाना",
+      "केवल पेंशन लेना",
+      "केवल सरकारी नौकरी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए: स्वरोजगार का अर्थ क्या है?",
+    "options": [
+      "केवल सरकारी नौकरी",
+      "व्यक्ति का स्वयं का काम/उद्यम करना",
+      "बिना काम आय पाना",
+      "केवल पेंशन लेना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? स्वरोजगार का अर्थ क्या है?",
+    "options": [
+      "बिना काम आय पाना",
+      "व्यक्ति का स्वयं का काम/उद्यम करना",
+      "केवल सरकारी नौकरी",
+      "केवल पेंशन लेना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—स्वरोजगार का अर्थ क्या है?",
+    "options": [
+      "केवल पेंशन लेना",
+      "व्यक्ति का स्वयं का काम/उद्यम करना",
+      "केवल सरकारी नौकरी",
+      "बिना काम आय पाना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "नियमित वेतनभोगी रोजगार में क्या मिलता है?",
+    "options": [
+      "केवल उपहार",
+      "केवल ब्याज",
+      "केवल फसल का हिस्सा",
+      "नियमित वेतन/मजदूरी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए: नियमित वेतनभोगी रोजगार में क्या मिलता है?",
+    "options": [
+      "केवल फसल का हिस्सा",
+      "केवल ब्याज",
+      "केवल उपहार",
+      "नियमित वेतन/मजदूरी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? नियमित वेतनभोगी रोजगार में क्या मिलता है?",
+    "options": [
+      "केवल उपहार",
+      "नियमित वेतन/मजदूरी",
+      "केवल ब्याज",
+      "केवल फसल का हिस्सा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—नियमित वेतनभोगी रोजगार में क्या मिलता है?",
+    "options": [
+      "केवल उपहार",
+      "केवल ब्याज",
+      "नियमित वेतन/मजदूरी",
+      "केवल फसल का हिस्सा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "असंगठित क्षेत्र की एक विशेषता क्या है?",
+    "options": [
+      "निश्चित वेतन हमेशा",
+      "रोजगार सुरक्षा और सामाजिक लाभ सीमित हो सकते हैं",
+      "हर कर्मचारी को पेंशन अनिवार्य",
+      "सभी काम सरकारी होते हैं"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए: असंगठित क्षेत्र की एक विशेषता क्या है?",
+    "options": [
+      "रोजगार सुरक्षा और सामाजिक लाभ सीमित हो सकते हैं",
+      "हर कर्मचारी को पेंशन अनिवार्य",
+      "सभी काम सरकारी होते हैं",
+      "निश्चित वेतन हमेशा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? असंगठित क्षेत्र की एक विशेषता क्या है?",
+    "options": [
+      "हर कर्मचारी को पेंशन अनिवार्य",
+      "रोजगार सुरक्षा और सामाजिक लाभ सीमित हो सकते हैं",
+      "सभी काम सरकारी होते हैं",
+      "निश्चित वेतन हमेशा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—असंगठित क्षेत्र की एक विशेषता क्या है?",
+    "options": [
+      "निश्चित वेतन हमेशा",
+      "हर कर्मचारी को पेंशन अनिवार्य",
+      "सभी काम सरकारी होते हैं",
+      "रोजगार सुरक्षा और सामाजिक लाभ सीमित हो सकते हैं"
+    ],
+    "a": 3
+  },
+  {
+    "q": "संगठित क्षेत्र में सामान्यतः क्या उपलब्ध होता है?",
+    "options": [
+      "केवल मौसमी काम",
+      "नियमित नियम और श्रम सुरक्षा",
+      "केवल पारिवारिक श्रम",
+      "कोई नियम नहीं"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए: संगठित क्षेत्र में सामान्यतः क्या उपलब्ध होता है?",
+    "options": [
+      "केवल मौसमी काम",
+      "केवल पारिवारिक श्रम",
+      "नियमित नियम और श्रम सुरक्षा",
+      "कोई नियम नहीं"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? संगठित क्षेत्र में सामान्यतः क्या उपलब्ध होता है?",
+    "options": [
+      "केवल पारिवारिक श्रम",
+      "कोई नियम नहीं",
+      "केवल मौसमी काम",
+      "नियमित नियम और श्रम सुरक्षा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—संगठित क्षेत्र में सामान्यतः क्या उपलब्ध होता है?",
+    "options": [
+      "कोई नियम नहीं",
+      "केवल पारिवारिक श्रम",
+      "नियमित नियम और श्रम सुरक्षा",
+      "केवल मौसमी काम"
+    ],
+    "a": 2
+  },
+  {
+    "q": "बेरोजगारी किस स्थिति को कहते हैं?",
+    "options": [
+      "काम करते हुए वेतन मिलना",
+      "अवकाश लेना",
+      "सेवानिवृत्ति के बाद पेंशन",
+      "काम करने की इच्छा और क्षमता के बावजूद काम न मिलना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए: बेरोजगारी किस स्थिति को कहते हैं?",
+    "options": [
+      "अवकाश लेना",
+      "काम करने की इच्छा और क्षमता के बावजूद काम न मिलना",
+      "काम करते हुए वेतन मिलना",
+      "सेवानिवृत्ति के बाद पेंशन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? बेरोजगारी किस स्थिति को कहते हैं?",
+    "options": [
+      "काम करने की इच्छा और क्षमता के बावजूद काम न मिलना",
+      "सेवानिवृत्ति के बाद पेंशन",
+      "अवकाश लेना",
+      "काम करते हुए वेतन मिलना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—बेरोजगारी किस स्थिति को कहते हैं?",
+    "options": [
+      "अवकाश लेना",
+      "सेवानिवृत्ति के बाद पेंशन",
+      "काम करते हुए वेतन मिलना",
+      "काम करने की इच्छा और क्षमता के बावजूद काम न मिलना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "मौसमी बेरोजगारी किस क्षेत्र में अधिक देखी जा सकती है?",
+    "options": [
+      "बैंकिंग",
+      "स्थायी सरकारी कार्यालय",
+      "कृषि",
+      "डाक सेवा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए: मौसमी बेरोजगारी किस क्षेत्र में अधिक देखी जा सकती है?",
+    "options": [
+      "बैंकिंग",
+      "स्थायी सरकारी कार्यालय",
+      "कृषि",
+      "डाक सेवा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? मौसमी बेरोजगारी किस क्षेत्र में अधिक देखी जा सकती है?",
+    "options": [
+      "कृषि",
+      "डाक सेवा",
+      "बैंकिंग",
+      "स्थायी सरकारी कार्यालय"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—मौसमी बेरोजगारी किस क्षेत्र में अधिक देखी जा सकती है?",
+    "options": [
+      "स्थायी सरकारी कार्यालय",
+      "बैंकिंग",
+      "डाक सेवा",
+      "कृषि"
+    ],
+    "a": 3
+  },
+  {
+    "q": "प्रच्छन्न बेरोजगारी का अर्थ क्या है?",
+    "options": [
+      "काम का केवल मौसम पर निर्भर होना",
+      "सभी को उच्च वेतन",
+      "कामगारों की कमी",
+      "जरूरत से अधिक लोग काम में लगे हों और कुछ हटाने पर उत्पादन न घटे"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए: प्रच्छन्न बेरोजगारी का अर्थ क्या है?",
+    "options": [
+      "काम का केवल मौसम पर निर्भर होना",
+      "कामगारों की कमी",
+      "सभी को उच्च वेतन",
+      "जरूरत से अधिक लोग काम में लगे हों और कुछ हटाने पर उत्पादन न घटे"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? प्रच्छन्न बेरोजगारी का अर्थ क्या है?",
+    "options": [
+      "काम का केवल मौसम पर निर्भर होना",
+      "सभी को उच्च वेतन",
+      "जरूरत से अधिक लोग काम में लगे हों और कुछ हटाने पर उत्पादन न घटे",
+      "कामगारों की कमी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—प्रच्छन्न बेरोजगारी का अर्थ क्या है?",
+    "options": [
+      "काम का केवल मौसम पर निर्भर होना",
+      "सभी को उच्च वेतन",
+      "जरूरत से अधिक लोग काम में लगे हों और कुछ हटाने पर उत्पादन न घटे",
+      "कामगारों की कमी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "शिक्षित बेरोजगारी किससे जुड़ी है?",
+    "options": [
+      "शिक्षित व्यक्तियों को उपयुक्त काम न मिलना",
+      "अशिक्षितों का प्रशिक्षण",
+      "कृषि उत्पादन",
+      "सेवानिवृत्ति"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए: शिक्षित बेरोजगारी किससे जुड़ी है?",
+    "options": [
+      "सेवानिवृत्ति",
+      "शिक्षित व्यक्तियों को उपयुक्त काम न मिलना",
+      "अशिक्षितों का प्रशिक्षण",
+      "कृषि उत्पादन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? शिक्षित बेरोजगारी किससे जुड़ी है?",
+    "options": [
+      "सेवानिवृत्ति",
+      "शिक्षित व्यक्तियों को उपयुक्त काम न मिलना",
+      "कृषि उत्पादन",
+      "अशिक्षितों का प्रशिक्षण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—शिक्षित बेरोजगारी किससे जुड़ी है?",
+    "options": [
+      "अशिक्षितों का प्रशिक्षण",
+      "शिक्षित व्यक्तियों को उपयुक्त काम न मिलना",
+      "कृषि उत्पादन",
+      "सेवानिवृत्ति"
+    ],
+    "a": 1
+  },
+  {
+    "q": "मानव पूँजी का निर्माण किससे होता है?",
+    "options": [
+      "केवल मुद्रा छापने से",
+      "केवल भूमि से",
+      "केवल मशीनों से",
+      "शिक्षा, प्रशिक्षण और स्वास्थ्य से"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए: मानव पूँजी का निर्माण किससे होता है?",
+    "options": [
+      "केवल भूमि से",
+      "केवल मशीनों से",
+      "शिक्षा, प्रशिक्षण और स्वास्थ्य से",
+      "केवल मुद्रा छापने से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? मानव पूँजी का निर्माण किससे होता है?",
+    "options": [
+      "केवल भूमि से",
+      "केवल मुद्रा छापने से",
+      "शिक्षा, प्रशिक्षण और स्वास्थ्य से",
+      "केवल मशीनों से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—मानव पूँजी का निर्माण किससे होता है?",
+    "options": [
+      "केवल मुद्रा छापने से",
+      "केवल भूमि से",
+      "शिक्षा, प्रशिक्षण और स्वास्थ्य से",
+      "केवल मशीनों से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "कौशल विकास का उद्देश्य क्या है?",
+    "options": [
+      "रोजगार क्षमता घटाना",
+      "उत्पादन कम करना",
+      "काम करने की दक्षता बढ़ाना",
+      "शिक्षा रोकना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए: कौशल विकास का उद्देश्य क्या है?",
+    "options": [
+      "शिक्षा रोकना",
+      "काम करने की दक्षता बढ़ाना",
+      "रोजगार क्षमता घटाना",
+      "उत्पादन कम करना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? कौशल विकास का उद्देश्य क्या है?",
+    "options": [
+      "शिक्षा रोकना",
+      "रोजगार क्षमता घटाना",
+      "उत्पादन कम करना",
+      "काम करने की दक्षता बढ़ाना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—कौशल विकास का उद्देश्य क्या है?",
+    "options": [
+      "काम करने की दक्षता बढ़ाना",
+      "शिक्षा रोकना",
+      "उत्पादन कम करना",
+      "रोजगार क्षमता घटाना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "आधारभूत सेवाओं में कौन शामिल है?",
+    "options": [
+      "केवल विलासिता वाहन",
+      "केवल आभूषण",
+      "केवल मनोरंजन",
+      "शिक्षा और स्वास्थ्य"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए: आधारभूत सेवाओं में कौन शामिल है?",
+    "options": [
+      "केवल विलासिता वाहन",
+      "केवल आभूषण",
+      "केवल मनोरंजन",
+      "शिक्षा और स्वास्थ्य"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? आधारभूत सेवाओं में कौन शामिल है?",
+    "options": [
+      "केवल मनोरंजन",
+      "केवल आभूषण",
+      "शिक्षा और स्वास्थ्य",
+      "केवल विलासिता वाहन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—आधारभूत सेवाओं में कौन शामिल है?",
+    "options": [
+      "केवल विलासिता वाहन",
+      "शिक्षा और स्वास्थ्य",
+      "केवल मनोरंजन",
+      "केवल आभूषण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परिवहन सेवा अर्थव्यवस्था में क्या करती है?",
+    "options": [
+      "कर कानून बनाती है",
+      "लोगों और वस्तुओं की आवाजाही में मदद",
+      "फसल की कीमत तय करती है",
+      "मुद्रा छापती है"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए: परिवहन सेवा अर्थव्यवस्था में क्या करती है?",
+    "options": [
+      "लोगों और वस्तुओं की आवाजाही में मदद",
+      "फसल की कीमत तय करती है",
+      "मुद्रा छापती है",
+      "कर कानून बनाती है"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? परिवहन सेवा अर्थव्यवस्था में क्या करती है?",
+    "options": [
+      "मुद्रा छापती है",
+      "फसल की कीमत तय करती है",
+      "कर कानून बनाती है",
+      "लोगों और वस्तुओं की आवाजाही में मदद"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—परिवहन सेवा अर्थव्यवस्था में क्या करती है?",
+    "options": [
+      "कर कानून बनाती है",
+      "लोगों और वस्तुओं की आवाजाही में मदद",
+      "फसल की कीमत तय करती है",
+      "मुद्रा छापती है"
+    ],
+    "a": 1
+  },
+  {
+    "q": "संचार सेवा का उदाहरण क्या है?",
+    "options": [
+      "खनन",
+      "दूरसंचार",
+      "ईंट पकाना",
+      "धान रोपना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए: संचार सेवा का उदाहरण क्या है?",
+    "options": [
+      "ईंट पकाना",
+      "धान रोपना",
+      "दूरसंचार",
+      "खनन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? संचार सेवा का उदाहरण क्या है?",
+    "options": [
+      "खनन",
+      "ईंट पकाना",
+      "दूरसंचार",
+      "धान रोपना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—संचार सेवा का उदाहरण क्या है?",
+    "options": [
+      "खनन",
+      "धान रोपना",
+      "दूरसंचार",
+      "ईंट पकाना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "बैंकिंग किस प्रकार की गतिविधि है?",
+    "options": [
+      "प्राथमिक उत्पादन",
+      "निर्माण उद्योग",
+      "सेवा गतिविधि",
+      "खनन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए: बैंकिंग किस प्रकार की गतिविधि है?",
+    "options": [
+      "सेवा गतिविधि",
+      "खनन",
+      "प्राथमिक उत्पादन",
+      "निर्माण उद्योग"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? बैंकिंग किस प्रकार की गतिविधि है?",
+    "options": [
+      "खनन",
+      "निर्माण उद्योग",
+      "सेवा गतिविधि",
+      "प्राथमिक उत्पादन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—बैंकिंग किस प्रकार की गतिविधि है?",
+    "options": [
+      "सेवा गतिविधि",
+      "निर्माण उद्योग",
+      "खनन",
+      "प्राथमिक उत्पादन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "रोजगार सृजन से किसमें सुधार हो सकता है?",
+    "options": [
+      "आय और जीवन स्तर में",
+      "उत्पादन बंद होता है",
+      "शिक्षा घटती है",
+      "गरीबी हमेशा बढ़ती है"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए: रोजगार सृजन से किसमें सुधार हो सकता है?",
+    "options": [
+      "उत्पादन बंद होता है",
+      "शिक्षा घटती है",
+      "गरीबी हमेशा बढ़ती है",
+      "आय और जीवन स्तर में"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? रोजगार सृजन से किसमें सुधार हो सकता है?",
+    "options": [
+      "गरीबी हमेशा बढ़ती है",
+      "आय और जीवन स्तर में",
+      "शिक्षा घटती है",
+      "उत्पादन बंद होता है"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—रोजगार सृजन से किसमें सुधार हो सकता है?",
+    "options": [
+      "शिक्षा घटती है",
+      "उत्पादन बंद होता है",
+      "आय और जीवन स्तर में",
+      "गरीबी हमेशा बढ़ती है"
+    ],
+    "a": 2
+  },
+  {
+    "q": "महिला श्रम भागीदारी बढ़ने से क्या लाभ हो सकता है?",
+    "options": [
+      "सभी सेवाएँ समाप्त होना",
+      "परिवार और अर्थव्यवस्था की आय क्षमता बढ़ना",
+      "उत्पादन बंद होना",
+      "कौशल का ह्रास"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए: महिला श्रम भागीदारी बढ़ने से क्या लाभ हो सकता है?",
+    "options": [
+      "उत्पादन बंद होना",
+      "परिवार और अर्थव्यवस्था की आय क्षमता बढ़ना",
+      "सभी सेवाएँ समाप्त होना",
+      "कौशल का ह्रास"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? महिला श्रम भागीदारी बढ़ने से क्या लाभ हो सकता है?",
+    "options": [
+      "परिवार और अर्थव्यवस्था की आय क्षमता बढ़ना",
+      "उत्पादन बंद होना",
+      "सभी सेवाएँ समाप्त होना",
+      "कौशल का ह्रास"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—महिला श्रम भागीदारी बढ़ने से क्या लाभ हो सकता है?",
+    "options": [
+      "उत्पादन बंद होना",
+      "परिवार और अर्थव्यवस्था की आय क्षमता बढ़ना",
+      "सभी सेवाएँ समाप्त होना",
+      "कौशल का ह्रास"
+    ],
+    "a": 1
+  },
+  {
+    "q": "ग्रामीण रोजगार बढ़ाने का एक उपाय क्या है?",
+    "options": [
+      "कृषि आधारित उद्योग और ग्रामीण सेवाओं का विकास",
+      "स्थानीय कौशल रोकना",
+      "सभी बाजार बंद करना",
+      "केवल आयात बढ़ाना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए: ग्रामीण रोजगार बढ़ाने का एक उपाय क्या है?",
+    "options": [
+      "सभी बाजार बंद करना",
+      "स्थानीय कौशल रोकना",
+      "केवल आयात बढ़ाना",
+      "कृषि आधारित उद्योग और ग्रामीण सेवाओं का विकास"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? ग्रामीण रोजगार बढ़ाने का एक उपाय क्या है?",
+    "options": [
+      "सभी बाजार बंद करना",
+      "केवल आयात बढ़ाना",
+      "कृषि आधारित उद्योग और ग्रामीण सेवाओं का विकास",
+      "स्थानीय कौशल रोकना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—ग्रामीण रोजगार बढ़ाने का एक उपाय क्या है?",
+    "options": [
+      "केवल आयात बढ़ाना",
+      "कृषि आधारित उद्योग और ग्रामीण सेवाओं का विकास",
+      "सभी बाजार बंद करना",
+      "स्थानीय कौशल रोकना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सेवा क्षेत्र के विस्तार में किसका योगदान है?",
+    "options": [
+      "शिक्षा, स्वास्थ्य, संचार और परिवहन",
+      "केवल वर्षा",
+      "केवल जंगल",
+      "केवल खनिज भंडार"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए: सेवा क्षेत्र के विस्तार में किसका योगदान है?",
+    "options": [
+      "केवल वर्षा",
+      "शिक्षा, स्वास्थ्य, संचार और परिवहन",
+      "केवल जंगल",
+      "केवल खनिज भंडार"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? सेवा क्षेत्र के विस्तार में किसका योगदान है?",
+    "options": [
+      "केवल खनिज भंडार",
+      "केवल जंगल",
+      "केवल वर्षा",
+      "शिक्षा, स्वास्थ्य, संचार और परिवहन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—सेवा क्षेत्र के विस्तार में किसका योगदान है?",
+    "options": [
+      "केवल खनिज भंडार",
+      "केवल जंगल",
+      "केवल वर्षा",
+      "शिक्षा, स्वास्थ्य, संचार और परिवहन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "रोजगार की गुणवत्ता किससे जुड़ी है?",
+    "options": [
+      "केवल नौकरी के नाम से",
+      "केवल कार्यालय के रंग से",
+      "वेतन, सुरक्षा और कार्य परिस्थितियों से",
+      "केवल दूरी से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए: रोजगार की गुणवत्ता किससे जुड़ी है?",
+    "options": [
+      "केवल नौकरी के नाम से",
+      "वेतन, सुरक्षा और कार्य परिस्थितियों से",
+      "केवल दूरी से",
+      "केवल कार्यालय के रंग से"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? रोजगार की गुणवत्ता किससे जुड़ी है?",
+    "options": [
+      "केवल कार्यालय के रंग से",
+      "केवल नौकरी के नाम से",
+      "वेतन, सुरक्षा और कार्य परिस्थितियों से",
+      "केवल दूरी से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—रोजगार की गुणवत्ता किससे जुड़ी है?",
+    "options": [
+      "केवल दूरी से",
+      "वेतन, सुरक्षा और कार्य परिस्थितियों से",
+      "केवल कार्यालय के रंग से",
+      "केवल नौकरी के नाम से"
+    ],
+    "a": 1
+  },
+  {
+    "q": "आर्थिक विकास में रोजगार क्यों महत्वपूर्ण है?",
+    "options": [
+      "उत्पादन और आय दोनों बढ़ाता है",
+      "व्यापार रोकता है",
+      "बचत समाप्त करता है",
+      "संसाधन निष्क्रिय करता है"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए: आर्थिक विकास में रोजगार क्यों महत्वपूर्ण है?",
+    "options": [
+      "बचत समाप्त करता है",
+      "उत्पादन और आय दोनों बढ़ाता है",
+      "व्यापार रोकता है",
+      "संसाधन निष्क्रिय करता है"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? आर्थिक विकास में रोजगार क्यों महत्वपूर्ण है?",
+    "options": [
+      "संसाधन निष्क्रिय करता है",
+      "व्यापार रोकता है",
+      "उत्पादन और आय दोनों बढ़ाता है",
+      "बचत समाप्त करता है"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—आर्थिक विकास में रोजगार क्यों महत्वपूर्ण है?",
+    "options": [
+      "व्यापार रोकता है",
+      "संसाधन निष्क्रिय करता है",
+      "बचत समाप्त करता है",
+      "उत्पादन और आय दोनों बढ़ाता है"
+    ],
+    "a": 3
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

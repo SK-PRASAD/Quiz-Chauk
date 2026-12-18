@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "धारावाही तार के आसपास क्या उत्पन्न होता है?",
+    "options": [
+      "केवल ध्वनि क्षेत्र",
+      "केवल गुरुत्वीय क्षेत्र",
+      "चुंबकीय क्षेत्र",
+      "प्रकाश क्षेत्र"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? धारावाही तार के आसपास क्या उत्पन्न होता है?",
+    "options": [
+      "केवल गुरुत्वीय क्षेत्र",
+      "प्रकाश क्षेत्र",
+      "चुंबकीय क्षेत्र",
+      "केवल ध्वनि क्षेत्र"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: धारावाही तार के आसपास क्या उत्पन्न होता है?",
+    "options": [
+      "चुंबकीय क्षेत्र",
+      "केवल गुरुत्वीय क्षेत्र",
+      "केवल ध्वनि क्षेत्र",
+      "प्रकाश क्षेत्र"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: धारावाही तार के आसपास क्या उत्पन्न होता है?",
+    "options": [
+      "केवल गुरुत्वीय क्षेत्र",
+      "चुंबकीय क्षेत्र",
+      "केवल ध्वनि क्षेत्र",
+      "प्रकाश क्षेत्र"
+    ],
+    "a": 1
+  },
+  {
+    "q": "विद्युत धारा के चुंबकीय प्रभाव की खोज किसने की?",
+    "options": [
+      "आइंस्टीन",
+      "ओर्स्टेड",
+      "न्यूटन",
+      "ओम"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? विद्युत धारा के चुंबकीय प्रभाव की खोज किसने की?",
+    "options": [
+      "आइंस्टीन",
+      "ओर्स्टेड",
+      "न्यूटन",
+      "ओम"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: विद्युत धारा के चुंबकीय प्रभाव की खोज किसने की?",
+    "options": [
+      "ओर्स्टेड",
+      "आइंस्टीन",
+      "न्यूटन",
+      "ओम"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: विद्युत धारा के चुंबकीय प्रभाव की खोज किसने की?",
+    "options": [
+      "ओर्स्टेड",
+      "ओम",
+      "न्यूटन",
+      "आइंस्टीन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "चुंबक के बाहर क्षेत्र रेखाएँ किस ध्रुव से निकलती हैं?",
+    "options": [
+      "दोनों ध्रुवों से",
+      "दक्षिण ध्रुव",
+      "उत्तर ध्रुव",
+      "किसी से नहीं"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? चुंबक के बाहर क्षेत्र रेखाएँ किस ध्रुव से निकलती हैं?",
+    "options": [
+      "उत्तर ध्रुव",
+      "दक्षिण ध्रुव",
+      "किसी से नहीं",
+      "दोनों ध्रुवों से"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: चुंबक के बाहर क्षेत्र रेखाएँ किस ध्रुव से निकलती हैं?",
+    "options": [
+      "उत्तर ध्रुव",
+      "दोनों ध्रुवों से",
+      "दक्षिण ध्रुव",
+      "किसी से नहीं"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: चुंबक के बाहर क्षेत्र रेखाएँ किस ध्रुव से निकलती हैं?",
+    "options": [
+      "उत्तर ध्रुव",
+      "दोनों ध्रुवों से",
+      "दक्षिण ध्रुव",
+      "किसी से नहीं"
+    ],
+    "a": 0
+  },
+  {
+    "q": "चुंबक के बाहर क्षेत्र रेखाएँ किस ध्रुव में प्रवेश करती हैं?",
+    "options": [
+      "केंद्र में",
+      "दोनों ध्रुवों में",
+      "उत्तर ध्रुव",
+      "दक्षिण ध्रुव"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? चुंबक के बाहर क्षेत्र रेखाएँ किस ध्रुव में प्रवेश करती हैं?",
+    "options": [
+      "दोनों ध्रुवों में",
+      "उत्तर ध्रुव",
+      "केंद्र में",
+      "दक्षिण ध्रुव"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: चुंबक के बाहर क्षेत्र रेखाएँ किस ध्रुव में प्रवेश करती हैं?",
+    "options": [
+      "दोनों ध्रुवों में",
+      "दक्षिण ध्रुव",
+      "केंद्र में",
+      "उत्तर ध्रुव"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: चुंबक के बाहर क्षेत्र रेखाएँ किस ध्रुव में प्रवेश करती हैं?",
+    "options": [
+      "दोनों ध्रुवों में",
+      "केंद्र में",
+      "उत्तर ध्रुव",
+      "दक्षिण ध्रुव"
+    ],
+    "a": 3
+  },
+  {
+    "q": "चुंबकीय क्षेत्र रेखाएँ एक-दूसरे को क्यों नहीं काटतीं?",
+    "options": [
+      "उनमें आवेश होता है",
+      "वे सीधी होती हैं",
+      "वे स्थिर नहीं रहतीं",
+      "एक बिंदु पर क्षेत्र की दिशा एक ही होती है"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? चुंबकीय क्षेत्र रेखाएँ एक-दूसरे को क्यों नहीं काटतीं?",
+    "options": [
+      "एक बिंदु पर क्षेत्र की दिशा एक ही होती है",
+      "वे सीधी होती हैं",
+      "उनमें आवेश होता है",
+      "वे स्थिर नहीं रहतीं"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: चुंबकीय क्षेत्र रेखाएँ एक-दूसरे को क्यों नहीं काटतीं?",
+    "options": [
+      "वे सीधी होती हैं",
+      "उनमें आवेश होता है",
+      "एक बिंदु पर क्षेत्र की दिशा एक ही होती है",
+      "वे स्थिर नहीं रहतीं"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: चुंबकीय क्षेत्र रेखाएँ एक-दूसरे को क्यों नहीं काटतीं?",
+    "options": [
+      "वे सीधी होती हैं",
+      "उनमें आवेश होता है",
+      "वे स्थिर नहीं रहतीं",
+      "एक बिंदु पर क्षेत्र की दिशा एक ही होती है"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सीधे धारावाही तार के चारों ओर क्षेत्र रेखाएँ कैसी होती हैं?",
+    "options": [
+      "दीर्घवृत्त",
+      "त्रिभुज",
+      "सीधी समानांतर रेखाएँ",
+      "संकेंद्रीय वृत्त"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? सीधे धारावाही तार के चारों ओर क्षेत्र रेखाएँ कैसी होती हैं?",
+    "options": [
+      "दीर्घवृत्त",
+      "सीधी समानांतर रेखाएँ",
+      "संकेंद्रीय वृत्त",
+      "त्रिभुज"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: सीधे धारावाही तार के चारों ओर क्षेत्र रेखाएँ कैसी होती हैं?",
+    "options": [
+      "संकेंद्रीय वृत्त",
+      "त्रिभुज",
+      "सीधी समानांतर रेखाएँ",
+      "दीर्घवृत्त"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: सीधे धारावाही तार के चारों ओर क्षेत्र रेखाएँ कैसी होती हैं?",
+    "options": [
+      "संकेंद्रीय वृत्त",
+      "त्रिभुज",
+      "दीर्घवृत्त",
+      "सीधी समानांतर रेखाएँ"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सीधे चालक के चुंबकीय क्षेत्र की दिशा किस नियम से ज्ञात होती है?",
+    "options": [
+      "दाहिने हाथ का अंगूठा नियम",
+      "ओम का नियम",
+      "जूल का नियम",
+      "फ्लेमिंग का बायाँ हाथ नियम"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? सीधे चालक के चुंबकीय क्षेत्र की दिशा किस नियम से ज्ञात होती है?",
+    "options": [
+      "ओम का नियम",
+      "दाहिने हाथ का अंगूठा नियम",
+      "फ्लेमिंग का बायाँ हाथ नियम",
+      "जूल का नियम"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: सीधे चालक के चुंबकीय क्षेत्र की दिशा किस नियम से ज्ञात होती है?",
+    "options": [
+      "ओम का नियम",
+      "जूल का नियम",
+      "फ्लेमिंग का बायाँ हाथ नियम",
+      "दाहिने हाथ का अंगूठा नियम"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: सीधे चालक के चुंबकीय क्षेत्र की दिशा किस नियम से ज्ञात होती है?",
+    "options": [
+      "दाहिने हाथ का अंगूठा नियम",
+      "फ्लेमिंग का बायाँ हाथ नियम",
+      "जूल का नियम",
+      "ओम का नियम"
+    ],
+    "a": 0
+  },
+  {
+    "q": "तार में धारा बढ़ाने पर चुंबकीय क्षेत्र कैसा होता है?",
+    "options": [
+      "बढ़ता है",
+      "अपरिवर्तित रहता है",
+      "शून्य होता है",
+      "घटता है"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? तार में धारा बढ़ाने पर चुंबकीय क्षेत्र कैसा होता है?",
+    "options": [
+      "अपरिवर्तित रहता है",
+      "बढ़ता है",
+      "घटता है",
+      "शून्य होता है"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: तार में धारा बढ़ाने पर चुंबकीय क्षेत्र कैसा होता है?",
+    "options": [
+      "घटता है",
+      "बढ़ता है",
+      "शून्य होता है",
+      "अपरिवर्तित रहता है"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: तार में धारा बढ़ाने पर चुंबकीय क्षेत्र कैसा होता है?",
+    "options": [
+      "अपरिवर्तित रहता है",
+      "शून्य होता है",
+      "घटता है",
+      "बढ़ता है"
+    ],
+    "a": 3
+  },
+  {
+    "q": "तार से दूरी बढ़ाने पर चुंबकीय क्षेत्र कैसा होता है?",
+    "options": [
+      "अनंत होता है",
+      "अपरिवर्तित रहता है",
+      "बढ़ता है",
+      "घटता है"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? तार से दूरी बढ़ाने पर चुंबकीय क्षेत्र कैसा होता है?",
+    "options": [
+      "घटता है",
+      "अपरिवर्तित रहता है",
+      "अनंत होता है",
+      "बढ़ता है"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: तार से दूरी बढ़ाने पर चुंबकीय क्षेत्र कैसा होता है?",
+    "options": [
+      "अपरिवर्तित रहता है",
+      "बढ़ता है",
+      "घटता है",
+      "अनंत होता है"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: तार से दूरी बढ़ाने पर चुंबकीय क्षेत्र कैसा होता है?",
+    "options": [
+      "अनंत होता है",
+      "बढ़ता है",
+      "अपरिवर्तित रहता है",
+      "घटता है"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परिनालिका (Solenoid) क्या है?",
+    "options": [
+      "एक सीधा तार",
+      "छड़ चुंबक",
+      "समतल दर्पण",
+      "पास-पास लिपटे तार की बेलनाकार कुंडली"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? परिनालिका (Solenoid) क्या है?",
+    "options": [
+      "समतल दर्पण",
+      "एक सीधा तार",
+      "पास-पास लिपटे तार की बेलनाकार कुंडली",
+      "छड़ चुंबक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: परिनालिका (Solenoid) क्या है?",
+    "options": [
+      "पास-पास लिपटे तार की बेलनाकार कुंडली",
+      "एक सीधा तार",
+      "समतल दर्पण",
+      "छड़ चुंबक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: परिनालिका (Solenoid) क्या है?",
+    "options": [
+      "एक सीधा तार",
+      "पास-पास लिपटे तार की बेलनाकार कुंडली",
+      "छड़ चुंबक",
+      "समतल दर्पण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "धारावाही परिनालिका का क्षेत्र किसके समान होता है?",
+    "options": [
+      "छड़ चुंबक",
+      "गुरुत्वीय क्षेत्र",
+      "समतल दर्पण",
+      "विद्युतरोधी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? धारावाही परिनालिका का क्षेत्र किसके समान होता है?",
+    "options": [
+      "विद्युतरोधी",
+      "गुरुत्वीय क्षेत्र",
+      "समतल दर्पण",
+      "छड़ चुंबक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: धारावाही परिनालिका का क्षेत्र किसके समान होता है?",
+    "options": [
+      "छड़ चुंबक",
+      "गुरुत्वीय क्षेत्र",
+      "समतल दर्पण",
+      "विद्युतरोधी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: धारावाही परिनालिका का क्षेत्र किसके समान होता है?",
+    "options": [
+      "समतल दर्पण",
+      "गुरुत्वीय क्षेत्र",
+      "विद्युतरोधी",
+      "छड़ चुंबक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परिनालिका के भीतर चुंबकीय क्षेत्र कैसा होता है?",
+    "options": [
+      "शून्य",
+      "हमेशा अनियमित",
+      "लगभग एकसमान",
+      "केवल बाहर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? परिनालिका के भीतर चुंबकीय क्षेत्र कैसा होता है?",
+    "options": [
+      "हमेशा अनियमित",
+      "केवल बाहर",
+      "शून्य",
+      "लगभग एकसमान"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: परिनालिका के भीतर चुंबकीय क्षेत्र कैसा होता है?",
+    "options": [
+      "हमेशा अनियमित",
+      "शून्य",
+      "केवल बाहर",
+      "लगभग एकसमान"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: परिनालिका के भीतर चुंबकीय क्षेत्र कैसा होता है?",
+    "options": [
+      "हमेशा अनियमित",
+      "केवल बाहर",
+      "शून्य",
+      "लगभग एकसमान"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विद्युत चुंबक का क्रोड किसका होता है?",
+    "options": [
+      "नर्म लोहा",
+      "तांबा",
+      "इस्पात",
+      "एल्यूमिनियम"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? विद्युत चुंबक का क्रोड किसका होता है?",
+    "options": [
+      "नर्म लोहा",
+      "एल्यूमिनियम",
+      "तांबा",
+      "इस्पात"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: विद्युत चुंबक का क्रोड किसका होता है?",
+    "options": [
+      "इस्पात",
+      "तांबा",
+      "नर्म लोहा",
+      "एल्यूमिनियम"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: विद्युत चुंबक का क्रोड किसका होता है?",
+    "options": [
+      "एल्यूमिनियम",
+      "तांबा",
+      "इस्पात",
+      "नर्म लोहा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "नर्म लोहा विद्युत चुंबक में क्यों उपयोगी है?",
+    "options": [
+      "घनत्व शून्य है",
+      "कभी चुंबकित नहीं होता",
+      "विद्युत का कुचालक है",
+      "आसानी से चुंबकित और विचुंबकित होता है"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? नर्म लोहा विद्युत चुंबक में क्यों उपयोगी है?",
+    "options": [
+      "विद्युत का कुचालक है",
+      "कभी चुंबकित नहीं होता",
+      "आसानी से चुंबकित और विचुंबकित होता है",
+      "घनत्व शून्य है"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: नर्म लोहा विद्युत चुंबक में क्यों उपयोगी है?",
+    "options": [
+      "घनत्व शून्य है",
+      "कभी चुंबकित नहीं होता",
+      "आसानी से चुंबकित और विचुंबकित होता है",
+      "विद्युत का कुचालक है"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: नर्म लोहा विद्युत चुंबक में क्यों उपयोगी है?",
+    "options": [
+      "विद्युत का कुचालक है",
+      "घनत्व शून्य है",
+      "आसानी से चुंबकित और विचुंबकित होता है",
+      "कभी चुंबकित नहीं होता"
+    ],
+    "a": 2
+  },
+  {
+    "q": "धारावाही चालक पर बल की दिशा किस नियम से ज्ञात होती है?",
+    "options": [
+      "फ्लेमिंग का बायाँ हाथ नियम",
+      "फ्लेमिंग का दायाँ हाथ नियम",
+      "स्नेल का नियम",
+      "दाहिने हाथ का अंगूठा नियम"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? धारावाही चालक पर बल की दिशा किस नियम से ज्ञात होती है?",
+    "options": [
+      "स्नेल का नियम",
+      "फ्लेमिंग का बायाँ हाथ नियम",
+      "फ्लेमिंग का दायाँ हाथ नियम",
+      "दाहिने हाथ का अंगूठा नियम"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: धारावाही चालक पर बल की दिशा किस नियम से ज्ञात होती है?",
+    "options": [
+      "फ्लेमिंग का दायाँ हाथ नियम",
+      "फ्लेमिंग का बायाँ हाथ नियम",
+      "स्नेल का नियम",
+      "दाहिने हाथ का अंगूठा नियम"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: धारावाही चालक पर बल की दिशा किस नियम से ज्ञात होती है?",
+    "options": [
+      "फ्लेमिंग का दायाँ हाथ नियम",
+      "स्नेल का नियम",
+      "दाहिने हाथ का अंगूठा नियम",
+      "फ्लेमिंग का बायाँ हाथ नियम"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विद्युत मोटर किस ऊर्जा को यांत्रिक ऊर्जा में बदलती है?",
+    "options": [
+      "रासायनिक ऊर्जा",
+      "विद्युत ऊर्जा",
+      "नाभिकीय ऊर्जा",
+      "प्रकाश ऊर्जा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? विद्युत मोटर किस ऊर्जा को यांत्रिक ऊर्जा में बदलती है?",
+    "options": [
+      "विद्युत ऊर्जा",
+      "नाभिकीय ऊर्जा",
+      "रासायनिक ऊर्जा",
+      "प्रकाश ऊर्जा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: विद्युत मोटर किस ऊर्जा को यांत्रिक ऊर्जा में बदलती है?",
+    "options": [
+      "प्रकाश ऊर्जा",
+      "नाभिकीय ऊर्जा",
+      "विद्युत ऊर्जा",
+      "रासायनिक ऊर्जा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: विद्युत मोटर किस ऊर्जा को यांत्रिक ऊर्जा में बदलती है?",
+    "options": [
+      "विद्युत ऊर्जा",
+      "रासायनिक ऊर्जा",
+      "नाभिकीय ऊर्जा",
+      "प्रकाश ऊर्जा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "मोटर में विभक्त वलय का कार्य क्या है?",
+    "options": [
+      "धारा रोकना",
+      "चुंबकीय क्षेत्र हटाना",
+      "प्रतिरोध शून्य करना",
+      "हर आधे चक्कर पर धारा की दिशा बदलना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? मोटर में विभक्त वलय का कार्य क्या है?",
+    "options": [
+      "प्रतिरोध शून्य करना",
+      "चुंबकीय क्षेत्र हटाना",
+      "हर आधे चक्कर पर धारा की दिशा बदलना",
+      "धारा रोकना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: मोटर में विभक्त वलय का कार्य क्या है?",
+    "options": [
+      "प्रतिरोध शून्य करना",
+      "धारा रोकना",
+      "चुंबकीय क्षेत्र हटाना",
+      "हर आधे चक्कर पर धारा की दिशा बदलना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: मोटर में विभक्त वलय का कार्य क्या है?",
+    "options": [
+      "प्रतिरोध शून्य करना",
+      "हर आधे चक्कर पर धारा की दिशा बदलना",
+      "धारा रोकना",
+      "चुंबकीय क्षेत्र हटाना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "विद्युत जनित्र किस ऊर्जा को विद्युत ऊर्जा में बदलता है?",
+    "options": [
+      "यांत्रिक ऊर्जा",
+      "रासायनिक ऊर्जा",
+      "ध्वनि ऊर्जा",
+      "विद्युत ऊर्जा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? विद्युत जनित्र किस ऊर्जा को विद्युत ऊर्जा में बदलता है?",
+    "options": [
+      "रासायनिक ऊर्जा",
+      "ध्वनि ऊर्जा",
+      "यांत्रिक ऊर्जा",
+      "विद्युत ऊर्जा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: विद्युत जनित्र किस ऊर्जा को विद्युत ऊर्जा में बदलता है?",
+    "options": [
+      "ध्वनि ऊर्जा",
+      "विद्युत ऊर्जा",
+      "यांत्रिक ऊर्जा",
+      "रासायनिक ऊर्जा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: विद्युत जनित्र किस ऊर्जा को विद्युत ऊर्जा में बदलता है?",
+    "options": [
+      "विद्युत ऊर्जा",
+      "रासायनिक ऊर्जा",
+      "ध्वनि ऊर्जा",
+      "यांत्रिक ऊर्जा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विद्युत चुंबकीय प्रेरण की खोज किसने की?",
+    "options": [
+      "ओर्स्टेड",
+      "माइकल फैराडे",
+      "ओम",
+      "न्यूटन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? विद्युत चुंबकीय प्रेरण की खोज किसने की?",
+    "options": [
+      "माइकल फैराडे",
+      "ओम",
+      "न्यूटन",
+      "ओर्स्टेड"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: विद्युत चुंबकीय प्रेरण की खोज किसने की?",
+    "options": [
+      "माइकल फैराडे",
+      "ओर्स्टेड",
+      "ओम",
+      "न्यूटन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: विद्युत चुंबकीय प्रेरण की खोज किसने की?",
+    "options": [
+      "ओम",
+      "न्यूटन",
+      "माइकल फैराडे",
+      "ओर्स्टेड"
+    ],
+    "a": 2
+  },
+  {
+    "q": "प्रेरित धारा की दिशा किस नियम से ज्ञात होती है?",
+    "options": [
+      "फ्लेमिंग का दायाँ हाथ नियम",
+      "फ्लेमिंग का बायाँ हाथ नियम",
+      "अंगूठा नियम",
+      "जूल नियम"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? प्रेरित धारा की दिशा किस नियम से ज्ञात होती है?",
+    "options": [
+      "जूल नियम",
+      "फ्लेमिंग का दायाँ हाथ नियम",
+      "अंगूठा नियम",
+      "फ्लेमिंग का बायाँ हाथ नियम"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: प्रेरित धारा की दिशा किस नियम से ज्ञात होती है?",
+    "options": [
+      "फ्लेमिंग का बायाँ हाथ नियम",
+      "अंगूठा नियम",
+      "जूल नियम",
+      "फ्लेमिंग का दायाँ हाथ नियम"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: प्रेरित धारा की दिशा किस नियम से ज्ञात होती है?",
+    "options": [
+      "अंगूठा नियम",
+      "फ्लेमिंग का दायाँ हाथ नियम",
+      "फ्लेमिंग का बायाँ हाथ नियम",
+      "जूल नियम"
+    ],
+    "a": 1
+  },
+  {
+    "q": "AC का पूरा नाम क्या है?",
+    "options": [
+      "दिष्ट धारा",
+      "स्थिर आवेश",
+      "चुंबकीय धारा",
+      "प्रत्यावर्ती धारा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? AC का पूरा नाम क्या है?",
+    "options": [
+      "चुंबकीय धारा",
+      "स्थिर आवेश",
+      "प्रत्यावर्ती धारा",
+      "दिष्ट धारा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: AC का पूरा नाम क्या है?",
+    "options": [
+      "चुंबकीय धारा",
+      "स्थिर आवेश",
+      "प्रत्यावर्ती धारा",
+      "दिष्ट धारा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: AC का पूरा नाम क्या है?",
+    "options": [
+      "स्थिर आवेश",
+      "प्रत्यावर्ती धारा",
+      "दिष्ट धारा",
+      "चुंबकीय धारा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "DC का पूरा नाम क्या है?",
+    "options": [
+      "परिवर्ती वोल्टेज",
+      "प्रेरित धारा",
+      "प्रत्यावर्ती धारा",
+      "दिष्ट धारा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? DC का पूरा नाम क्या है?",
+    "options": [
+      "प्रत्यावर्ती धारा",
+      "परिवर्ती वोल्टेज",
+      "प्रेरित धारा",
+      "दिष्ट धारा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: DC का पूरा नाम क्या है?",
+    "options": [
+      "प्रेरित धारा",
+      "परिवर्ती वोल्टेज",
+      "प्रत्यावर्ती धारा",
+      "दिष्ट धारा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: DC का पूरा नाम क्या है?",
+    "options": [
+      "दिष्ट धारा",
+      "प्रत्यावर्ती धारा",
+      "परिवर्ती वोल्टेज",
+      "प्रेरित धारा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत में घरेलू AC की आवृत्ति कितनी है?",
+    "options": [
+      "25 Hz",
+      "60 Hz",
+      "100 Hz",
+      "50 Hz"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? भारत में घरेलू AC की आवृत्ति कितनी है?",
+    "options": [
+      "100 Hz",
+      "50 Hz",
+      "25 Hz",
+      "60 Hz"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: भारत में घरेलू AC की आवृत्ति कितनी है?",
+    "options": [
+      "100 Hz",
+      "60 Hz",
+      "50 Hz",
+      "25 Hz"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: भारत में घरेलू AC की आवृत्ति कितनी है?",
+    "options": [
+      "25 Hz",
+      "100 Hz",
+      "50 Hz",
+      "60 Hz"
+    ],
+    "a": 2
+  },
+  {
+    "q": "लघुपथन कब होता है?",
+    "options": [
+      "जीवित और उदासीन तार सीधे संपर्क में आ जाएँ",
+      "स्विच खुला हो",
+      "उपकरण बंद हो",
+      "अर्थ तार लंबा हो"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? लघुपथन कब होता है?",
+    "options": [
+      "उपकरण बंद हो",
+      "स्विच खुला हो",
+      "जीवित और उदासीन तार सीधे संपर्क में आ जाएँ",
+      "अर्थ तार लंबा हो"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: लघुपथन कब होता है?",
+    "options": [
+      "उपकरण बंद हो",
+      "स्विच खुला हो",
+      "जीवित और उदासीन तार सीधे संपर्क में आ जाएँ",
+      "अर्थ तार लंबा हो"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: लघुपथन कब होता है?",
+    "options": [
+      "उपकरण बंद हो",
+      "जीवित और उदासीन तार सीधे संपर्क में आ जाएँ",
+      "अर्थ तार लंबा हो",
+      "स्विच खुला हो"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अर्थ तार का उद्देश्य क्या है?",
+    "options": [
+      "वोल्टेज दोगुना करना",
+      "बिजली खपत बढ़ाना",
+      "उपकरण की गति बढ़ाना",
+      "विद्युत झटके से सुरक्षा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? अर्थ तार का उद्देश्य क्या है?",
+    "options": [
+      "विद्युत झटके से सुरक्षा",
+      "वोल्टेज दोगुना करना",
+      "उपकरण की गति बढ़ाना",
+      "बिजली खपत बढ़ाना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: अर्थ तार का उद्देश्य क्या है?",
+    "options": [
+      "बिजली खपत बढ़ाना",
+      "विद्युत झटके से सुरक्षा",
+      "वोल्टेज दोगुना करना",
+      "उपकरण की गति बढ़ाना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: अर्थ तार का उद्देश्य क्या है?",
+    "options": [
+      "बिजली खपत बढ़ाना",
+      "विद्युत झटके से सुरक्षा",
+      "उपकरण की गति बढ़ाना",
+      "वोल्टेज दोगुना करना"
+    ],
+    "a": 1
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

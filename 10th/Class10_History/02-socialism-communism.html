@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "वैज्ञानिक समाजवाद का प्रमुख विचारक कौन था?",
+    "options": [
+      "रॉबर्ट ओवेन",
+      "मेटरनिख",
+      "कार्ल मार्क्स",
+      "सेंट साइमन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — वैज्ञानिक समाजवाद का प्रमुख विचारक कौन था?",
+    "options": [
+      "रॉबर्ट ओवेन",
+      "मेटरनिख",
+      "कार्ल मार्क्स",
+      "सेंट साइमन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: वैज्ञानिक समाजवाद का प्रमुख विचारक कौन था?",
+    "options": [
+      "रॉबर्ट ओवेन",
+      "सेंट साइमन",
+      "कार्ल मार्क्स",
+      "मेटरनिख"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: वैज्ञानिक समाजवाद का प्रमुख विचारक कौन था?",
+    "options": [
+      "सेंट साइमन",
+      "मेटरनिख",
+      "कार्ल मार्क्स",
+      "रॉबर्ट ओवेन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "कार्ल मार्क्स के सहयोगी कौन थे?",
+    "options": [
+      "ट्रॉट्स्की",
+      "फ्रेडरिक एंगेल्स",
+      "लेनिन",
+      "स्टालिन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — कार्ल मार्क्स के सहयोगी कौन थे?",
+    "options": [
+      "स्टालिन",
+      "लेनिन",
+      "फ्रेडरिक एंगेल्स",
+      "ट्रॉट्स्की"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: कार्ल मार्क्स के सहयोगी कौन थे?",
+    "options": [
+      "स्टालिन",
+      "ट्रॉट्स्की",
+      "फ्रेडरिक एंगेल्स",
+      "लेनिन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: कार्ल मार्क्स के सहयोगी कौन थे?",
+    "options": [
+      "स्टालिन",
+      "फ्रेडरिक एंगेल्स",
+      "लेनिन",
+      "ट्रॉट्स्की"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कम्युनिस्ट घोषणापत्र कब प्रकाशित हुआ?",
+    "options": [
+      "1848",
+      "1871",
+      "1917",
+      "1815"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — कम्युनिस्ट घोषणापत्र कब प्रकाशित हुआ?",
+    "options": [
+      "1848",
+      "1917",
+      "1871",
+      "1815"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: कम्युनिस्ट घोषणापत्र कब प्रकाशित हुआ?",
+    "options": [
+      "1815",
+      "1917",
+      "1848",
+      "1871"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: कम्युनिस्ट घोषणापत्र कब प्रकाशित हुआ?",
+    "options": [
+      "1871",
+      "1848",
+      "1917",
+      "1815"
+    ],
+    "a": 1
+  },
+  {
+    "q": "दास कैपिटल के लेखक कौन थे?",
+    "options": [
+      "लेनिन",
+      "रॉबर्ट ओवेन",
+      "कार्ल मार्क्स",
+      "एंगेल्स"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — दास कैपिटल के लेखक कौन थे?",
+    "options": [
+      "रॉबर्ट ओवेन",
+      "लेनिन",
+      "एंगेल्स",
+      "कार्ल मार्क्स"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: दास कैपिटल के लेखक कौन थे?",
+    "options": [
+      "कार्ल मार्क्स",
+      "लेनिन",
+      "एंगेल्स",
+      "रॉबर्ट ओवेन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: दास कैपिटल के लेखक कौन थे?",
+    "options": [
+      "कार्ल मार्क्स",
+      "एंगेल्स",
+      "रॉबर्ट ओवेन",
+      "लेनिन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "समाजवाद का मूल उद्देश्य क्या था?",
+    "options": [
+      "उपनिवेश विस्तार",
+      "निरंकुश राजतंत्र",
+      "आर्थिक-सामाजिक समानता",
+      "वंशानुगत विशेषाधिकार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — समाजवाद का मूल उद्देश्य क्या था?",
+    "options": [
+      "आर्थिक-सामाजिक समानता",
+      "निरंकुश राजतंत्र",
+      "उपनिवेश विस्तार",
+      "वंशानुगत विशेषाधिकार"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: समाजवाद का मूल उद्देश्य क्या था?",
+    "options": [
+      "निरंकुश राजतंत्र",
+      "वंशानुगत विशेषाधिकार",
+      "उपनिवेश विस्तार",
+      "आर्थिक-सामाजिक समानता"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: समाजवाद का मूल उद्देश्य क्या था?",
+    "options": [
+      "आर्थिक-सामाजिक समानता",
+      "उपनिवेश विस्तार",
+      "निरंकुश राजतंत्र",
+      "वंशानुगत विशेषाधिकार"
+    ],
+    "a": 0
+  },
+  {
+    "q": "रूस में 1905 की क्रांति का तात्कालिक कारण किस घटना से जुड़ा था?",
+    "options": [
+      "वर्साय संधि",
+      "बैस्टिल का पतन",
+      "खूनी रविवार",
+      "बोस्टन चाय पार्टी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — रूस में 1905 की क्रांति का तात्कालिक कारण किस घटना से जुड़ा था?",
+    "options": [
+      "वर्साय संधि",
+      "खूनी रविवार",
+      "बोस्टन चाय पार्टी",
+      "बैस्टिल का पतन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: रूस में 1905 की क्रांति का तात्कालिक कारण किस घटना से जुड़ा था?",
+    "options": [
+      "खूनी रविवार",
+      "बोस्टन चाय पार्टी",
+      "वर्साय संधि",
+      "बैस्टिल का पतन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: रूस में 1905 की क्रांति का तात्कालिक कारण किस घटना से जुड़ा था?",
+    "options": [
+      "बोस्टन चाय पार्टी",
+      "बैस्टिल का पतन",
+      "वर्साय संधि",
+      "खूनी रविवार"
+    ],
+    "a": 3
+  },
+  {
+    "q": "रूस का अंतिम जार कौन था?",
+    "options": [
+      "अलेक्जेंडर प्रथम",
+      "निकोलस द्वितीय",
+      "पीटर महान",
+      "निकोलस प्रथम"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — रूस का अंतिम जार कौन था?",
+    "options": [
+      "निकोलस द्वितीय",
+      "अलेक्जेंडर प्रथम",
+      "निकोलस प्रथम",
+      "पीटर महान"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: रूस का अंतिम जार कौन था?",
+    "options": [
+      "पीटर महान",
+      "निकोलस प्रथम",
+      "अलेक्जेंडर प्रथम",
+      "निकोलस द्वितीय"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: रूस का अंतिम जार कौन था?",
+    "options": [
+      "निकोलस प्रथम",
+      "निकोलस द्वितीय",
+      "पीटर महान",
+      "अलेक्जेंडर प्रथम"
+    ],
+    "a": 1
+  },
+  {
+    "q": "रूसी सोशल डेमोक्रेटिक वर्कर्स पार्टी में बोल्शेविकों का नेता कौन था?",
+    "options": [
+      "लेनिन",
+      "मिल्यूकोव",
+      "केरेन्स्की",
+      "जार निकोलस"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — रूसी सोशल डेमोक्रेटिक वर्कर्स पार्टी में बोल्शेविकों का नेता कौन था?",
+    "options": [
+      "केरेन्स्की",
+      "लेनिन",
+      "जार निकोलस",
+      "मिल्यूकोव"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: रूसी सोशल डेमोक्रेटिक वर्कर्स पार्टी में बोल्शेविकों का नेता कौन था?",
+    "options": [
+      "मिल्यूकोव",
+      "केरेन्स्की",
+      "जार निकोलस",
+      "लेनिन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: रूसी सोशल डेमोक्रेटिक वर्कर्स पार्टी में बोल्शेविकों का नेता कौन था?",
+    "options": [
+      "मिल्यूकोव",
+      "लेनिन",
+      "केरेन्स्की",
+      "जार निकोलस"
+    ],
+    "a": 1
+  },
+  {
+    "q": "फरवरी क्रांति 1917 के बाद रूस में कौन-सी व्यवस्था बनी?",
+    "options": [
+      "अंतरिम सरकार",
+      "जारशाही",
+      "सोवियत संघ",
+      "फासीवादी शासन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — फरवरी क्रांति 1917 के बाद रूस में कौन-सी व्यवस्था बनी?",
+    "options": [
+      "जारशाही",
+      "सोवियत संघ",
+      "फासीवादी शासन",
+      "अंतरिम सरकार"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: फरवरी क्रांति 1917 के बाद रूस में कौन-सी व्यवस्था बनी?",
+    "options": [
+      "जारशाही",
+      "अंतरिम सरकार",
+      "फासीवादी शासन",
+      "सोवियत संघ"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: फरवरी क्रांति 1917 के बाद रूस में कौन-सी व्यवस्था बनी?",
+    "options": [
+      "फासीवादी शासन",
+      "सोवियत संघ",
+      "जारशाही",
+      "अंतरिम सरकार"
+    ],
+    "a": 3
+  },
+  {
+    "q": "अक्टूबर क्रांति का नेतृत्व किसने किया?",
+    "options": [
+      "जार निकोलस द्वितीय",
+      "स्टालिन",
+      "लेनिन",
+      "केरेन्स्की"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — अक्टूबर क्रांति का नेतृत्व किसने किया?",
+    "options": [
+      "स्टालिन",
+      "केरेन्स्की",
+      "लेनिन",
+      "जार निकोलस द्वितीय"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: अक्टूबर क्रांति का नेतृत्व किसने किया?",
+    "options": [
+      "लेनिन",
+      "स्टालिन",
+      "जार निकोलस द्वितीय",
+      "केरेन्स्की"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: अक्टूबर क्रांति का नेतृत्व किसने किया?",
+    "options": [
+      "लेनिन",
+      "जार निकोलस द्वितीय",
+      "स्टालिन",
+      "केरेन्स्की"
+    ],
+    "a": 0
+  },
+  {
+    "q": "बोल्शेविक क्रांति किस वर्ष हुई?",
+    "options": [
+      "1939",
+      "1905",
+      "1921",
+      "1917"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — बोल्शेविक क्रांति किस वर्ष हुई?",
+    "options": [
+      "1905",
+      "1917",
+      "1921",
+      "1939"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: बोल्शेविक क्रांति किस वर्ष हुई?",
+    "options": [
+      "1917",
+      "1905",
+      "1921",
+      "1939"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: बोल्शेविक क्रांति किस वर्ष हुई?",
+    "options": [
+      "1921",
+      "1917",
+      "1905",
+      "1939"
+    ],
+    "a": 1
+  },
+  {
+    "q": "रूस में बोल्शेविकों का प्रमुख नारा क्या था?",
+    "options": [
+      "एक राष्ट्र, एक राजा",
+      "रक्त और लौह",
+      "स्वतंत्रता या मृत्यु",
+      "शांति, भूमि और रोटी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — रूस में बोल्शेविकों का प्रमुख नारा क्या था?",
+    "options": [
+      "शांति, भूमि और रोटी",
+      "रक्त और लौह",
+      "स्वतंत्रता या मृत्यु",
+      "एक राष्ट्र, एक राजा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: रूस में बोल्शेविकों का प्रमुख नारा क्या था?",
+    "options": [
+      "शांति, भूमि और रोटी",
+      "रक्त और लौह",
+      "एक राष्ट्र, एक राजा",
+      "स्वतंत्रता या मृत्यु"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: रूस में बोल्शेविकों का प्रमुख नारा क्या था?",
+    "options": [
+      "स्वतंत्रता या मृत्यु",
+      "शांति, भूमि और रोटी",
+      "एक राष्ट्र, एक राजा",
+      "रक्त और लौह"
+    ],
+    "a": 1
+  },
+  {
+    "q": "चेका क्या था?",
+    "options": [
+      "व्यापार संघ",
+      "बोल्शेविक गुप्त पुलिस संगठन",
+      "किसान परिषद",
+      "संसद"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — चेका क्या था?",
+    "options": [
+      "बोल्शेविक गुप्त पुलिस संगठन",
+      "संसद",
+      "किसान परिषद",
+      "व्यापार संघ"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: चेका क्या था?",
+    "options": [
+      "किसान परिषद",
+      "संसद",
+      "व्यापार संघ",
+      "बोल्शेविक गुप्त पुलिस संगठन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: चेका क्या था?",
+    "options": [
+      "व्यापार संघ",
+      "संसद",
+      "किसान परिषद",
+      "बोल्शेविक गुप्त पुलिस संगठन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "नई आर्थिक नीति (NEP) किसने लागू की?",
+    "options": [
+      "लेनिन",
+      "स्टालिन",
+      "ट्रॉट्स्की",
+      "जार निकोलस"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — नई आर्थिक नीति (NEP) किसने लागू की?",
+    "options": [
+      "लेनिन",
+      "स्टालिन",
+      "जार निकोलस",
+      "ट्रॉट्स्की"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: नई आर्थिक नीति (NEP) किसने लागू की?",
+    "options": [
+      "जार निकोलस",
+      "स्टालिन",
+      "लेनिन",
+      "ट्रॉट्स्की"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: नई आर्थिक नीति (NEP) किसने लागू की?",
+    "options": [
+      "स्टालिन",
+      "जार निकोलस",
+      "लेनिन",
+      "ट्रॉट्स्की"
+    ],
+    "a": 2
+  },
+  {
+    "q": "नई आर्थिक नीति कब लागू हुई?",
+    "options": [
+      "1929",
+      "1917",
+      "1921",
+      "1924"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — नई आर्थिक नीति कब लागू हुई?",
+    "options": [
+      "1924",
+      "1917",
+      "1929",
+      "1921"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: नई आर्थिक नीति कब लागू हुई?",
+    "options": [
+      "1921",
+      "1917",
+      "1924",
+      "1929"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: नई आर्थिक नीति कब लागू हुई?",
+    "options": [
+      "1929",
+      "1917",
+      "1924",
+      "1921"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सोवियत संघ की स्थापना कब हुई?",
+    "options": [
+      "1922",
+      "1921",
+      "1917",
+      "1939"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — सोवियत संघ की स्थापना कब हुई?",
+    "options": [
+      "1917",
+      "1922",
+      "1921",
+      "1939"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: सोवियत संघ की स्थापना कब हुई?",
+    "options": [
+      "1917",
+      "1921",
+      "1939",
+      "1922"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: सोवियत संघ की स्थापना कब हुई?",
+    "options": [
+      "1921",
+      "1922",
+      "1917",
+      "1939"
+    ],
+    "a": 1
+  },
+  {
+    "q": "स्टालिन ने किस नीति के तहत कृषि का सामूहिकीकरण किया?",
+    "options": [
+      "सामूहिकीकरण",
+      "उपनिवेशवाद",
+      "नई आर्थिक नीति",
+      "खुला बाजार"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — स्टालिन ने किस नीति के तहत कृषि का सामूहिकीकरण किया?",
+    "options": [
+      "सामूहिकीकरण",
+      "खुला बाजार",
+      "उपनिवेशवाद",
+      "नई आर्थिक नीति"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: स्टालिन ने किस नीति के तहत कृषि का सामूहिकीकरण किया?",
+    "options": [
+      "उपनिवेशवाद",
+      "खुला बाजार",
+      "सामूहिकीकरण",
+      "नई आर्थिक नीति"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: स्टालिन ने किस नीति के तहत कृषि का सामूहिकीकरण किया?",
+    "options": [
+      "खुला बाजार",
+      "सामूहिकीकरण",
+      "नई आर्थिक नीति",
+      "उपनिवेशवाद"
+    ],
+    "a": 1
+  },
+  {
+    "q": "रूसी क्रांति से पहले रूस में किस प्रकार का शासन था?",
+    "options": [
+      "गणराज्य",
+      "सैन्य लोकतंत्र",
+      "जारशाही निरंकुश राजतंत्र",
+      "संसदीय लोकतंत्र"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — रूसी क्रांति से पहले रूस में किस प्रकार का शासन था?",
+    "options": [
+      "सैन्य लोकतंत्र",
+      "जारशाही निरंकुश राजतंत्र",
+      "संसदीय लोकतंत्र",
+      "गणराज्य"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: रूसी क्रांति से पहले रूस में किस प्रकार का शासन था?",
+    "options": [
+      "गणराज्य",
+      "जारशाही निरंकुश राजतंत्र",
+      "सैन्य लोकतंत्र",
+      "संसदीय लोकतंत्र"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: रूसी क्रांति से पहले रूस में किस प्रकार का शासन था?",
+    "options": [
+      "संसदीय लोकतंत्र",
+      "सैन्य लोकतंत्र",
+      "जारशाही निरंकुश राजतंत्र",
+      "गणराज्य"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पेरिस कम्यून किस वर्ष स्थापित हुआ?",
+    "options": [
+      "1871",
+      "1905",
+      "1848",
+      "1917"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — पेरिस कम्यून किस वर्ष स्थापित हुआ?",
+    "options": [
+      "1917",
+      "1848",
+      "1871",
+      "1905"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: पेरिस कम्यून किस वर्ष स्थापित हुआ?",
+    "options": [
+      "1848",
+      "1905",
+      "1917",
+      "1871"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: पेरिस कम्यून किस वर्ष स्थापित हुआ?",
+    "options": [
+      "1905",
+      "1848",
+      "1871",
+      "1917"
+    ],
+    "a": 2
+  },
+  {
+    "q": "यूटोपियन समाजवाद से जुड़े विचारक कौन थे?",
+    "options": [
+      "मेटरनिख",
+      "बिस्मार्क",
+      "कावूर",
+      "रॉबर्ट ओवेन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — यूटोपियन समाजवाद से जुड़े विचारक कौन थे?",
+    "options": [
+      "बिस्मार्क",
+      "रॉबर्ट ओवेन",
+      "मेटरनिख",
+      "कावूर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: यूटोपियन समाजवाद से जुड़े विचारक कौन थे?",
+    "options": [
+      "बिस्मार्क",
+      "कावूर",
+      "रॉबर्ट ओवेन",
+      "मेटरनिख"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: यूटोपियन समाजवाद से जुड़े विचारक कौन थे?",
+    "options": [
+      "बिस्मार्क",
+      "कावूर",
+      "रॉबर्ट ओवेन",
+      "मेटरनिख"
+    ],
+    "a": 2
+  },
+  {
+    "q": "औद्योगिक पूँजीवाद में उत्पादन के साधनों का स्वामित्व मुख्यतः किसके पास था?",
+    "options": [
+      "मजदूर परिषदों के पास",
+      "केवल किसानों के पास",
+      "पूँजीपति वर्ग",
+      "राजाओं के पास"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — औद्योगिक पूँजीवाद में उत्पादन के साधनों का स्वामित्व मुख्यतः किसके पास था?",
+    "options": [
+      "मजदूर परिषदों के पास",
+      "राजाओं के पास",
+      "केवल किसानों के पास",
+      "पूँजीपति वर्ग"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: औद्योगिक पूँजीवाद में उत्पादन के साधनों का स्वामित्व मुख्यतः किसके पास था?",
+    "options": [
+      "केवल किसानों के पास",
+      "राजाओं के पास",
+      "मजदूर परिषदों के पास",
+      "पूँजीपति वर्ग"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: औद्योगिक पूँजीवाद में उत्पादन के साधनों का स्वामित्व मुख्यतः किसके पास था?",
+    "options": [
+      "पूँजीपति वर्ग",
+      "मजदूर परिषदों के पास",
+      "केवल किसानों के पास",
+      "राजाओं के पास"
+    ],
+    "a": 0
+  },
+  {
+    "q": "वर्ग संघर्ष की अवधारणा किस विचारधारा से विशेष रूप से जुड़ी है?",
+    "options": [
+      "रूढ़िवाद",
+      "उदार राजतंत्र",
+      "व्यापारवाद",
+      "मार्क्सवाद"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — वर्ग संघर्ष की अवधारणा किस विचारधारा से विशेष रूप से जुड़ी है?",
+    "options": [
+      "रूढ़िवाद",
+      "मार्क्सवाद",
+      "उदार राजतंत्र",
+      "व्यापारवाद"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: वर्ग संघर्ष की अवधारणा किस विचारधारा से विशेष रूप से जुड़ी है?",
+    "options": [
+      "उदार राजतंत्र",
+      "व्यापारवाद",
+      "रूढ़िवाद",
+      "मार्क्सवाद"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: वर्ग संघर्ष की अवधारणा किस विचारधारा से विशेष रूप से जुड़ी है?",
+    "options": [
+      "मार्क्सवाद",
+      "व्यापारवाद",
+      "रूढ़िवाद",
+      "उदार राजतंत्र"
+    ],
+    "a": 0
+  },
+  {
+    "q": "रूसी क्रांति के समय रूस का प्रमुख शहर पेट्रोग्राद आज किस नाम से जाना जाता है?",
+    "options": [
+      "मिन्स्क",
+      "कीव",
+      "सेंट पीटर्सबर्ग",
+      "मॉस्को"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — रूसी क्रांति के समय रूस का प्रमुख शहर पेट्रोग्राद आज किस नाम से जाना जाता है?",
+    "options": [
+      "मिन्स्क",
+      "मॉस्को",
+      "सेंट पीटर्सबर्ग",
+      "कीव"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: रूसी क्रांति के समय रूस का प्रमुख शहर पेट्रोग्राद आज किस नाम से जाना जाता है?",
+    "options": [
+      "कीव",
+      "मॉस्को",
+      "मिन्स्क",
+      "सेंट पीटर्सबर्ग"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: रूसी क्रांति के समय रूस का प्रमुख शहर पेट्रोग्राद आज किस नाम से जाना जाता है?",
+    "options": [
+      "कीव",
+      "मॉस्को",
+      "मिन्स्क",
+      "सेंट पीटर्सबर्ग"
+    ],
+    "a": 3
+  },
+  {
+    "q": "रूस में जारशाही का अंत किस क्रांति से हुआ?",
+    "options": [
+      "फरवरी क्रांति 1917",
+      "1848 की क्रांति",
+      "1905 की क्रांति",
+      "अक्टूबर क्रांति 1917"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — रूस में जारशाही का अंत किस क्रांति से हुआ?",
+    "options": [
+      "1905 की क्रांति",
+      "अक्टूबर क्रांति 1917",
+      "फरवरी क्रांति 1917",
+      "1848 की क्रांति"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: रूस में जारशाही का अंत किस क्रांति से हुआ?",
+    "options": [
+      "1905 की क्रांति",
+      "1848 की क्रांति",
+      "फरवरी क्रांति 1917",
+      "अक्टूबर क्रांति 1917"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: रूस में जारशाही का अंत किस क्रांति से हुआ?",
+    "options": [
+      "1905 की क्रांति",
+      "1848 की क्रांति",
+      "अक्टूबर क्रांति 1917",
+      "फरवरी क्रांति 1917"
+    ],
+    "a": 3
+  },
+  {
+    "q": "मार्क्स के अनुसार इतिहास के परिवर्तन का प्रमुख आधार क्या है?",
+    "options": [
+      "केवल जलवायु",
+      "वर्ग संघर्ष",
+      "केवल धर्म",
+      "वंश परंपरा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — मार्क्स के अनुसार इतिहास के परिवर्तन का प्रमुख आधार क्या है?",
+    "options": [
+      "केवल जलवायु",
+      "वर्ग संघर्ष",
+      "केवल धर्म",
+      "वंश परंपरा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: मार्क्स के अनुसार इतिहास के परिवर्तन का प्रमुख आधार क्या है?",
+    "options": [
+      "केवल धर्म",
+      "केवल जलवायु",
+      "वर्ग संघर्ष",
+      "वंश परंपरा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: मार्क्स के अनुसार इतिहास के परिवर्तन का प्रमुख आधार क्या है?",
+    "options": [
+      "केवल धर्म",
+      "वर्ग संघर्ष",
+      "वंश परंपरा",
+      "केवल जलवायु"
+    ],
+    "a": 1
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

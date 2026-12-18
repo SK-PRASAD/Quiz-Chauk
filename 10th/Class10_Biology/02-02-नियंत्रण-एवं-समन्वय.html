@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk - नियंत्रण एवं समन्वय</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">प्रश्न 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "तंत्रिका तंत्र और अंतःस्रावी तंत्र",
+    "options": [
+      "मनुष्य में नियंत्रण एवं समन्वय मुख्यतः किन तंत्रों द्वारा होता है?",
+      "पाचन और श्वसन तंत्र",
+      "कंकाल और उत्सर्जी तंत्र",
+      "परिसंचरण और पाचन तंत्र"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: तंत्रिका तंत्र और अंतःस्रावी तंत्र",
+    "options": [
+      "पाचन और श्वसन तंत्र",
+      "कंकाल और उत्सर्जी तंत्र",
+      "परिसंचरण और पाचन तंत्र",
+      "मनुष्य में नियंत्रण एवं समन्वय मुख्यतः किन तंत्रों द्वारा होता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? तंत्रिका तंत्र और अंतःस्रावी तंत्र",
+    "options": [
+      "कंकाल और उत्सर्जी तंत्र",
+      "परिसंचरण और पाचन तंत्र",
+      "मनुष्य में नियंत्रण एवं समन्वय मुख्यतः किन तंत्रों द्वारा होता है?",
+      "पाचन और श्वसन तंत्र"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? तंत्रिका तंत्र और अंतःस्रावी तंत्र",
+    "options": [
+      "परिसंचरण और पाचन तंत्र",
+      "मनुष्य में नियंत्रण एवं समन्वय मुख्यतः किन तंत्रों द्वारा होता है?",
+      "पाचन और श्वसन तंत्र",
+      "कंकाल और उत्सर्जी तंत्र"
+    ],
+    "a": 1
+  },
+  {
+    "q": "न्यूरॉन",
+    "options": [
+      "तंत्रिका तंत्र की संरचनात्मक एवं क्रियात्मक इकाई क्या है?",
+      "नेफ्रॉन",
+      "एल्वियोलस",
+      "रक्त कणिका"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: न्यूरॉन",
+    "options": [
+      "नेफ्रॉन",
+      "एल्वियोलस",
+      "रक्त कणिका",
+      "तंत्रिका तंत्र की संरचनात्मक एवं क्रियात्मक इकाई क्या है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? न्यूरॉन",
+    "options": [
+      "एल्वियोलस",
+      "रक्त कणिका",
+      "तंत्रिका तंत्र की संरचनात्मक एवं क्रियात्मक इकाई क्या है?",
+      "नेफ्रॉन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? न्यूरॉन",
+    "options": [
+      "रक्त कणिका",
+      "तंत्रिका तंत्र की संरचनात्मक एवं क्रियात्मक इकाई क्या है?",
+      "नेफ्रॉन",
+      "एल्वियोलस"
+    ],
+    "a": 1
+  },
+  {
+    "q": "डेंड्राइट",
+    "options": [
+      "न्यूरॉन का कौन-सा भाग संदेश ग्रहण करता है?",
+      "ऐक्सॉन",
+      "मायलिन आवरण",
+      "सिनेप्स"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: डेंड्राइट",
+    "options": [
+      "ऐक्सॉन",
+      "मायलिन आवरण",
+      "सिनेप्स",
+      "न्यूरॉन का कौन-सा भाग संदेश ग्रहण करता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? डेंड्राइट",
+    "options": [
+      "मायलिन आवरण",
+      "सिनेप्स",
+      "न्यूरॉन का कौन-सा भाग संदेश ग्रहण करता है?",
+      "ऐक्सॉन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? डेंड्राइट",
+    "options": [
+      "सिनेप्स",
+      "न्यूरॉन का कौन-सा भाग संदेश ग्रहण करता है?",
+      "ऐक्सॉन",
+      "मायलिन आवरण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "ऐक्सॉन",
+    "options": [
+      "न्यूरॉन का कौन-सा भाग आवेग को कोशिका-देह से दूर ले जाता है?",
+      "डेंड्राइट",
+      "केंद्रक",
+      "कोशिका झिल्ली"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: ऐक्सॉन",
+    "options": [
+      "डेंड्राइट",
+      "केंद्रक",
+      "कोशिका झिल्ली",
+      "न्यूरॉन का कौन-सा भाग आवेग को कोशिका-देह से दूर ले जाता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? ऐक्सॉन",
+    "options": [
+      "केंद्रक",
+      "कोशिका झिल्ली",
+      "न्यूरॉन का कौन-सा भाग आवेग को कोशिका-देह से दूर ले जाता है?",
+      "डेंड्राइट"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? ऐक्सॉन",
+    "options": [
+      "कोशिका झिल्ली",
+      "न्यूरॉन का कौन-सा भाग आवेग को कोशिका-देह से दूर ले जाता है?",
+      "डेंड्राइट",
+      "केंद्रक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सिनेप्स",
+    "options": [
+      "दो न्यूरॉनों के बीच सूक्ष्म अंतराल क्या कहलाता है?",
+      "रंध्र",
+      "जोड़",
+      "कूपिका"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: सिनेप्स",
+    "options": [
+      "रंध्र",
+      "जोड़",
+      "कूपिका",
+      "दो न्यूरॉनों के बीच सूक्ष्म अंतराल क्या कहलाता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? सिनेप्स",
+    "options": [
+      "जोड़",
+      "कूपिका",
+      "दो न्यूरॉनों के बीच सूक्ष्म अंतराल क्या कहलाता है?",
+      "रंध्र"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? सिनेप्स",
+    "options": [
+      "कूपिका",
+      "दो न्यूरॉनों के बीच सूक्ष्म अंतराल क्या कहलाता है?",
+      "रंध्र",
+      "जोड़"
+    ],
+    "a": 1
+  },
+  {
+    "q": "प्रतिवर्ती क्रिया",
+    "options": [
+      "किसी उद्दीपन के प्रति तीव्र और अनैच्छिक प्रतिक्रिया क्या कहलाती है?",
+      "ऐच्छिक क्रिया",
+      "वृद्धि",
+      "अनुकूलन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: प्रतिवर्ती क्रिया",
+    "options": [
+      "ऐच्छिक क्रिया",
+      "वृद्धि",
+      "अनुकूलन",
+      "किसी उद्दीपन के प्रति तीव्र और अनैच्छिक प्रतिक्रिया क्या कहलाती है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? प्रतिवर्ती क्रिया",
+    "options": [
+      "वृद्धि",
+      "अनुकूलन",
+      "किसी उद्दीपन के प्रति तीव्र और अनैच्छिक प्रतिक्रिया क्या कहलाती है?",
+      "ऐच्छिक क्रिया"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? प्रतिवर्ती क्रिया",
+    "options": [
+      "अनुकूलन",
+      "किसी उद्दीपन के प्रति तीव्र और अनैच्छिक प्रतिक्रिया क्या कहलाती है?",
+      "ऐच्छिक क्रिया",
+      "वृद्धि"
+    ],
+    "a": 1
+  },
+  {
+    "q": "मेरुरज्जु",
+    "options": [
+      "अनेक प्रतिवर्ती क्रियाओं का नियंत्रण केंद्र कौन है?",
+      "सेरिब्रम",
+      "सेरिबेलम",
+      "हाइपोथैलेमस"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: मेरुरज्जु",
+    "options": [
+      "सेरिब्रम",
+      "सेरिबेलम",
+      "हाइपोथैलेमस",
+      "अनेक प्रतिवर्ती क्रियाओं का नियंत्रण केंद्र कौन है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? मेरुरज्जु",
+    "options": [
+      "सेरिबेलम",
+      "हाइपोथैलेमस",
+      "अनेक प्रतिवर्ती क्रियाओं का नियंत्रण केंद्र कौन है?",
+      "सेरिब्रम"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? मेरुरज्जु",
+    "options": [
+      "हाइपोथैलेमस",
+      "अनेक प्रतिवर्ती क्रियाओं का नियंत्रण केंद्र कौन है?",
+      "सेरिब्रम",
+      "सेरिबेलम"
+    ],
+    "a": 1
+  },
+  {
+    "q": "प्रतिवर्ती चाप",
+    "options": [
+      "प्रतिवर्ती क्रिया में आवेग के मार्ग को क्या कहते हैं?",
+      "खाद्य श्रृंखला",
+      "रक्त परिसंचरण",
+      "हार्मोन मार्ग"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: प्रतिवर्ती चाप",
+    "options": [
+      "खाद्य श्रृंखला",
+      "रक्त परिसंचरण",
+      "हार्मोन मार्ग",
+      "प्रतिवर्ती क्रिया में आवेग के मार्ग को क्या कहते हैं?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? प्रतिवर्ती चाप",
+    "options": [
+      "रक्त परिसंचरण",
+      "हार्मोन मार्ग",
+      "प्रतिवर्ती क्रिया में आवेग के मार्ग को क्या कहते हैं?",
+      "खाद्य श्रृंखला"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? प्रतिवर्ती चाप",
+    "options": [
+      "हार्मोन मार्ग",
+      "प्रतिवर्ती क्रिया में आवेग के मार्ग को क्या कहते हैं?",
+      "खाद्य श्रृंखला",
+      "रक्त परिसंचरण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अग्र मस्तिष्क",
+    "options": [
+      "सोचने, स्मरण और ऐच्छिक क्रियाओं का प्रमुख केंद्र कौन-सा भाग है?",
+      "मध्य मस्तिष्क",
+      "पश्च मस्तिष्क",
+      "मेरुरज्जु"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: अग्र मस्तिष्क",
+    "options": [
+      "मध्य मस्तिष्क",
+      "पश्च मस्तिष्क",
+      "मेरुरज्जु",
+      "सोचने, स्मरण और ऐच्छिक क्रियाओं का प्रमुख केंद्र कौन-सा भाग है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? अग्र मस्तिष्क",
+    "options": [
+      "पश्च मस्तिष्क",
+      "मेरुरज्जु",
+      "सोचने, स्मरण और ऐच्छिक क्रियाओं का प्रमुख केंद्र कौन-सा भाग है?",
+      "मध्य मस्तिष्क"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? अग्र मस्तिष्क",
+    "options": [
+      "मेरुरज्जु",
+      "सोचने, स्मरण और ऐच्छिक क्रियाओं का प्रमुख केंद्र कौन-सा भाग है?",
+      "मध्य मस्तिष्क",
+      "पश्च मस्तिष्क"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सेरिबेलम",
+    "options": [
+      "शरीर का संतुलन और पेशियों का समन्वय कौन नियंत्रित करता है?",
+      "सेरिब्रम",
+      "मेडुला",
+      "थैलेमस"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: सेरिबेलम",
+    "options": [
+      "सेरिब्रम",
+      "मेडुला",
+      "थैलेमस",
+      "शरीर का संतुलन और पेशियों का समन्वय कौन नियंत्रित करता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? सेरिबेलम",
+    "options": [
+      "मेडुला",
+      "थैलेमस",
+      "शरीर का संतुलन और पेशियों का समन्वय कौन नियंत्रित करता है?",
+      "सेरिब्रम"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? सेरिबेलम",
+    "options": [
+      "थैलेमस",
+      "शरीर का संतुलन और पेशियों का समन्वय कौन नियंत्रित करता है?",
+      "सेरिब्रम",
+      "मेडुला"
+    ],
+    "a": 1
+  },
+  {
+    "q": "मेडुला",
+    "options": [
+      "श्वसन और हृदयगति जैसी अनैच्छिक क्रियाओं का नियंत्रण किससे होता है?",
+      "सेरिबेलम",
+      "सेरिब्रम",
+      "पीयूष ग्रंथि"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: मेडुला",
+    "options": [
+      "सेरिबेलम",
+      "सेरिब्रम",
+      "पीयूष ग्रंथि",
+      "श्वसन और हृदयगति जैसी अनैच्छिक क्रियाओं का नियंत्रण किससे होता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? मेडुला",
+    "options": [
+      "सेरिब्रम",
+      "पीयूष ग्रंथि",
+      "श्वसन और हृदयगति जैसी अनैच्छिक क्रियाओं का नियंत्रण किससे होता है?",
+      "सेरिबेलम"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? मेडुला",
+    "options": [
+      "पीयूष ग्रंथि",
+      "श्वसन और हृदयगति जैसी अनैच्छिक क्रियाओं का नियंत्रण किससे होता है?",
+      "सेरिबेलम",
+      "सेरिब्रम"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पीयूष ग्रंथि",
+    "options": [
+      "अनेक अंतःस्रावी ग्रंथियों को नियंत्रित करने वाली ग्रंथि कौन-सी है?",
+      "अधिवृक्क",
+      "अग्न्याशय",
+      "लार ग्रंथि"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: पीयूष ग्रंथि",
+    "options": [
+      "अधिवृक्क",
+      "अग्न्याशय",
+      "लार ग्रंथि",
+      "अनेक अंतःस्रावी ग्रंथियों को नियंत्रित करने वाली ग्रंथि कौन-सी है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? पीयूष ग्रंथि",
+    "options": [
+      "अग्न्याशय",
+      "लार ग्रंथि",
+      "अनेक अंतःस्रावी ग्रंथियों को नियंत्रित करने वाली ग्रंथि कौन-सी है?",
+      "अधिवृक्क"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? पीयूष ग्रंथि",
+    "options": [
+      "लार ग्रंथि",
+      "अनेक अंतःस्रावी ग्रंथियों को नियंत्रित करने वाली ग्रंथि कौन-सी है?",
+      "अधिवृक्क",
+      "अग्न्याशय"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इंसुलिन",
+    "options": [
+      "रक्त में ग्लूकोज का स्तर कम करने वाला हार्मोन कौन-सा है?",
+      "एड्रेनालिन",
+      "थायरॉक्सिन",
+      "वृद्धि हार्मोन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: इंसुलिन",
+    "options": [
+      "एड्रेनालिन",
+      "थायरॉक्सिन",
+      "वृद्धि हार्मोन",
+      "रक्त में ग्लूकोज का स्तर कम करने वाला हार्मोन कौन-सा है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? इंसुलिन",
+    "options": [
+      "थायरॉक्सिन",
+      "वृद्धि हार्मोन",
+      "रक्त में ग्लूकोज का स्तर कम करने वाला हार्मोन कौन-सा है?",
+      "एड्रेनालिन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? इंसुलिन",
+    "options": [
+      "वृद्धि हार्मोन",
+      "रक्त में ग्लूकोज का स्तर कम करने वाला हार्मोन कौन-सा है?",
+      "एड्रेनालिन",
+      "थायरॉक्सिन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अग्न्याशय",
+    "options": [
+      "इंसुलिन का स्राव किस ग्रंथि से होता है?",
+      "थायरॉयड",
+      "पीयूष",
+      "अधिवृक्क"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: अग्न्याशय",
+    "options": [
+      "थायरॉयड",
+      "पीयूष",
+      "अधिवृक्क",
+      "इंसुलिन का स्राव किस ग्रंथि से होता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? अग्न्याशय",
+    "options": [
+      "पीयूष",
+      "अधिवृक्क",
+      "इंसुलिन का स्राव किस ग्रंथि से होता है?",
+      "थायरॉयड"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? अग्न्याशय",
+    "options": [
+      "अधिवृक्क",
+      "इंसुलिन का स्राव किस ग्रंथि से होता है?",
+      "थायरॉयड",
+      "पीयूष"
+    ],
+    "a": 1
+  },
+  {
+    "q": "थायरॉक्सिन",
+    "options": [
+      "शरीर की उपापचय दर को नियंत्रित करने वाला हार्मोन कौन-सा है?",
+      "इंसुलिन",
+      "ऑक्सिन",
+      "एस्ट्रोजन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: थायरॉक्सिन",
+    "options": [
+      "इंसुलिन",
+      "ऑक्सिन",
+      "एस्ट्रोजन",
+      "शरीर की उपापचय दर को नियंत्रित करने वाला हार्मोन कौन-सा है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? थायरॉक्सिन",
+    "options": [
+      "ऑक्सिन",
+      "एस्ट्रोजन",
+      "शरीर की उपापचय दर को नियंत्रित करने वाला हार्मोन कौन-सा है?",
+      "इंसुलिन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? थायरॉक्सिन",
+    "options": [
+      "एस्ट्रोजन",
+      "शरीर की उपापचय दर को नियंत्रित करने वाला हार्मोन कौन-सा है?",
+      "इंसुलिन",
+      "ऑक्सिन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "आयोडीन",
+    "options": [
+      "थायरॉक्सिन हार्मोन के निर्माण के लिए कौन-सा तत्व आवश्यक है?",
+      "लोहा",
+      "कैल्शियम",
+      "सोडियम"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: आयोडीन",
+    "options": [
+      "लोहा",
+      "कैल्शियम",
+      "सोडियम",
+      "थायरॉक्सिन हार्मोन के निर्माण के लिए कौन-सा तत्व आवश्यक है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? आयोडीन",
+    "options": [
+      "कैल्शियम",
+      "सोडियम",
+      "थायरॉक्सिन हार्मोन के निर्माण के लिए कौन-सा तत्व आवश्यक है?",
+      "लोहा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? आयोडीन",
+    "options": [
+      "सोडियम",
+      "थायरॉक्सिन हार्मोन के निर्माण के लिए कौन-सा तत्व आवश्यक है?",
+      "लोहा",
+      "कैल्शियम"
+    ],
+    "a": 1
+  },
+  {
+    "q": "एड्रेनालिन",
+    "options": [
+      "आपात स्थिति में शरीर को तैयार करने वाला हार्मोन कौन-सा है?",
+      "इंसुलिन",
+      "थायरॉक्सिन",
+      "ऑक्सिन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: एड्रेनालिन",
+    "options": [
+      "इंसुलिन",
+      "थायरॉक्सिन",
+      "ऑक्सिन",
+      "आपात स्थिति में शरीर को तैयार करने वाला हार्मोन कौन-सा है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? एड्रेनालिन",
+    "options": [
+      "थायरॉक्सिन",
+      "ऑक्सिन",
+      "आपात स्थिति में शरीर को तैयार करने वाला हार्मोन कौन-सा है?",
+      "इंसुलिन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? एड्रेनालिन",
+    "options": [
+      "ऑक्सिन",
+      "आपात स्थिति में शरीर को तैयार करने वाला हार्मोन कौन-सा है?",
+      "इंसुलिन",
+      "थायरॉक्सिन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अधिवृक्क ग्रंथि",
+    "options": [
+      "एड्रेनालिन हार्मोन का स्राव कहाँ से होता है?",
+      "पीयूष ग्रंथि",
+      "थायरॉयड",
+      "अग्न्याशय"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: अधिवृक्क ग्रंथि",
+    "options": [
+      "पीयूष ग्रंथि",
+      "थायरॉयड",
+      "अग्न्याशय",
+      "एड्रेनालिन हार्मोन का स्राव कहाँ से होता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? अधिवृक्क ग्रंथि",
+    "options": [
+      "थायरॉयड",
+      "अग्न्याशय",
+      "एड्रेनालिन हार्मोन का स्राव कहाँ से होता है?",
+      "पीयूष ग्रंथि"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? अधिवृक्क ग्रंथि",
+    "options": [
+      "अग्न्याशय",
+      "एड्रेनालिन हार्मोन का स्राव कहाँ से होता है?",
+      "पीयूष ग्रंथि",
+      "थायरॉयड"
+    ],
+    "a": 1
+  },
+  {
+    "q": "ऑक्सिन",
+    "options": [
+      "प्ररोह के प्रकाश की ओर मुड़ने में कौन-सा पादप हार्मोन सहायक है?",
+      "एब्सिसिक अम्ल",
+      "एथिलीन",
+      "इंसुलिन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: ऑक्सिन",
+    "options": [
+      "एब्सिसिक अम्ल",
+      "एथिलीन",
+      "इंसुलिन",
+      "प्ररोह के प्रकाश की ओर मुड़ने में कौन-सा पादप हार्मोन सहायक है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? ऑक्सिन",
+    "options": [
+      "एथिलीन",
+      "इंसुलिन",
+      "प्ररोह के प्रकाश की ओर मुड़ने में कौन-सा पादप हार्मोन सहायक है?",
+      "एब्सिसिक अम्ल"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? ऑक्सिन",
+    "options": [
+      "इंसुलिन",
+      "प्ररोह के प्रकाश की ओर मुड़ने में कौन-सा पादप हार्मोन सहायक है?",
+      "एब्सिसिक अम्ल",
+      "एथिलीन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "प्रकाशानुवर्तन",
+    "options": [
+      "प्रकाश की दिशा में पौधे के भाग की वृद्धि क्या कहलाती है?",
+      "गुरुत्वानुवर्तन",
+      "जलानुवर्तन",
+      "रसायनानुवर्तन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: प्रकाशानुवर्तन",
+    "options": [
+      "गुरुत्वानुवर्तन",
+      "जलानुवर्तन",
+      "रसायनानुवर्तन",
+      "प्रकाश की दिशा में पौधे के भाग की वृद्धि क्या कहलाती है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? प्रकाशानुवर्तन",
+    "options": [
+      "जलानुवर्तन",
+      "रसायनानुवर्तन",
+      "प्रकाश की दिशा में पौधे के भाग की वृद्धि क्या कहलाती है?",
+      "गुरुत्वानुवर्तन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? प्रकाशानुवर्तन",
+    "options": [
+      "रसायनानुवर्तन",
+      "प्रकाश की दिशा में पौधे के भाग की वृद्धि क्या कहलाती है?",
+      "गुरुत्वानुवर्तन",
+      "जलानुवर्तन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "गुरुत्वानुवर्तन",
+    "options": [
+      "गुरुत्वाकर्षण के प्रभाव में पौधे की वृद्धि-प्रतिक्रिया क्या है?",
+      "प्रकाशानुवर्तन",
+      "स्पर्शानुवर्तन",
+      "तापानुवर्तन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: गुरुत्वानुवर्तन",
+    "options": [
+      "प्रकाशानुवर्तन",
+      "स्पर्शानुवर्तन",
+      "तापानुवर्तन",
+      "गुरुत्वाकर्षण के प्रभाव में पौधे की वृद्धि-प्रतिक्रिया क्या है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? गुरुत्वानुवर्तन",
+    "options": [
+      "स्पर्शानुवर्तन",
+      "तापानुवर्तन",
+      "गुरुत्वाकर्षण के प्रभाव में पौधे की वृद्धि-प्रतिक्रिया क्या है?",
+      "प्रकाशानुवर्तन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? गुरुत्वानुवर्तन",
+    "options": [
+      "तापानुवर्तन",
+      "गुरुत्वाकर्षण के प्रभाव में पौधे की वृद्धि-प्रतिक्रिया क्या है?",
+      "प्रकाशानुवर्तन",
+      "स्पर्शानुवर्तन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "थिग्मोनैस्टी",
+    "options": [
+      "छुई-मुई की पत्तियों का छूने पर मुड़ना किस प्रकार की गति है?",
+      "प्रकाशानुवर्तन",
+      "गुरुत्वानुवर्तन",
+      "जलानुवर्तन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: थिग्मोनैस्टी",
+    "options": [
+      "प्रकाशानुवर्तन",
+      "गुरुत्वानुवर्तन",
+      "जलानुवर्तन",
+      "छुई-मुई की पत्तियों का छूने पर मुड़ना किस प्रकार की गति है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? थिग्मोनैस्टी",
+    "options": [
+      "गुरुत्वानुवर्तन",
+      "जलानुवर्तन",
+      "छुई-मुई की पत्तियों का छूने पर मुड़ना किस प्रकार की गति है?",
+      "प्रकाशानुवर्तन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? थिग्मोनैस्टी",
+    "options": [
+      "जलानुवर्तन",
+      "छुई-मुई की पत्तियों का छूने पर मुड़ना किस प्रकार की गति है?",
+      "प्रकाशानुवर्तन",
+      "गुरुत्वानुवर्तन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "एब्सिसिक अम्ल",
+    "options": [
+      "वृद्धि को रोकने और पत्तियों के मुरझाने/झड़ने से संबंधित हार्मोन कौन-सा है?",
+      "ऑक्सिन",
+      "जिबरेलिन",
+      "साइटोकाइनिन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: एब्सिसिक अम्ल",
+    "options": [
+      "ऑक्सिन",
+      "जिबरेलिन",
+      "साइटोकाइनिन",
+      "वृद्धि को रोकने और पत्तियों के मुरझाने/झड़ने से संबंधित हार्मोन कौन-सा है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? एब्सिसिक अम्ल",
+    "options": [
+      "जिबरेलिन",
+      "साइटोकाइनिन",
+      "वृद्धि को रोकने और पत्तियों के मुरझाने/झड़ने से संबंधित हार्मोन कौन-सा है?",
+      "ऑक्सिन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? एब्सिसिक अम्ल",
+    "options": [
+      "साइटोकाइनिन",
+      "वृद्धि को रोकने और पत्तियों के मुरझाने/झड़ने से संबंधित हार्मोन कौन-सा है?",
+      "ऑक्सिन",
+      "जिबरेलिन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जिबरेलिन",
+    "options": [
+      "तने की लंबाई बढ़ाने में सहायक पादप हार्मोन कौन-सा है?",
+      "एब्सिसिक अम्ल",
+      "इंसुलिन",
+      "एड्रेनालिन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: जिबरेलिन",
+    "options": [
+      "एब्सिसिक अम्ल",
+      "इंसुलिन",
+      "एड्रेनालिन",
+      "तने की लंबाई बढ़ाने में सहायक पादप हार्मोन कौन-सा है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? जिबरेलिन",
+    "options": [
+      "इंसुलिन",
+      "एड्रेनालिन",
+      "तने की लंबाई बढ़ाने में सहायक पादप हार्मोन कौन-सा है?",
+      "एब्सिसिक अम्ल"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? जिबरेलिन",
+    "options": [
+      "एड्रेनालिन",
+      "तने की लंबाई बढ़ाने में सहायक पादप हार्मोन कौन-सा है?",
+      "एब्सिसिक अम्ल",
+      "इंसुलिन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "साइटोकाइनिन",
+    "options": [
+      "कोशिका विभाजन को प्रोत्साहित करने वाला पादप हार्मोन कौन-सा है?",
+      "थायरॉक्सिन",
+      "ऑक्सिन-विरोधी एंजाइम",
+      "हीमोग्लोबिन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: साइटोकाइनिन",
+    "options": [
+      "थायरॉक्सिन",
+      "ऑक्सिन-विरोधी एंजाइम",
+      "हीमोग्लोबिन",
+      "कोशिका विभाजन को प्रोत्साहित करने वाला पादप हार्मोन कौन-सा है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? साइटोकाइनिन",
+    "options": [
+      "ऑक्सिन-विरोधी एंजाइम",
+      "हीमोग्लोबिन",
+      "कोशिका विभाजन को प्रोत्साहित करने वाला पादप हार्मोन कौन-सा है?",
+      "थायरॉक्सिन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? साइटोकाइनिन",
+    "options": [
+      "हीमोग्लोबिन",
+      "कोशिका विभाजन को प्रोत्साहित करने वाला पादप हार्मोन कौन-सा है?",
+      "थायरॉक्सिन",
+      "ऑक्सिन-विरोधी एंजाइम"
+    ],
+    "a": 1
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

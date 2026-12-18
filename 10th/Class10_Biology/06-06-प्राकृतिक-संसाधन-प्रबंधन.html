@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk - प्राकृतिक संसाधनों का प्रबंधन</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">प्रश्न 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "सतत विकास",
+    "options": [
+      "वर्तमान आवश्यकताओं को पूरा करते हुए भविष्य की क्षमता सुरक्षित रखना क्या कहलाता है?",
+      "अंधाधुंध दोहन",
+      "केवल औद्योगिक वृद्धि",
+      "वनों की कटाई"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: सतत विकास",
+    "options": [
+      "अंधाधुंध दोहन",
+      "केवल औद्योगिक वृद्धि",
+      "वनों की कटाई",
+      "वर्तमान आवश्यकताओं को पूरा करते हुए भविष्य की क्षमता सुरक्षित रखना क्या कहलाता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? सतत विकास",
+    "options": [
+      "केवल औद्योगिक वृद्धि",
+      "वनों की कटाई",
+      "वर्तमान आवश्यकताओं को पूरा करते हुए भविष्य की क्षमता सुरक्षित रखना क्या कहलाता है?",
+      "अंधाधुंध दोहन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? सतत विकास",
+    "options": [
+      "वनों की कटाई",
+      "वर्तमान आवश्यकताओं को पूरा करते हुए भविष्य की क्षमता सुरक्षित रखना क्या कहलाता है?",
+      "अंधाधुंध दोहन",
+      "केवल औद्योगिक वृद्धि"
+    ],
+    "a": 1
+  },
+  {
+    "q": "तीन R",
+    "options": [
+      "संसाधन संरक्षण के तीन R कौन-से हैं?",
+      "Read, Write, Run",
+      "Rise, Rotate, Return",
+      "React, Reuse, Remove"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: तीन R",
+    "options": [
+      "Read, Write, Run",
+      "Rise, Rotate, Return",
+      "React, Reuse, Remove",
+      "संसाधन संरक्षण के तीन R कौन-से हैं?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? तीन R",
+    "options": [
+      "Rise, Rotate, Return",
+      "React, Reuse, Remove",
+      "संसाधन संरक्षण के तीन R कौन-से हैं?",
+      "Read, Write, Run"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? तीन R",
+    "options": [
+      "React, Reuse, Remove",
+      "संसाधन संरक्षण के तीन R कौन-से हैं?",
+      "Read, Write, Run",
+      "Rise, Rotate, Return"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कम उपयोग",
+    "options": [
+      "Reduce का अर्थ संसाधन प्रबंधन में क्या है?",
+      "अधिक खरीदना",
+      "कचरा जलाना",
+      "एक बार उपयोग कर फेंकना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: कम उपयोग",
+    "options": [
+      "अधिक खरीदना",
+      "कचरा जलाना",
+      "एक बार उपयोग कर फेंकना",
+      "Reduce का अर्थ संसाधन प्रबंधन में क्या है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? कम उपयोग",
+    "options": [
+      "कचरा जलाना",
+      "एक बार उपयोग कर फेंकना",
+      "Reduce का अर्थ संसाधन प्रबंधन में क्या है?",
+      "अधिक खरीदना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? कम उपयोग",
+    "options": [
+      "एक बार उपयोग कर फेंकना",
+      "Reduce का अर्थ संसाधन प्रबंधन में क्या है?",
+      "अधिक खरीदना",
+      "कचरा जलाना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पुनः उपयोग",
+    "options": [
+      "Reuse का अर्थ क्या है?",
+      "वस्तु को तुरंत फेंकना",
+      "वस्तु को जलाना",
+      "संसाधन नष्ट करना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: पुनः उपयोग",
+    "options": [
+      "वस्तु को तुरंत फेंकना",
+      "वस्तु को जलाना",
+      "संसाधन नष्ट करना",
+      "Reuse का अर्थ क्या है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? पुनः उपयोग",
+    "options": [
+      "वस्तु को जलाना",
+      "संसाधन नष्ट करना",
+      "Reuse का अर्थ क्या है?",
+      "वस्तु को तुरंत फेंकना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? पुनः उपयोग",
+    "options": [
+      "संसाधन नष्ट करना",
+      "Reuse का अर्थ क्या है?",
+      "वस्तु को तुरंत फेंकना",
+      "वस्तु को जलाना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पुनर्चक्रण",
+    "options": [
+      "Recycle का अर्थ क्या है?",
+      "संसाधन का खनन बढ़ाना",
+      "कचरे को खुले में डालना",
+      "उपयोग रोक देना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: पुनर्चक्रण",
+    "options": [
+      "संसाधन का खनन बढ़ाना",
+      "कचरे को खुले में डालना",
+      "उपयोग रोक देना",
+      "Recycle का अर्थ क्या है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? पुनर्चक्रण",
+    "options": [
+      "कचरे को खुले में डालना",
+      "उपयोग रोक देना",
+      "Recycle का अर्थ क्या है?",
+      "संसाधन का खनन बढ़ाना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? पुनर्चक्रण",
+    "options": [
+      "उपयोग रोक देना",
+      "Recycle का अर्थ क्या है?",
+      "संसाधन का खनन बढ़ाना",
+      "कचरे को खुले में डालना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "वन संरक्षण",
+    "options": [
+      "वनों का संरक्षण क्यों आवश्यक है?",
+      "केवल लकड़ी बेचने के लिए",
+      "केवल भूमि खाली करने के लिए",
+      "केवल सड़क बनाने के लिए"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: वन संरक्षण",
+    "options": [
+      "केवल लकड़ी बेचने के लिए",
+      "केवल भूमि खाली करने के लिए",
+      "केवल सड़क बनाने के लिए",
+      "वनों का संरक्षण क्यों आवश्यक है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? वन संरक्षण",
+    "options": [
+      "केवल भूमि खाली करने के लिए",
+      "केवल सड़क बनाने के लिए",
+      "वनों का संरक्षण क्यों आवश्यक है?",
+      "केवल लकड़ी बेचने के लिए"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? वन संरक्षण",
+    "options": [
+      "केवल सड़क बनाने के लिए",
+      "वनों का संरक्षण क्यों आवश्यक है?",
+      "केवल लकड़ी बेचने के लिए",
+      "केवल भूमि खाली करने के लिए"
+    ],
+    "a": 1
+  },
+  {
+    "q": "हितधारक",
+    "options": [
+      "वन संसाधनों के प्रबंधन में किनकी भागीदारी आवश्यक है?",
+      "केवल उद्योगपतियों की",
+      "केवल पर्यटकों की",
+      "केवल बाहरी व्यापारियों की"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: हितधारक",
+    "options": [
+      "केवल उद्योगपतियों की",
+      "केवल पर्यटकों की",
+      "केवल बाहरी व्यापारियों की",
+      "वन संसाधनों के प्रबंधन में किनकी भागीदारी आवश्यक है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? हितधारक",
+    "options": [
+      "केवल पर्यटकों की",
+      "केवल बाहरी व्यापारियों की",
+      "वन संसाधनों के प्रबंधन में किनकी भागीदारी आवश्यक है?",
+      "केवल उद्योगपतियों की"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? हितधारक",
+    "options": [
+      "केवल बाहरी व्यापारियों की",
+      "वन संसाधनों के प्रबंधन में किनकी भागीदारी आवश्यक है?",
+      "केवल उद्योगपतियों की",
+      "केवल पर्यटकों की"
+    ],
+    "a": 1
+  },
+  {
+    "q": "स्थानीय समुदाय",
+    "options": [
+      "वन संरक्षण के लिए किसका पारंपरिक ज्ञान उपयोगी हो सकता है?",
+      "दूरस्थ बाजार",
+      "केवल मशीन निर्माता",
+      "केवल विज्ञापनदाता"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: स्थानीय समुदाय",
+    "options": [
+      "दूरस्थ बाजार",
+      "केवल मशीन निर्माता",
+      "केवल विज्ञापनदाता",
+      "वन संरक्षण के लिए किसका पारंपरिक ज्ञान उपयोगी हो सकता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? स्थानीय समुदाय",
+    "options": [
+      "केवल मशीन निर्माता",
+      "केवल विज्ञापनदाता",
+      "वन संरक्षण के लिए किसका पारंपरिक ज्ञान उपयोगी हो सकता है?",
+      "दूरस्थ बाजार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? स्थानीय समुदाय",
+    "options": [
+      "केवल विज्ञापनदाता",
+      "वन संरक्षण के लिए किसका पारंपरिक ज्ञान उपयोगी हो सकता है?",
+      "दूरस्थ बाजार",
+      "केवल मशीन निर्माता"
+    ],
+    "a": 1
+  },
+  {
+    "q": "चिपको आंदोलन",
+    "options": [
+      "पेड़ों को कटने से बचाने के लिए वृक्षों से चिपकने वाला आंदोलन कौन-सा था?",
+      "नर्मदा परियोजना",
+      "हरित क्रांति",
+      "श्वेत क्रांति"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: चिपको आंदोलन",
+    "options": [
+      "नर्मदा परियोजना",
+      "हरित क्रांति",
+      "श्वेत क्रांति",
+      "पेड़ों को कटने से बचाने के लिए वृक्षों से चिपकने वाला आंदोलन कौन-सा था?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? चिपको आंदोलन",
+    "options": [
+      "हरित क्रांति",
+      "श्वेत क्रांति",
+      "पेड़ों को कटने से बचाने के लिए वृक्षों से चिपकने वाला आंदोलन कौन-सा था?",
+      "नर्मदा परियोजना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? चिपको आंदोलन",
+    "options": [
+      "श्वेत क्रांति",
+      "पेड़ों को कटने से बचाने के लिए वृक्षों से चिपकने वाला आंदोलन कौन-सा था?",
+      "नर्मदा परियोजना",
+      "हरित क्रांति"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अमृता देवी",
+    "options": [
+      "खेजड़ली में वृक्षों की रक्षा के लिए बलिदान देने वाली महिला कौन थीं?",
+      "सरोजिनी नायडू",
+      "किरण बेदी",
+      "इंदिरा गांधी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: अमृता देवी",
+    "options": [
+      "सरोजिनी नायडू",
+      "किरण बेदी",
+      "इंदिरा गांधी",
+      "खेजड़ली में वृक्षों की रक्षा के लिए बलिदान देने वाली महिला कौन थीं?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? अमृता देवी",
+    "options": [
+      "किरण बेदी",
+      "इंदिरा गांधी",
+      "खेजड़ली में वृक्षों की रक्षा के लिए बलिदान देने वाली महिला कौन थीं?",
+      "सरोजिनी नायडू"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? अमृता देवी",
+    "options": [
+      "इंदिरा गांधी",
+      "खेजड़ली में वृक्षों की रक्षा के लिए बलिदान देने वाली महिला कौन थीं?",
+      "सरोजिनी नायडू",
+      "किरण बेदी"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जलागम प्रबंधन",
+    "options": [
+      "वर्षा जल और भूमि का स्थानीय स्तर पर समन्वित संरक्षण क्या कहलाता है?",
+      "समुद्री मत्स्य पालन",
+      "खनिज गलन",
+      "वायु प्रदूषण नियंत्रण"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: जलागम प्रबंधन",
+    "options": [
+      "समुद्री मत्स्य पालन",
+      "खनिज गलन",
+      "वायु प्रदूषण नियंत्रण",
+      "वर्षा जल और भूमि का स्थानीय स्तर पर समन्वित संरक्षण क्या कहलाता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? जलागम प्रबंधन",
+    "options": [
+      "खनिज गलन",
+      "वायु प्रदूषण नियंत्रण",
+      "वर्षा जल और भूमि का स्थानीय स्तर पर समन्वित संरक्षण क्या कहलाता है?",
+      "समुद्री मत्स्य पालन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? जलागम प्रबंधन",
+    "options": [
+      "वायु प्रदूषण नियंत्रण",
+      "वर्षा जल और भूमि का स्थानीय स्तर पर समन्वित संरक्षण क्या कहलाता है?",
+      "समुद्री मत्स्य पालन",
+      "खनिज गलन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "वर्षा जल संचयन",
+    "options": [
+      "वर्षा के पानी को एकत्र कर भविष्य के उपयोग हेतु सुरक्षित रखना क्या है?",
+      "वाष्पीकरण",
+      "जल प्रदूषण",
+      "समुद्री लवणीकरण"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: वर्षा जल संचयन",
+    "options": [
+      "वाष्पीकरण",
+      "जल प्रदूषण",
+      "समुद्री लवणीकरण",
+      "वर्षा के पानी को एकत्र कर भविष्य के उपयोग हेतु सुरक्षित रखना क्या है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? वर्षा जल संचयन",
+    "options": [
+      "जल प्रदूषण",
+      "समुद्री लवणीकरण",
+      "वर्षा के पानी को एकत्र कर भविष्य के उपयोग हेतु सुरक्षित रखना क्या है?",
+      "वाष्पीकरण"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? वर्षा जल संचयन",
+    "options": [
+      "समुद्री लवणीकरण",
+      "वर्षा के पानी को एकत्र कर भविष्य के उपयोग हेतु सुरक्षित रखना क्या है?",
+      "वाष्पीकरण",
+      "जल प्रदूषण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भूजल पुनर्भरण",
+    "options": [
+      "वर्षा जल को जमीन में पहुँचाकर किसका स्तर बढ़ाया जा सकता है?",
+      "समुद्र स्तर",
+      "वायु दाब",
+      "तापमान"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: भूजल पुनर्भरण",
+    "options": [
+      "समुद्र स्तर",
+      "वायु दाब",
+      "तापमान",
+      "वर्षा जल को जमीन में पहुँचाकर किसका स्तर बढ़ाया जा सकता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? भूजल पुनर्भरण",
+    "options": [
+      "वायु दाब",
+      "तापमान",
+      "वर्षा जल को जमीन में पहुँचाकर किसका स्तर बढ़ाया जा सकता है?",
+      "समुद्र स्तर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? भूजल पुनर्भरण",
+    "options": [
+      "तापमान",
+      "वर्षा जल को जमीन में पहुँचाकर किसका स्तर बढ़ाया जा सकता है?",
+      "समुद्र स्तर",
+      "वायु दाब"
+    ],
+    "a": 1
+  },
+  {
+    "q": "बाँध",
+    "options": [
+      "नदी के जल को रोककर संग्रहित करने वाली संरचना क्या कहलाती है?",
+      "पवन चक्की",
+      "सौर कुकर",
+      "जलमीनार"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: बाँध",
+    "options": [
+      "पवन चक्की",
+      "सौर कुकर",
+      "जलमीनार",
+      "नदी के जल को रोककर संग्रहित करने वाली संरचना क्या कहलाती है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? बाँध",
+    "options": [
+      "सौर कुकर",
+      "जलमीनार",
+      "नदी के जल को रोककर संग्रहित करने वाली संरचना क्या कहलाती है?",
+      "पवन चक्की"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? बाँध",
+    "options": [
+      "जलमीनार",
+      "नदी के जल को रोककर संग्रहित करने वाली संरचना क्या कहलाती है?",
+      "पवन चक्की",
+      "सौर कुकर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "बहुउद्देशीय परियोजना",
+    "options": [
+      "बड़े बाँधों का एक सामान्य उद्देश्य कौन-सा है?",
+      "केवल मनोरंजन",
+      "केवल खनन",
+      "केवल वनों की कटाई"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: बहुउद्देशीय परियोजना",
+    "options": [
+      "केवल मनोरंजन",
+      "केवल खनन",
+      "केवल वनों की कटाई",
+      "बड़े बाँधों का एक सामान्य उद्देश्य कौन-सा है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? बहुउद्देशीय परियोजना",
+    "options": [
+      "केवल खनन",
+      "केवल वनों की कटाई",
+      "बड़े बाँधों का एक सामान्य उद्देश्य कौन-सा है?",
+      "केवल मनोरंजन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? बहुउद्देशीय परियोजना",
+    "options": [
+      "केवल वनों की कटाई",
+      "बड़े बाँधों का एक सामान्य उद्देश्य कौन-सा है?",
+      "केवल मनोरंजन",
+      "केवल खनन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जलविद्युत",
+    "options": [
+      "बहते या गिरते जल की ऊर्जा से किस प्रकार की ऊर्जा उत्पन्न की जाती है?",
+      "परमाणु ऊर्जा",
+      "रासायनिक ऊर्जा",
+      "ध्वनि ऊर्जा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: जलविद्युत",
+    "options": [
+      "परमाणु ऊर्जा",
+      "रासायनिक ऊर्जा",
+      "ध्वनि ऊर्जा",
+      "बहते या गिरते जल की ऊर्जा से किस प्रकार की ऊर्जा उत्पन्न की जाती है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? जलविद्युत",
+    "options": [
+      "रासायनिक ऊर्जा",
+      "ध्वनि ऊर्जा",
+      "बहते या गिरते जल की ऊर्जा से किस प्रकार की ऊर्जा उत्पन्न की जाती है?",
+      "परमाणु ऊर्जा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? जलविद्युत",
+    "options": [
+      "ध्वनि ऊर्जा",
+      "बहते या गिरते जल की ऊर्जा से किस प्रकार की ऊर्जा उत्पन्न की जाती है?",
+      "परमाणु ऊर्जा",
+      "रासायनिक ऊर्जा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "विस्थापन",
+    "options": [
+      "बड़े बाँधों के कारण स्थानीय लोगों की कौन-सी समस्या उत्पन्न हो सकती है?",
+      "मृदा निर्माण",
+      "वर्षा में निश्चित वृद्धि",
+      "जैव विविधता का स्वतः बढ़ना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: विस्थापन",
+    "options": [
+      "मृदा निर्माण",
+      "वर्षा में निश्चित वृद्धि",
+      "जैव विविधता का स्वतः बढ़ना",
+      "बड़े बाँधों के कारण स्थानीय लोगों की कौन-सी समस्या उत्पन्न हो सकती है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? विस्थापन",
+    "options": [
+      "वर्षा में निश्चित वृद्धि",
+      "जैव विविधता का स्वतः बढ़ना",
+      "बड़े बाँधों के कारण स्थानीय लोगों की कौन-सी समस्या उत्पन्न हो सकती है?",
+      "मृदा निर्माण"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? विस्थापन",
+    "options": [
+      "जैव विविधता का स्वतः बढ़ना",
+      "बड़े बाँधों के कारण स्थानीय लोगों की कौन-सी समस्या उत्पन्न हो सकती है?",
+      "मृदा निर्माण",
+      "वर्षा में निश्चित वृद्धि"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सूक्ष्म जलग्रहण",
+    "options": [
+      "छोटे स्तर पर वर्षा जल के संग्रह और उपयोग की योजना किस प्रबंधन से जुड़ी है?",
+      "अंतरिक्ष अनुसंधान",
+      "समुद्री व्यापार",
+      "धातु निष्कर्षण"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: सूक्ष्म जलग्रहण",
+    "options": [
+      "अंतरिक्ष अनुसंधान",
+      "समुद्री व्यापार",
+      "धातु निष्कर्षण",
+      "छोटे स्तर पर वर्षा जल के संग्रह और उपयोग की योजना किस प्रबंधन से जुड़ी है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? सूक्ष्म जलग्रहण",
+    "options": [
+      "समुद्री व्यापार",
+      "धातु निष्कर्षण",
+      "छोटे स्तर पर वर्षा जल के संग्रह और उपयोग की योजना किस प्रबंधन से जुड़ी है?",
+      "अंतरिक्ष अनुसंधान"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? सूक्ष्म जलग्रहण",
+    "options": [
+      "धातु निष्कर्षण",
+      "छोटे स्तर पर वर्षा जल के संग्रह और उपयोग की योजना किस प्रबंधन से जुड़ी है?",
+      "अंतरिक्ष अनुसंधान",
+      "समुद्री व्यापार"
+    ],
+    "a": 1
+  },
+  {
+    "q": "खाद्य संसाधन",
+    "options": [
+      "कृषि और पशुपालन किस प्रकार के संसाधन उपलब्ध कराते हैं?",
+      "केवल खनिज",
+      "केवल ईंधन",
+      "केवल धातु"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: खाद्य संसाधन",
+    "options": [
+      "केवल खनिज",
+      "केवल ईंधन",
+      "केवल धातु",
+      "कृषि और पशुपालन किस प्रकार के संसाधन उपलब्ध कराते हैं?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? खाद्य संसाधन",
+    "options": [
+      "केवल ईंधन",
+      "केवल धातु",
+      "कृषि और पशुपालन किस प्रकार के संसाधन उपलब्ध कराते हैं?",
+      "केवल खनिज"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? खाद्य संसाधन",
+    "options": [
+      "केवल धातु",
+      "कृषि और पशुपालन किस प्रकार के संसाधन उपलब्ध कराते हैं?",
+      "केवल खनिज",
+      "केवल ईंधन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जीवाश्म ईंधन",
+    "options": [
+      "कोयला और पेट्रोलियम किस प्रकार के संसाधन हैं?",
+      "अक्षय संसाधन",
+      "अनंत संसाधन",
+      "तत्काल नवीकरणीय"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: जीवाश्म ईंधन",
+    "options": [
+      "अक्षय संसाधन",
+      "अनंत संसाधन",
+      "तत्काल नवीकरणीय",
+      "कोयला और पेट्रोलियम किस प्रकार के संसाधन हैं?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? जीवाश्म ईंधन",
+    "options": [
+      "अनंत संसाधन",
+      "तत्काल नवीकरणीय",
+      "कोयला और पेट्रोलियम किस प्रकार के संसाधन हैं?",
+      "अक्षय संसाधन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? जीवाश्म ईंधन",
+    "options": [
+      "तत्काल नवीकरणीय",
+      "कोयला और पेट्रोलियम किस प्रकार के संसाधन हैं?",
+      "अक्षय संसाधन",
+      "अनंत संसाधन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "नवीकरणीय संसाधन",
+    "options": [
+      "सौर ऊर्जा किस श्रेणी का संसाधन है?",
+      "अनवीकरणीय",
+      "जीवाश्म ईंधन",
+      "खनिज ईंधन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: नवीकरणीय संसाधन",
+    "options": [
+      "अनवीकरणीय",
+      "जीवाश्म ईंधन",
+      "खनिज ईंधन",
+      "सौर ऊर्जा किस श्रेणी का संसाधन है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? नवीकरणीय संसाधन",
+    "options": [
+      "जीवाश्म ईंधन",
+      "खनिज ईंधन",
+      "सौर ऊर्जा किस श्रेणी का संसाधन है?",
+      "अनवीकरणीय"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? नवीकरणीय संसाधन",
+    "options": [
+      "खनिज ईंधन",
+      "सौर ऊर्जा किस श्रेणी का संसाधन है?",
+      "अनवीकरणीय",
+      "जीवाश्म ईंधन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "वन्यजीव संरक्षण",
+    "options": [
+      "वन्य जीवों और उनके प्राकृतिक आवास की रक्षा किसका भाग है?",
+      "प्रदूषण बढ़ाने का",
+      "संसाधन अपव्यय का",
+      "अतिदोहन का"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: वन्यजीव संरक्षण",
+    "options": [
+      "प्रदूषण बढ़ाने का",
+      "संसाधन अपव्यय का",
+      "अतिदोहन का",
+      "वन्य जीवों और उनके प्राकृतिक आवास की रक्षा किसका भाग है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? वन्यजीव संरक्षण",
+    "options": [
+      "संसाधन अपव्यय का",
+      "अतिदोहन का",
+      "वन्य जीवों और उनके प्राकृतिक आवास की रक्षा किसका भाग है?",
+      "प्रदूषण बढ़ाने का"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? वन्यजीव संरक्षण",
+    "options": [
+      "अतिदोहन का",
+      "वन्य जीवों और उनके प्राकृतिक आवास की रक्षा किसका भाग है?",
+      "प्रदूषण बढ़ाने का",
+      "संसाधन अपव्यय का"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जैव विविधता",
+    "options": [
+      "किसी क्षेत्र में जीवों की विभिन्नता को क्या कहते हैं?",
+      "एकल खेती",
+      "खनिज विविधता",
+      "मृदा अपरदन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: जैव विविधता",
+    "options": [
+      "एकल खेती",
+      "खनिज विविधता",
+      "मृदा अपरदन",
+      "किसी क्षेत्र में जीवों की विभिन्नता को क्या कहते हैं?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? जैव विविधता",
+    "options": [
+      "खनिज विविधता",
+      "मृदा अपरदन",
+      "किसी क्षेत्र में जीवों की विभिन्नता को क्या कहते हैं?",
+      "एकल खेती"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? जैव विविधता",
+    "options": [
+      "मृदा अपरदन",
+      "किसी क्षेत्र में जीवों की विभिन्नता को क्या कहते हैं?",
+      "एकल खेती",
+      "खनिज विविधता"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सामुदायिक भागीदारी",
+    "options": [
+      "स्थानीय संसाधन प्रबंधन में लोगों की भागीदारी से क्या लाभ होता है?",
+      "संसाधनों का अनियंत्रित दोहन",
+      "जवाबदेही का अभाव",
+      "स्थानीय जरूरतों की अनदेखी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: सामुदायिक भागीदारी",
+    "options": [
+      "संसाधनों का अनियंत्रित दोहन",
+      "जवाबदेही का अभाव",
+      "स्थानीय जरूरतों की अनदेखी",
+      "स्थानीय संसाधन प्रबंधन में लोगों की भागीदारी से क्या लाभ होता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? सामुदायिक भागीदारी",
+    "options": [
+      "जवाबदेही का अभाव",
+      "स्थानीय जरूरतों की अनदेखी",
+      "स्थानीय संसाधन प्रबंधन में लोगों की भागीदारी से क्या लाभ होता है?",
+      "संसाधनों का अनियंत्रित दोहन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? सामुदायिक भागीदारी",
+    "options": [
+      "स्थानीय जरूरतों की अनदेखी",
+      "स्थानीय संसाधन प्रबंधन में लोगों की भागीदारी से क्या लाभ होता है?",
+      "संसाधनों का अनियंत्रित दोहन",
+      "जवाबदेही का अभाव"
+    ],
+    "a": 1
+  },
+  {
+    "q": "संसाधन का विवेकपूर्ण उपयोग",
+    "options": [
+      "प्राकृतिक संसाधनों के उपयोग का उचित सिद्धांत क्या है?",
+      "असीमित उपभोग",
+      "अपव्यय",
+      "भविष्य की जरूरतों की उपेक्षा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: संसाधन का विवेकपूर्ण उपयोग",
+    "options": [
+      "असीमित उपभोग",
+      "अपव्यय",
+      "भविष्य की जरूरतों की उपेक्षा",
+      "प्राकृतिक संसाधनों के उपयोग का उचित सिद्धांत क्या है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? संसाधन का विवेकपूर्ण उपयोग",
+    "options": [
+      "अपव्यय",
+      "भविष्य की जरूरतों की उपेक्षा",
+      "प्राकृतिक संसाधनों के उपयोग का उचित सिद्धांत क्या है?",
+      "असीमित उपभोग"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? संसाधन का विवेकपूर्ण उपयोग",
+    "options": [
+      "भविष्य की जरूरतों की उपेक्षा",
+      "प्राकृतिक संसाधनों के उपयोग का उचित सिद्धांत क्या है?",
+      "असीमित उपभोग",
+      "अपव्यय"
+    ],
+    "a": 1
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

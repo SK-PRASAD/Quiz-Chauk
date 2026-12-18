@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk - हमारा पर्यावरण</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">प्रश्न 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "जैविक और अजैविक घटक",
+    "options": [
+      "पर्यावरण के मुख्य घटक कौन-से हैं?",
+      "केवल पौधे",
+      "केवल जल और वायु",
+      "केवल जन्तु"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: जैविक और अजैविक घटक",
+    "options": [
+      "केवल पौधे",
+      "केवल जल और वायु",
+      "केवल जन्तु",
+      "पर्यावरण के मुख्य घटक कौन-से हैं?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? जैविक और अजैविक घटक",
+    "options": [
+      "केवल जल और वायु",
+      "केवल जन्तु",
+      "पर्यावरण के मुख्य घटक कौन-से हैं?",
+      "केवल पौधे"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? जैविक और अजैविक घटक",
+    "options": [
+      "केवल जन्तु",
+      "पर्यावरण के मुख्य घटक कौन-से हैं?",
+      "केवल पौधे",
+      "केवल जल और वायु"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पारितंत्र",
+    "options": [
+      "जीवों और उनके भौतिक पर्यावरण की परस्पर क्रिया से बनी इकाई क्या है?",
+      "ऊतक",
+      "अंग",
+      "कोशिका"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: पारितंत्र",
+    "options": [
+      "ऊतक",
+      "अंग",
+      "कोशिका",
+      "जीवों और उनके भौतिक पर्यावरण की परस्पर क्रिया से बनी इकाई क्या है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? पारितंत्र",
+    "options": [
+      "अंग",
+      "कोशिका",
+      "जीवों और उनके भौतिक पर्यावरण की परस्पर क्रिया से बनी इकाई क्या है?",
+      "ऊतक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? पारितंत्र",
+    "options": [
+      "कोशिका",
+      "जीवों और उनके भौतिक पर्यावरण की परस्पर क्रिया से बनी इकाई क्या है?",
+      "ऊतक",
+      "अंग"
+    ],
+    "a": 1
+  },
+  {
+    "q": "उत्पादक",
+    "options": [
+      "खाद्य श्रृंखला में अपना भोजन स्वयं बनाने वाले जीव क्या कहलाते हैं?",
+      "उपभोक्ता",
+      "अपघटक",
+      "परजीवी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: उत्पादक",
+    "options": [
+      "उपभोक्ता",
+      "अपघटक",
+      "परजीवी",
+      "खाद्य श्रृंखला में अपना भोजन स्वयं बनाने वाले जीव क्या कहलाते हैं?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? उत्पादक",
+    "options": [
+      "अपघटक",
+      "परजीवी",
+      "खाद्य श्रृंखला में अपना भोजन स्वयं बनाने वाले जीव क्या कहलाते हैं?",
+      "उपभोक्ता"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? उत्पादक",
+    "options": [
+      "परजीवी",
+      "खाद्य श्रृंखला में अपना भोजन स्वयं बनाने वाले जीव क्या कहलाते हैं?",
+      "उपभोक्ता",
+      "अपघटक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "हरे पौधे",
+    "options": [
+      "स्थलीय पारितंत्र में अधिकांश खाद्य श्रृंखलाओं के उत्पादक कौन हैं?",
+      "मांसाहारी",
+      "कवक",
+      "शाकाहारी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: हरे पौधे",
+    "options": [
+      "मांसाहारी",
+      "कवक",
+      "शाकाहारी",
+      "स्थलीय पारितंत्र में अधिकांश खाद्य श्रृंखलाओं के उत्पादक कौन हैं?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? हरे पौधे",
+    "options": [
+      "कवक",
+      "शाकाहारी",
+      "स्थलीय पारितंत्र में अधिकांश खाद्य श्रृंखलाओं के उत्पादक कौन हैं?",
+      "मांसाहारी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? हरे पौधे",
+    "options": [
+      "शाकाहारी",
+      "स्थलीय पारितंत्र में अधिकांश खाद्य श्रृंखलाओं के उत्पादक कौन हैं?",
+      "मांसाहारी",
+      "कवक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "प्राथमिक उपभोक्ता",
+    "options": [
+      "उत्पादकों को खाने वाले जीव किस स्तर के उपभोक्ता हैं?",
+      "द्वितीयक",
+      "तृतीयक",
+      "अपघटक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: प्राथमिक उपभोक्ता",
+    "options": [
+      "द्वितीयक",
+      "तृतीयक",
+      "अपघटक",
+      "उत्पादकों को खाने वाले जीव किस स्तर के उपभोक्ता हैं?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? प्राथमिक उपभोक्ता",
+    "options": [
+      "तृतीयक",
+      "अपघटक",
+      "उत्पादकों को खाने वाले जीव किस स्तर के उपभोक्ता हैं?",
+      "द्वितीयक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? प्राथमिक उपभोक्ता",
+    "options": [
+      "अपघटक",
+      "उत्पादकों को खाने वाले जीव किस स्तर के उपभोक्ता हैं?",
+      "द्वितीयक",
+      "तृतीयक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "शाकाहारी",
+    "options": [
+      "जो जीव मुख्यतः पौधों को खाते हैं, वे क्या कहलाते हैं?",
+      "मांसाहारी",
+      "सर्वाहारी",
+      "अपघटक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: शाकाहारी",
+    "options": [
+      "मांसाहारी",
+      "सर्वाहारी",
+      "अपघटक",
+      "जो जीव मुख्यतः पौधों को खाते हैं, वे क्या कहलाते हैं?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? शाकाहारी",
+    "options": [
+      "सर्वाहारी",
+      "अपघटक",
+      "जो जीव मुख्यतः पौधों को खाते हैं, वे क्या कहलाते हैं?",
+      "मांसाहारी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? शाकाहारी",
+    "options": [
+      "अपघटक",
+      "जो जीव मुख्यतः पौधों को खाते हैं, वे क्या कहलाते हैं?",
+      "मांसाहारी",
+      "सर्वाहारी"
+    ],
+    "a": 1
+  },
+  {
+    "q": "मांसाहारी",
+    "options": [
+      "जो जीव दूसरे जीवों का मांस खाते हैं, वे क्या कहलाते हैं?",
+      "शाकाहारी",
+      "उत्पादक",
+      "स्वपोषी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: मांसाहारी",
+    "options": [
+      "शाकाहारी",
+      "उत्पादक",
+      "स्वपोषी",
+      "जो जीव दूसरे जीवों का मांस खाते हैं, वे क्या कहलाते हैं?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? मांसाहारी",
+    "options": [
+      "उत्पादक",
+      "स्वपोषी",
+      "जो जीव दूसरे जीवों का मांस खाते हैं, वे क्या कहलाते हैं?",
+      "शाकाहारी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? मांसाहारी",
+    "options": [
+      "स्वपोषी",
+      "जो जीव दूसरे जीवों का मांस खाते हैं, वे क्या कहलाते हैं?",
+      "शाकाहारी",
+      "उत्पादक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अपघटक",
+    "options": [
+      "मृत जैव पदार्थ को सरल पदार्थों में तोड़ने वाले जीव क्या कहलाते हैं?",
+      "उत्पादक",
+      "प्राथमिक उपभोक्ता",
+      "परागणकर्ता"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: अपघटक",
+    "options": [
+      "उत्पादक",
+      "प्राथमिक उपभोक्ता",
+      "परागणकर्ता",
+      "मृत जैव पदार्थ को सरल पदार्थों में तोड़ने वाले जीव क्या कहलाते हैं?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? अपघटक",
+    "options": [
+      "प्राथमिक उपभोक्ता",
+      "परागणकर्ता",
+      "मृत जैव पदार्थ को सरल पदार्थों में तोड़ने वाले जीव क्या कहलाते हैं?",
+      "उत्पादक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? अपघटक",
+    "options": [
+      "परागणकर्ता",
+      "मृत जैव पदार्थ को सरल पदार्थों में तोड़ने वाले जीव क्या कहलाते हैं?",
+      "उत्पादक",
+      "प्राथमिक उपभोक्ता"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जीवाणु और कवक",
+    "options": [
+      "पर्यावरण में प्रमुख अपघटक कौन-से जीव हैं?",
+      "मछली और पक्षी",
+      "घास और वृक्ष",
+      "कीट और सरीसृप"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: जीवाणु और कवक",
+    "options": [
+      "मछली और पक्षी",
+      "घास और वृक्ष",
+      "कीट और सरीसृप",
+      "पर्यावरण में प्रमुख अपघटक कौन-से जीव हैं?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? जीवाणु और कवक",
+    "options": [
+      "घास और वृक्ष",
+      "कीट और सरीसृप",
+      "पर्यावरण में प्रमुख अपघटक कौन-से जीव हैं?",
+      "मछली और पक्षी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? जीवाणु और कवक",
+    "options": [
+      "कीट और सरीसृप",
+      "पर्यावरण में प्रमुख अपघटक कौन-से जीव हैं?",
+      "मछली और पक्षी",
+      "घास और वृक्ष"
+    ],
+    "a": 1
+  },
+  {
+    "q": "खाद्य श्रृंखला",
+    "options": [
+      "एक जीव से दूसरे जीव तक भोजन और ऊर्जा के स्थानांतरण का क्रम क्या है?",
+      "जल चक्र",
+      "कार्बन चक्र",
+      "श्वसन पथ"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: खाद्य श्रृंखला",
+    "options": [
+      "जल चक्र",
+      "कार्बन चक्र",
+      "श्वसन पथ",
+      "एक जीव से दूसरे जीव तक भोजन और ऊर्जा के स्थानांतरण का क्रम क्या है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? खाद्य श्रृंखला",
+    "options": [
+      "कार्बन चक्र",
+      "श्वसन पथ",
+      "एक जीव से दूसरे जीव तक भोजन और ऊर्जा के स्थानांतरण का क्रम क्या है?",
+      "जल चक्र"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? खाद्य श्रृंखला",
+    "options": [
+      "श्वसन पथ",
+      "एक जीव से दूसरे जीव तक भोजन और ऊर्जा के स्थानांतरण का क्रम क्या है?",
+      "जल चक्र",
+      "कार्बन चक्र"
+    ],
+    "a": 1
+  },
+  {
+    "q": "खाद्य जाल",
+    "options": [
+      "कई परस्पर जुड़ी खाद्य श्रृंखलाएँ मिलकर क्या बनाती हैं?",
+      "ऊतक जाल",
+      "तंत्रिका जाल",
+      "जल जाल"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: खाद्य जाल",
+    "options": [
+      "ऊतक जाल",
+      "तंत्रिका जाल",
+      "जल जाल",
+      "कई परस्पर जुड़ी खाद्य श्रृंखलाएँ मिलकर क्या बनाती हैं?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? खाद्य जाल",
+    "options": [
+      "तंत्रिका जाल",
+      "जल जाल",
+      "कई परस्पर जुड़ी खाद्य श्रृंखलाएँ मिलकर क्या बनाती हैं?",
+      "ऊतक जाल"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? खाद्य जाल",
+    "options": [
+      "जल जाल",
+      "कई परस्पर जुड़ी खाद्य श्रृंखलाएँ मिलकर क्या बनाती हैं?",
+      "ऊतक जाल",
+      "तंत्रिका जाल"
+    ],
+    "a": 1
+  },
+  {
+    "q": "10 प्रतिशत नियम",
+    "options": [
+      "एक पोषी स्तर से अगले स्तर तक औसतन कितनी ऊर्जा पहुँचती है?",
+      "50 प्रतिशत",
+      "90 प्रतिशत",
+      "100 प्रतिशत"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: 10 प्रतिशत नियम",
+    "options": [
+      "50 प्रतिशत",
+      "90 प्रतिशत",
+      "100 प्रतिशत",
+      "एक पोषी स्तर से अगले स्तर तक औसतन कितनी ऊर्जा पहुँचती है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? 10 प्रतिशत नियम",
+    "options": [
+      "90 प्रतिशत",
+      "100 प्रतिशत",
+      "एक पोषी स्तर से अगले स्तर तक औसतन कितनी ऊर्जा पहुँचती है?",
+      "50 प्रतिशत"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? 10 प्रतिशत नियम",
+    "options": [
+      "100 प्रतिशत",
+      "एक पोषी स्तर से अगले स्तर तक औसतन कितनी ऊर्जा पहुँचती है?",
+      "50 प्रतिशत",
+      "90 प्रतिशत"
+    ],
+    "a": 1
+  },
+  {
+    "q": "ऊर्जा प्रवाह",
+    "options": [
+      "पारितंत्र में ऊर्जा का प्रवाह सामान्यतः किस दिशा में होता है?",
+      "दोनों दिशाओं में समान",
+      "चक्राकार",
+      "बिना किसी दिशा के"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: ऊर्जा प्रवाह",
+    "options": [
+      "दोनों दिशाओं में समान",
+      "चक्राकार",
+      "बिना किसी दिशा के",
+      "पारितंत्र में ऊर्जा का प्रवाह सामान्यतः किस दिशा में होता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? ऊर्जा प्रवाह",
+    "options": [
+      "चक्राकार",
+      "बिना किसी दिशा के",
+      "पारितंत्र में ऊर्जा का प्रवाह सामान्यतः किस दिशा में होता है?",
+      "दोनों दिशाओं में समान"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? ऊर्जा प्रवाह",
+    "options": [
+      "बिना किसी दिशा के",
+      "पारितंत्र में ऊर्जा का प्रवाह सामान्यतः किस दिशा में होता है?",
+      "दोनों दिशाओं में समान",
+      "चक्राकार"
+    ],
+    "a": 1
+  },
+  {
+    "q": "एकदिशीय",
+    "options": [
+      "खाद्य श्रृंखला में ऊर्जा का प्रवाह कैसा होता है?",
+      "चक्रीय",
+      "उल्टा",
+      "स्थिर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: एकदिशीय",
+    "options": [
+      "चक्रीय",
+      "उल्टा",
+      "स्थिर",
+      "खाद्य श्रृंखला में ऊर्जा का प्रवाह कैसा होता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? एकदिशीय",
+    "options": [
+      "उल्टा",
+      "स्थिर",
+      "खाद्य श्रृंखला में ऊर्जा का प्रवाह कैसा होता है?",
+      "चक्रीय"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? एकदिशीय",
+    "options": [
+      "स्थिर",
+      "खाद्य श्रृंखला में ऊर्जा का प्रवाह कैसा होता है?",
+      "चक्रीय",
+      "उल्टा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पोषी स्तर",
+    "options": [
+      "खाद्य श्रृंखला में प्रत्येक चरण को क्या कहते हैं?",
+      "जनन स्तर",
+      "उत्सर्जन स्तर",
+      "श्वसन स्तर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: पोषी स्तर",
+    "options": [
+      "जनन स्तर",
+      "उत्सर्जन स्तर",
+      "श्वसन स्तर",
+      "खाद्य श्रृंखला में प्रत्येक चरण को क्या कहते हैं?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? पोषी स्तर",
+    "options": [
+      "उत्सर्जन स्तर",
+      "श्वसन स्तर",
+      "खाद्य श्रृंखला में प्रत्येक चरण को क्या कहते हैं?",
+      "जनन स्तर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? पोषी स्तर",
+    "options": [
+      "श्वसन स्तर",
+      "खाद्य श्रृंखला में प्रत्येक चरण को क्या कहते हैं?",
+      "जनन स्तर",
+      "उत्सर्जन स्तर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जैव आवर्धन",
+    "options": [
+      "खाद्य श्रृंखला में हानिकारक रसायनों की सांद्रता बढ़ने की घटना क्या है?",
+      "जैव अपघटन",
+      "प्रकाश-संश्लेषण",
+      "नाइट्रोजन स्थिरीकरण"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: जैव आवर्धन",
+    "options": [
+      "जैव अपघटन",
+      "प्रकाश-संश्लेषण",
+      "नाइट्रोजन स्थिरीकरण",
+      "खाद्य श्रृंखला में हानिकारक रसायनों की सांद्रता बढ़ने की घटना क्या है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? जैव आवर्धन",
+    "options": [
+      "प्रकाश-संश्लेषण",
+      "नाइट्रोजन स्थिरीकरण",
+      "खाद्य श्रृंखला में हानिकारक रसायनों की सांद्रता बढ़ने की घटना क्या है?",
+      "जैव अपघटन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? जैव आवर्धन",
+    "options": [
+      "नाइट्रोजन स्थिरीकरण",
+      "खाद्य श्रृंखला में हानिकारक रसायनों की सांद्रता बढ़ने की घटना क्या है?",
+      "जैव अपघटन",
+      "प्रकाश-संश्लेषण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "DDT",
+    "options": [
+      "खाद्य श्रृंखला में जैव आवर्धन का प्रसिद्ध उदाहरण कौन-सा कीटनाशक है?",
+      "यूरिया",
+      "ग्लूकोज",
+      "सोडियम क्लोराइड"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: DDT",
+    "options": [
+      "यूरिया",
+      "ग्लूकोज",
+      "सोडियम क्लोराइड",
+      "खाद्य श्रृंखला में जैव आवर्धन का प्रसिद्ध उदाहरण कौन-सा कीटनाशक है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? DDT",
+    "options": [
+      "ग्लूकोज",
+      "सोडियम क्लोराइड",
+      "खाद्य श्रृंखला में जैव आवर्धन का प्रसिद्ध उदाहरण कौन-सा कीटनाशक है?",
+      "यूरिया"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? DDT",
+    "options": [
+      "सोडियम क्लोराइड",
+      "खाद्य श्रृंखला में जैव आवर्धन का प्रसिद्ध उदाहरण कौन-सा कीटनाशक है?",
+      "यूरिया",
+      "ग्लूकोज"
+    ],
+    "a": 1
+  },
+  {
+    "q": "ओजोन",
+    "options": [
+      "वायुमंडल की कौन-सी परत सूर्य की हानिकारक पराबैंगनी किरणों को अवशोषित करती है?",
+      "ऑक्सीजन",
+      "नाइट्रोजन",
+      "कार्बन डाइऑक्साइड"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: ओजोन",
+    "options": [
+      "ऑक्सीजन",
+      "नाइट्रोजन",
+      "कार्बन डाइऑक्साइड",
+      "वायुमंडल की कौन-सी परत सूर्य की हानिकारक पराबैंगनी किरणों को अवशोषित करती है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? ओजोन",
+    "options": [
+      "नाइट्रोजन",
+      "कार्बन डाइऑक्साइड",
+      "वायुमंडल की कौन-सी परत सूर्य की हानिकारक पराबैंगनी किरणों को अवशोषित करती है?",
+      "ऑक्सीजन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? ओजोन",
+    "options": [
+      "कार्बन डाइऑक्साइड",
+      "वायुमंडल की कौन-सी परत सूर्य की हानिकारक पराबैंगनी किरणों को अवशोषित करती है?",
+      "ऑक्सीजन",
+      "नाइट्रोजन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "CFC",
+    "options": [
+      "ओजोन परत के क्षय में प्रमुख भूमिका निभाने वाले यौगिक कौन-से हैं?",
+      "ऑक्सीजन",
+      "जलवाष्प",
+      "नाइट्रोजन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: CFC",
+    "options": [
+      "ऑक्सीजन",
+      "जलवाष्प",
+      "नाइट्रोजन",
+      "ओजोन परत के क्षय में प्रमुख भूमिका निभाने वाले यौगिक कौन-से हैं?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? CFC",
+    "options": [
+      "जलवाष्प",
+      "नाइट्रोजन",
+      "ओजोन परत के क्षय में प्रमुख भूमिका निभाने वाले यौगिक कौन-से हैं?",
+      "ऑक्सीजन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? CFC",
+    "options": [
+      "नाइट्रोजन",
+      "ओजोन परत के क्षय में प्रमुख भूमिका निभाने वाले यौगिक कौन-से हैं?",
+      "ऑक्सीजन",
+      "जलवाष्प"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पराबैंगनी किरणें",
+    "options": [
+      "ओजोन परत के क्षय से पृथ्वी तक किस हानिकारक विकिरण की मात्रा बढ़ती है?",
+      "अवरक्त",
+      "रेडियो तरंग",
+      "ध्वनि तरंग"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: पराबैंगनी किरणें",
+    "options": [
+      "अवरक्त",
+      "रेडियो तरंग",
+      "ध्वनि तरंग",
+      "ओजोन परत के क्षय से पृथ्वी तक किस हानिकारक विकिरण की मात्रा बढ़ती है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? पराबैंगनी किरणें",
+    "options": [
+      "रेडियो तरंग",
+      "ध्वनि तरंग",
+      "ओजोन परत के क्षय से पृथ्वी तक किस हानिकारक विकिरण की मात्रा बढ़ती है?",
+      "अवरक्त"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? पराबैंगनी किरणें",
+    "options": [
+      "ध्वनि तरंग",
+      "ओजोन परत के क्षय से पृथ्वी तक किस हानिकारक विकिरण की मात्रा बढ़ती है?",
+      "अवरक्त",
+      "रेडियो तरंग"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जैव निम्नीकरणीय",
+    "options": [
+      "जो पदार्थ सूक्ष्मजीवों द्वारा विघटित हो सकते हैं, वे क्या कहलाते हैं?",
+      "अजैव निम्नीकरणीय",
+      "धात्विक",
+      "रेडियोधर्मी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: जैव निम्नीकरणीय",
+    "options": [
+      "अजैव निम्नीकरणीय",
+      "धात्विक",
+      "रेडियोधर्मी",
+      "जो पदार्थ सूक्ष्मजीवों द्वारा विघटित हो सकते हैं, वे क्या कहलाते हैं?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? जैव निम्नीकरणीय",
+    "options": [
+      "धात्विक",
+      "रेडियोधर्मी",
+      "जो पदार्थ सूक्ष्मजीवों द्वारा विघटित हो सकते हैं, वे क्या कहलाते हैं?",
+      "अजैव निम्नीकरणीय"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? जैव निम्नीकरणीय",
+    "options": [
+      "रेडियोधर्मी",
+      "जो पदार्थ सूक्ष्मजीवों द्वारा विघटित हो सकते हैं, वे क्या कहलाते हैं?",
+      "अजैव निम्नीकरणीय",
+      "धात्विक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अजैव निम्नीकरणीय",
+    "options": [
+      "जो पदार्थ सामान्यतः सूक्ष्मजीवों द्वारा आसानी से विघटित नहीं होते, वे क्या हैं?",
+      "जैव निम्नीकरणीय",
+      "खाद्य पदार्थ",
+      "प्राकृतिक खाद"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: अजैव निम्नीकरणीय",
+    "options": [
+      "जैव निम्नीकरणीय",
+      "खाद्य पदार्थ",
+      "प्राकृतिक खाद",
+      "जो पदार्थ सामान्यतः सूक्ष्मजीवों द्वारा आसानी से विघटित नहीं होते, वे क्या हैं?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? अजैव निम्नीकरणीय",
+    "options": [
+      "खाद्य पदार्थ",
+      "प्राकृतिक खाद",
+      "जो पदार्थ सामान्यतः सूक्ष्मजीवों द्वारा आसानी से विघटित नहीं होते, वे क्या हैं?",
+      "जैव निम्नीकरणीय"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? अजैव निम्नीकरणीय",
+    "options": [
+      "प्राकृतिक खाद",
+      "जो पदार्थ सामान्यतः सूक्ष्मजीवों द्वारा आसानी से विघटित नहीं होते, वे क्या हैं?",
+      "जैव निम्नीकरणीय",
+      "खाद्य पदार्थ"
+    ],
+    "a": 1
+  },
+  {
+    "q": "प्लास्टिक",
+    "options": [
+      "सामान्य प्लास्टिक कचरा किस प्रकार का पदार्थ है?",
+      "जैव निम्नीकरणीय",
+      "शीघ्र अपघटित",
+      "खाद्य"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: प्लास्टिक",
+    "options": [
+      "जैव निम्नीकरणीय",
+      "शीघ्र अपघटित",
+      "खाद्य",
+      "सामान्य प्लास्टिक कचरा किस प्रकार का पदार्थ है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? प्लास्टिक",
+    "options": [
+      "शीघ्र अपघटित",
+      "खाद्य",
+      "सामान्य प्लास्टिक कचरा किस प्रकार का पदार्थ है?",
+      "जैव निम्नीकरणीय"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? प्लास्टिक",
+    "options": [
+      "खाद्य",
+      "सामान्य प्लास्टिक कचरा किस प्रकार का पदार्थ है?",
+      "जैव निम्नीकरणीय",
+      "शीघ्र अपघटित"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कम्पोस्ट",
+    "options": [
+      "जैविक कचरे से खाद बनाने की प्रक्रिया का उत्पाद क्या है?",
+      "प्लास्टिक",
+      "काँच",
+      "धातु"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: कम्पोस्ट",
+    "options": [
+      "प्लास्टिक",
+      "काँच",
+      "धातु",
+      "जैविक कचरे से खाद बनाने की प्रक्रिया का उत्पाद क्या है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? कम्पोस्ट",
+    "options": [
+      "काँच",
+      "धातु",
+      "जैविक कचरे से खाद बनाने की प्रक्रिया का उत्पाद क्या है?",
+      "प्लास्टिक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? कम्पोस्ट",
+    "options": [
+      "धातु",
+      "जैविक कचरे से खाद बनाने की प्रक्रिया का उत्पाद क्या है?",
+      "प्लास्टिक",
+      "काँच"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पारिस्थितिक संतुलन",
+    "options": [
+      "पारितंत्र के घटकों के बीच संतुलित संबंध को क्या कहते हैं?",
+      "औद्योगिकरण",
+      "जैव आवर्धन",
+      "अम्लीकरण"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: पारिस्थितिक संतुलन",
+    "options": [
+      "औद्योगिकरण",
+      "जैव आवर्धन",
+      "अम्लीकरण",
+      "पारितंत्र के घटकों के बीच संतुलित संबंध को क्या कहते हैं?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? पारिस्थितिक संतुलन",
+    "options": [
+      "जैव आवर्धन",
+      "अम्लीकरण",
+      "पारितंत्र के घटकों के बीच संतुलित संबंध को क्या कहते हैं?",
+      "औद्योगिकरण"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? पारिस्थितिक संतुलन",
+    "options": [
+      "अम्लीकरण",
+      "पारितंत्र के घटकों के बीच संतुलित संबंध को क्या कहते हैं?",
+      "औद्योगिकरण",
+      "जैव आवर्धन"
+    ],
+    "a": 1
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

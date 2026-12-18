@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "औद्योगिक क्रांति सबसे पहले किस देश में शुरू हुई?",
+    "options": [
+      "फ्रांस",
+      "रूस",
+      "ब्रिटेन",
+      "जर्मनी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — औद्योगिक क्रांति सबसे पहले किस देश में शुरू हुई?",
+    "options": [
+      "फ्रांस",
+      "रूस",
+      "ब्रिटेन",
+      "जर्मनी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: औद्योगिक क्रांति सबसे पहले किस देश में शुरू हुई?",
+    "options": [
+      "फ्रांस",
+      "जर्मनी",
+      "ब्रिटेन",
+      "रूस"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: औद्योगिक क्रांति सबसे पहले किस देश में शुरू हुई?",
+    "options": [
+      "जर्मनी",
+      "रूस",
+      "ब्रिटेन",
+      "फ्रांस"
+    ],
+    "a": 2
+  },
+  {
+    "q": "औद्योगिक क्रांति का प्रारंभ मुख्यतः किस क्षेत्र से हुआ?",
+    "options": [
+      "चीनी उद्योग",
+      "सूती वस्त्र उद्योग",
+      "जहाज निर्माण",
+      "कागज उद्योग"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — औद्योगिक क्रांति का प्रारंभ मुख्यतः किस क्षेत्र से हुआ?",
+    "options": [
+      "कागज उद्योग",
+      "जहाज निर्माण",
+      "सूती वस्त्र उद्योग",
+      "चीनी उद्योग"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: औद्योगिक क्रांति का प्रारंभ मुख्यतः किस क्षेत्र से हुआ?",
+    "options": [
+      "कागज उद्योग",
+      "चीनी उद्योग",
+      "सूती वस्त्र उद्योग",
+      "जहाज निर्माण"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: औद्योगिक क्रांति का प्रारंभ मुख्यतः किस क्षेत्र से हुआ?",
+    "options": [
+      "कागज उद्योग",
+      "सूती वस्त्र उद्योग",
+      "जहाज निर्माण",
+      "चीनी उद्योग"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भाप इंजन में सुधार का श्रेय किसे दिया जाता है?",
+    "options": [
+      "जेम्स वाट",
+      "न्यूटन",
+      "गुटेनबर्ग",
+      "एडिसन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — भाप इंजन में सुधार का श्रेय किसे दिया जाता है?",
+    "options": [
+      "जेम्स वाट",
+      "गुटेनबर्ग",
+      "न्यूटन",
+      "एडिसन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: भाप इंजन में सुधार का श्रेय किसे दिया जाता है?",
+    "options": [
+      "एडिसन",
+      "गुटेनबर्ग",
+      "जेम्स वाट",
+      "न्यूटन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: भाप इंजन में सुधार का श्रेय किसे दिया जाता है?",
+    "options": [
+      "न्यूटन",
+      "जेम्स वाट",
+      "गुटेनबर्ग",
+      "एडिसन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "आदि-औद्योगीकरण का अर्थ क्या है?",
+    "options": [
+      "कृषि का पूर्ण अंत",
+      "बैंकिंग व्यवस्था",
+      "कारखानों से पहले घरों/गाँवों में बाजार हेतु उत्पादन",
+      "केवल मशीन आधारित उत्पादन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — आदि-औद्योगीकरण का अर्थ क्या है?",
+    "options": [
+      "बैंकिंग व्यवस्था",
+      "कृषि का पूर्ण अंत",
+      "केवल मशीन आधारित उत्पादन",
+      "कारखानों से पहले घरों/गाँवों में बाजार हेतु उत्पादन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: आदि-औद्योगीकरण का अर्थ क्या है?",
+    "options": [
+      "कारखानों से पहले घरों/गाँवों में बाजार हेतु उत्पादन",
+      "कृषि का पूर्ण अंत",
+      "केवल मशीन आधारित उत्पादन",
+      "बैंकिंग व्यवस्था"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: आदि-औद्योगीकरण का अर्थ क्या है?",
+    "options": [
+      "कारखानों से पहले घरों/गाँवों में बाजार हेतु उत्पादन",
+      "केवल मशीन आधारित उत्पादन",
+      "बैंकिंग व्यवस्था",
+      "कृषि का पूर्ण अंत"
+    ],
+    "a": 0
+  },
+  {
+    "q": "ब्रिटेन में कपड़ा उद्योग के विस्तार में किस मशीन का योगदान था?",
+    "options": [
+      "टेलीफोन",
+      "टेलीग्राफ",
+      "स्पिनिंग जेनी",
+      "प्रिंटिंग प्रेस"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — ब्रिटेन में कपड़ा उद्योग के विस्तार में किस मशीन का योगदान था?",
+    "options": [
+      "स्पिनिंग जेनी",
+      "टेलीग्राफ",
+      "टेलीफोन",
+      "प्रिंटिंग प्रेस"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: ब्रिटेन में कपड़ा उद्योग के विस्तार में किस मशीन का योगदान था?",
+    "options": [
+      "टेलीग्राफ",
+      "प्रिंटिंग प्रेस",
+      "टेलीफोन",
+      "स्पिनिंग जेनी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: ब्रिटेन में कपड़ा उद्योग के विस्तार में किस मशीन का योगदान था?",
+    "options": [
+      "स्पिनिंग जेनी",
+      "टेलीफोन",
+      "टेलीग्राफ",
+      "प्रिंटिंग प्रेस"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत में औपनिवेशिक काल में मशीन निर्मित कपड़ों का प्रमुख स्रोत कौन था?",
+    "options": [
+      "अमेरिका",
+      "रूस",
+      "ब्रिटेन",
+      "जापान"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — भारत में औपनिवेशिक काल में मशीन निर्मित कपड़ों का प्रमुख स्रोत कौन था?",
+    "options": [
+      "अमेरिका",
+      "ब्रिटेन",
+      "जापान",
+      "रूस"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: भारत में औपनिवेशिक काल में मशीन निर्मित कपड़ों का प्रमुख स्रोत कौन था?",
+    "options": [
+      "ब्रिटेन",
+      "जापान",
+      "अमेरिका",
+      "रूस"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: भारत में औपनिवेशिक काल में मशीन निर्मित कपड़ों का प्रमुख स्रोत कौन था?",
+    "options": [
+      "जापान",
+      "रूस",
+      "अमेरिका",
+      "ब्रिटेन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत की पहली आधुनिक सूती कपड़ा मिल कहाँ स्थापित हुई?",
+    "options": [
+      "कलकत्ता",
+      "बंबई",
+      "मद्रास",
+      "कानपुर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — भारत की पहली आधुनिक सूती कपड़ा मिल कहाँ स्थापित हुई?",
+    "options": [
+      "बंबई",
+      "कलकत्ता",
+      "कानपुर",
+      "मद्रास"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: भारत की पहली आधुनिक सूती कपड़ा मिल कहाँ स्थापित हुई?",
+    "options": [
+      "मद्रास",
+      "कानपुर",
+      "कलकत्ता",
+      "बंबई"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: भारत की पहली आधुनिक सूती कपड़ा मिल कहाँ स्थापित हुई?",
+    "options": [
+      "कानपुर",
+      "बंबई",
+      "मद्रास",
+      "कलकत्ता"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत की पहली जूट मिल किस क्षेत्र में स्थापित हुई?",
+    "options": [
+      "रिशरा",
+      "लखनऊ",
+      "अहमदाबाद",
+      "सूरत"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — भारत की पहली जूट मिल किस क्षेत्र में स्थापित हुई?",
+    "options": [
+      "अहमदाबाद",
+      "रिशरा",
+      "सूरत",
+      "लखनऊ"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: भारत की पहली जूट मिल किस क्षेत्र में स्थापित हुई?",
+    "options": [
+      "लखनऊ",
+      "अहमदाबाद",
+      "सूरत",
+      "रिशरा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: भारत की पहली जूट मिल किस क्षेत्र में स्थापित हुई?",
+    "options": [
+      "लखनऊ",
+      "रिशरा",
+      "अहमदाबाद",
+      "सूरत"
+    ],
+    "a": 1
+  },
+  {
+    "q": "टाटा आयरन एंड स्टील कंपनी (TISCO) की स्थापना कब हुई?",
+    "options": [
+      "1907",
+      "1885",
+      "1854",
+      "1920"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — टाटा आयरन एंड स्टील कंपनी (TISCO) की स्थापना कब हुई?",
+    "options": [
+      "1885",
+      "1854",
+      "1920",
+      "1907"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: टाटा आयरन एंड स्टील कंपनी (TISCO) की स्थापना कब हुई?",
+    "options": [
+      "1885",
+      "1907",
+      "1920",
+      "1854"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: टाटा आयरन एंड स्टील कंपनी (TISCO) की स्थापना कब हुई?",
+    "options": [
+      "1920",
+      "1854",
+      "1885",
+      "1907"
+    ],
+    "a": 3
+  },
+  {
+    "q": "TISCO की स्थापना किस शहर के निकट हुई?",
+    "options": [
+      "कलकत्ता",
+      "बंबई",
+      "जमशेदपुर",
+      "मद्रास"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — TISCO की स्थापना किस शहर के निकट हुई?",
+    "options": [
+      "बंबई",
+      "मद्रास",
+      "जमशेदपुर",
+      "कलकत्ता"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: TISCO की स्थापना किस शहर के निकट हुई?",
+    "options": [
+      "जमशेदपुर",
+      "बंबई",
+      "कलकत्ता",
+      "मद्रास"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: TISCO की स्थापना किस शहर के निकट हुई?",
+    "options": [
+      "जमशेदपुर",
+      "कलकत्ता",
+      "बंबई",
+      "मद्रास"
+    ],
+    "a": 0
+  },
+  {
+    "q": "औद्योगीकरण से किस वर्ग का विस्तार हुआ?",
+    "options": [
+      "केवल जमींदार वर्ग",
+      "केवल सामंत वर्ग",
+      "केवल पुरोहित वर्ग",
+      "मजदूर वर्ग"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — औद्योगीकरण से किस वर्ग का विस्तार हुआ?",
+    "options": [
+      "केवल सामंत वर्ग",
+      "मजदूर वर्ग",
+      "केवल पुरोहित वर्ग",
+      "केवल जमींदार वर्ग"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: औद्योगीकरण से किस वर्ग का विस्तार हुआ?",
+    "options": [
+      "मजदूर वर्ग",
+      "केवल सामंत वर्ग",
+      "केवल पुरोहित वर्ग",
+      "केवल जमींदार वर्ग"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: औद्योगीकरण से किस वर्ग का विस्तार हुआ?",
+    "options": [
+      "केवल पुरोहित वर्ग",
+      "मजदूर वर्ग",
+      "केवल सामंत वर्ग",
+      "केवल जमींदार वर्ग"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कारखानों में काम के समय और मजदूरी की शर्तें किससे जुड़ी थीं?",
+    "options": [
+      "धार्मिक अनुष्ठान",
+      "राजदरबार की रस्में",
+      "कृषि कर",
+      "श्रमिकों की कार्य-दशा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — कारखानों में काम के समय और मजदूरी की शर्तें किससे जुड़ी थीं?",
+    "options": [
+      "श्रमिकों की कार्य-दशा",
+      "राजदरबार की रस्में",
+      "कृषि कर",
+      "धार्मिक अनुष्ठान"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: कारखानों में काम के समय और मजदूरी की शर्तें किससे जुड़ी थीं?",
+    "options": [
+      "श्रमिकों की कार्य-दशा",
+      "राजदरबार की रस्में",
+      "धार्मिक अनुष्ठान",
+      "कृषि कर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: कारखानों में काम के समय और मजदूरी की शर्तें किससे जुड़ी थीं?",
+    "options": [
+      "कृषि कर",
+      "श्रमिकों की कार्य-दशा",
+      "धार्मिक अनुष्ठान",
+      "राजदरबार की रस्में"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत में औपनिवेशिक शासन के दौरान हस्तकरघा उद्योग को किससे प्रतिस्पर्धा करनी पड़ी?",
+    "options": [
+      "वन उत्पादों से",
+      "मशीन से बने सस्ते आयातित कपड़ों से",
+      "स्थानीय मिट्टी से",
+      "केवल कृषि से"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — भारत में औपनिवेशिक शासन के दौरान हस्तकरघा उद्योग को किससे प्रतिस्पर्धा करनी पड़ी?",
+    "options": [
+      "मशीन से बने सस्ते आयातित कपड़ों से",
+      "केवल कृषि से",
+      "स्थानीय मिट्टी से",
+      "वन उत्पादों से"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: भारत में औपनिवेशिक शासन के दौरान हस्तकरघा उद्योग को किससे प्रतिस्पर्धा करनी पड़ी?",
+    "options": [
+      "स्थानीय मिट्टी से",
+      "केवल कृषि से",
+      "वन उत्पादों से",
+      "मशीन से बने सस्ते आयातित कपड़ों से"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: भारत में औपनिवेशिक शासन के दौरान हस्तकरघा उद्योग को किससे प्रतिस्पर्धा करनी पड़ी?",
+    "options": [
+      "वन उत्पादों से",
+      "केवल कृषि से",
+      "स्थानीय मिट्टी से",
+      "मशीन से बने सस्ते आयातित कपड़ों से"
+    ],
+    "a": 3
+  },
+  {
+    "q": "गिरमिटिया मजदूरों को किस व्यवस्था के तहत विदेश भेजा जाता था?",
+    "options": [
+      "अनुबंधित श्रम व्यवस्था",
+      "स्थायी सरकारी नौकरी",
+      "सैनिक सेवा",
+      "किसान सहकारी व्यवस्था"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — गिरमिटिया मजदूरों को किस व्यवस्था के तहत विदेश भेजा जाता था?",
+    "options": [
+      "अनुबंधित श्रम व्यवस्था",
+      "स्थायी सरकारी नौकरी",
+      "किसान सहकारी व्यवस्था",
+      "सैनिक सेवा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: गिरमिटिया मजदूरों को किस व्यवस्था के तहत विदेश भेजा जाता था?",
+    "options": [
+      "किसान सहकारी व्यवस्था",
+      "स्थायी सरकारी नौकरी",
+      "अनुबंधित श्रम व्यवस्था",
+      "सैनिक सेवा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: गिरमिटिया मजदूरों को किस व्यवस्था के तहत विदेश भेजा जाता था?",
+    "options": [
+      "स्थायी सरकारी नौकरी",
+      "किसान सहकारी व्यवस्था",
+      "अनुबंधित श्रम व्यवस्था",
+      "सैनिक सेवा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भारत से गिरमिटिया मजदूर मुख्यतः किन क्षेत्रों में गए?",
+    "options": [
+      "जापान और कोरिया",
+      "स्विट्जरलैंड और नॉर्वे",
+      "मॉरीशस, फिजी और कैरेबियाई क्षेत्र",
+      "रूस और पोलैंड"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — भारत से गिरमिटिया मजदूर मुख्यतः किन क्षेत्रों में गए?",
+    "options": [
+      "रूस और पोलैंड",
+      "स्विट्जरलैंड और नॉर्वे",
+      "जापान और कोरिया",
+      "मॉरीशस, फिजी और कैरेबियाई क्षेत्र"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: भारत से गिरमिटिया मजदूर मुख्यतः किन क्षेत्रों में गए?",
+    "options": [
+      "मॉरीशस, फिजी और कैरेबियाई क्षेत्र",
+      "स्विट्जरलैंड और नॉर्वे",
+      "रूस और पोलैंड",
+      "जापान और कोरिया"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: भारत से गिरमिटिया मजदूर मुख्यतः किन क्षेत्रों में गए?",
+    "options": [
+      "जापान और कोरिया",
+      "स्विट्जरलैंड और नॉर्वे",
+      "रूस और पोलैंड",
+      "मॉरीशस, फिजी और कैरेबियाई क्षेत्र"
+    ],
+    "a": 3
+  },
+  {
+    "q": "औद्योगिक उत्पादन में मशीनों के उपयोग से सामान्यतः क्या हुआ?",
+    "options": [
+      "उत्पादन की मात्रा बढ़ी",
+      "व्यापार समाप्त हुआ",
+      "उत्पादन पूरी तरह बंद हुआ",
+      "श्रम की जरूरत हर जगह शून्य हुई"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — औद्योगिक उत्पादन में मशीनों के उपयोग से सामान्यतः क्या हुआ?",
+    "options": [
+      "उत्पादन पूरी तरह बंद हुआ",
+      "उत्पादन की मात्रा बढ़ी",
+      "व्यापार समाप्त हुआ",
+      "श्रम की जरूरत हर जगह शून्य हुई"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: औद्योगिक उत्पादन में मशीनों के उपयोग से सामान्यतः क्या हुआ?",
+    "options": [
+      "उत्पादन पूरी तरह बंद हुआ",
+      "व्यापार समाप्त हुआ",
+      "श्रम की जरूरत हर जगह शून्य हुई",
+      "उत्पादन की मात्रा बढ़ी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: औद्योगिक उत्पादन में मशीनों के उपयोग से सामान्यतः क्या हुआ?",
+    "options": [
+      "व्यापार समाप्त हुआ",
+      "उत्पादन की मात्रा बढ़ी",
+      "उत्पादन पूरी तरह बंद हुआ",
+      "श्रम की जरूरत हर जगह शून्य हुई"
+    ],
+    "a": 1
+  },
+  {
+    "q": "मजदूर संगठन बनाने का प्रमुख उद्देश्य क्या था?",
+    "options": [
+      "काम की बेहतर शर्तों और अधिकारों की मांग",
+      "विदेशी वस्तुओं का प्रचार",
+      "औपनिवेशिक कर बढ़ाना",
+      "मालिकाना राज स्थापित करना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — मजदूर संगठन बनाने का प्रमुख उद्देश्य क्या था?",
+    "options": [
+      "काम की बेहतर शर्तों और अधिकारों की मांग",
+      "मालिकाना राज स्थापित करना",
+      "विदेशी वस्तुओं का प्रचार",
+      "औपनिवेशिक कर बढ़ाना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: मजदूर संगठन बनाने का प्रमुख उद्देश्य क्या था?",
+    "options": [
+      "विदेशी वस्तुओं का प्रचार",
+      "मालिकाना राज स्थापित करना",
+      "काम की बेहतर शर्तों और अधिकारों की मांग",
+      "औपनिवेशिक कर बढ़ाना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: मजदूर संगठन बनाने का प्रमुख उद्देश्य क्या था?",
+    "options": [
+      "मालिकाना राज स्थापित करना",
+      "काम की बेहतर शर्तों और अधिकारों की मांग",
+      "औपनिवेशिक कर बढ़ाना",
+      "विदेशी वस्तुओं का प्रचार"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भारत में श्रमिक संगठनों के विकास का संबंध किससे था?",
+    "options": [
+      "केवल जमींदारों से",
+      "केवल व्यापारिक जहाजों से",
+      "औद्योगिक मजदूरों की सामूहिक मांगों से",
+      "केवल राजाओं से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — भारत में श्रमिक संगठनों के विकास का संबंध किससे था?",
+    "options": [
+      "केवल व्यापारिक जहाजों से",
+      "औद्योगिक मजदूरों की सामूहिक मांगों से",
+      "केवल राजाओं से",
+      "केवल जमींदारों से"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: भारत में श्रमिक संगठनों के विकास का संबंध किससे था?",
+    "options": [
+      "केवल जमींदारों से",
+      "औद्योगिक मजदूरों की सामूहिक मांगों से",
+      "केवल व्यापारिक जहाजों से",
+      "केवल राजाओं से"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: भारत में श्रमिक संगठनों के विकास का संबंध किससे था?",
+    "options": [
+      "केवल राजाओं से",
+      "केवल व्यापारिक जहाजों से",
+      "औद्योगिक मजदूरों की सामूहिक मांगों से",
+      "केवल जमींदारों से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "कारखाना प्रणाली में उत्पादन कहाँ केंद्रित होता है?",
+    "options": [
+      "एक ही कार्यस्थल पर",
+      "केवल खेतों में",
+      "हर घर में अलग-अलग",
+      "केवल बाजार में"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — कारखाना प्रणाली में उत्पादन कहाँ केंद्रित होता है?",
+    "options": [
+      "केवल बाजार में",
+      "हर घर में अलग-अलग",
+      "एक ही कार्यस्थल पर",
+      "केवल खेतों में"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: कारखाना प्रणाली में उत्पादन कहाँ केंद्रित होता है?",
+    "options": [
+      "हर घर में अलग-अलग",
+      "केवल खेतों में",
+      "केवल बाजार में",
+      "एक ही कार्यस्थल पर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: कारखाना प्रणाली में उत्पादन कहाँ केंद्रित होता है?",
+    "options": [
+      "केवल खेतों में",
+      "हर घर में अलग-अलग",
+      "एक ही कार्यस्थल पर",
+      "केवल बाजार में"
+    ],
+    "a": 2
+  },
+  {
+    "q": "औद्योगिक क्रांति ने किस क्षेत्र में तेज परिवर्तन किया?",
+    "options": [
+      "केवल राजतंत्र",
+      "केवल धार्मिक जीवन",
+      "केवल भाषा",
+      "उत्पादन और परिवहन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — औद्योगिक क्रांति ने किस क्षेत्र में तेज परिवर्तन किया?",
+    "options": [
+      "केवल धार्मिक जीवन",
+      "उत्पादन और परिवहन",
+      "केवल राजतंत्र",
+      "केवल भाषा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: औद्योगिक क्रांति ने किस क्षेत्र में तेज परिवर्तन किया?",
+    "options": [
+      "केवल धार्मिक जीवन",
+      "केवल भाषा",
+      "उत्पादन और परिवहन",
+      "केवल राजतंत्र"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: औद्योगिक क्रांति ने किस क्षेत्र में तेज परिवर्तन किया?",
+    "options": [
+      "केवल धार्मिक जीवन",
+      "केवल भाषा",
+      "उत्पादन और परिवहन",
+      "केवल राजतंत्र"
+    ],
+    "a": 2
+  },
+  {
+    "q": "रेलवे के विकास से किसमें वृद्धि हुई?",
+    "options": [
+      "जंगलों का क्षेत्रफल",
+      "समुद्र का स्तर",
+      "कच्चे माल और तैयार माल के परिवहन में",
+      "स्थानीय राजवंश"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — रेलवे के विकास से किसमें वृद्धि हुई?",
+    "options": [
+      "जंगलों का क्षेत्रफल",
+      "स्थानीय राजवंश",
+      "समुद्र का स्तर",
+      "कच्चे माल और तैयार माल के परिवहन में"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: रेलवे के विकास से किसमें वृद्धि हुई?",
+    "options": [
+      "समुद्र का स्तर",
+      "स्थानीय राजवंश",
+      "जंगलों का क्षेत्रफल",
+      "कच्चे माल और तैयार माल के परिवहन में"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: रेलवे के विकास से किसमें वृद्धि हुई?",
+    "options": [
+      "कच्चे माल और तैयार माल के परिवहन में",
+      "जंगलों का क्षेत्रफल",
+      "समुद्र का स्तर",
+      "स्थानीय राजवंश"
+    ],
+    "a": 0
+  },
+  {
+    "q": "औद्योगिक पूँजीपति किसके स्वामी होते थे?",
+    "options": [
+      "न्यायालयों के",
+      "केवल खेतिहर मजदूरी के",
+      "संसद के",
+      "कारखानों और उत्पादन पूँजी के"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — औद्योगिक पूँजीपति किसके स्वामी होते थे?",
+    "options": [
+      "न्यायालयों के",
+      "कारखानों और उत्पादन पूँजी के",
+      "केवल खेतिहर मजदूरी के",
+      "संसद के"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: औद्योगिक पूँजीपति किसके स्वामी होते थे?",
+    "options": [
+      "केवल खेतिहर मजदूरी के",
+      "संसद के",
+      "न्यायालयों के",
+      "कारखानों और उत्पादन पूँजी के"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: औद्योगिक पूँजीपति किसके स्वामी होते थे?",
+    "options": [
+      "कारखानों और उत्पादन पूँजी के",
+      "संसद के",
+      "न्यायालयों के",
+      "केवल खेतिहर मजदूरी के"
+    ],
+    "a": 0
+  },
+  {
+    "q": "कुटीर उद्योग की एक विशेषता क्या है?",
+    "options": [
+      "केवल सरकारी उत्पादन",
+      "केवल विदेशी स्वामित्व",
+      "छोटे पैमाने पर घर या कार्यशाला में उत्पादन",
+      "विशाल मशीन कारखाना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — कुटीर उद्योग की एक विशेषता क्या है?",
+    "options": [
+      "केवल सरकारी उत्पादन",
+      "विशाल मशीन कारखाना",
+      "छोटे पैमाने पर घर या कार्यशाला में उत्पादन",
+      "केवल विदेशी स्वामित्व"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: कुटीर उद्योग की एक विशेषता क्या है?",
+    "options": [
+      "केवल विदेशी स्वामित्व",
+      "विशाल मशीन कारखाना",
+      "केवल सरकारी उत्पादन",
+      "छोटे पैमाने पर घर या कार्यशाला में उत्पादन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: कुटीर उद्योग की एक विशेषता क्या है?",
+    "options": [
+      "केवल विदेशी स्वामित्व",
+      "विशाल मशीन कारखाना",
+      "केवल सरकारी उत्पादन",
+      "छोटे पैमाने पर घर या कार्यशाला में उत्पादन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "औद्योगीकरण से शहरी क्षेत्रों में किसका आकर्षण बढ़ा?",
+    "options": [
+      "रोजगार की तलाश में प्रवास",
+      "राजदरबार की सेवा",
+      "जंगलों में बसावट",
+      "कृषि भूमि की वृद्धि"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — औद्योगीकरण से शहरी क्षेत्रों में किसका आकर्षण बढ़ा?",
+    "options": [
+      "जंगलों में बसावट",
+      "कृषि भूमि की वृद्धि",
+      "रोजगार की तलाश में प्रवास",
+      "राजदरबार की सेवा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: औद्योगीकरण से शहरी क्षेत्रों में किसका आकर्षण बढ़ा?",
+    "options": [
+      "जंगलों में बसावट",
+      "राजदरबार की सेवा",
+      "रोजगार की तलाश में प्रवास",
+      "कृषि भूमि की वृद्धि"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: औद्योगीकरण से शहरी क्षेत्रों में किसका आकर्षण बढ़ा?",
+    "options": [
+      "जंगलों में बसावट",
+      "राजदरबार की सेवा",
+      "कृषि भूमि की वृद्धि",
+      "रोजगार की तलाश में प्रवास"
+    ],
+    "a": 3
+  },
+  {
+    "q": "व्यापारी पूँजीपति उत्पादन में किस प्रकार सहायता करते थे?",
+    "options": [
+      "खेती रोककर",
+      "कच्चा माल और बाजार उपलब्ध कराकर",
+      "केवल कर वसूलकर",
+      "सभी कारखाने बंद कराकर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — व्यापारी पूँजीपति उत्पादन में किस प्रकार सहायता करते थे?",
+    "options": [
+      "खेती रोककर",
+      "कच्चा माल और बाजार उपलब्ध कराकर",
+      "केवल कर वसूलकर",
+      "सभी कारखाने बंद कराकर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: व्यापारी पूँजीपति उत्पादन में किस प्रकार सहायता करते थे?",
+    "options": [
+      "केवल कर वसूलकर",
+      "खेती रोककर",
+      "कच्चा माल और बाजार उपलब्ध कराकर",
+      "सभी कारखाने बंद कराकर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: व्यापारी पूँजीपति उत्पादन में किस प्रकार सहायता करते थे?",
+    "options": [
+      "केवल कर वसूलकर",
+      "कच्चा माल और बाजार उपलब्ध कराकर",
+      "सभी कारखाने बंद कराकर",
+      "खेती रोककर"
+    ],
+    "a": 1
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

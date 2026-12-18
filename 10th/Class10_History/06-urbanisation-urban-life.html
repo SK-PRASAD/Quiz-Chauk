@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "शहरीकरण का अर्थ क्या है?",
+    "options": [
+      "गाँवों का पूर्ण लोप",
+      "कृषि उत्पादन का अंत",
+      "शहरों की आबादी और शहरी जीवन का विस्तार",
+      "केवल जंगलों का विस्तार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — शहरीकरण का अर्थ क्या है?",
+    "options": [
+      "गाँवों का पूर्ण लोप",
+      "कृषि उत्पादन का अंत",
+      "शहरों की आबादी और शहरी जीवन का विस्तार",
+      "केवल जंगलों का विस्तार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: शहरीकरण का अर्थ क्या है?",
+    "options": [
+      "गाँवों का पूर्ण लोप",
+      "केवल जंगलों का विस्तार",
+      "शहरों की आबादी और शहरी जीवन का विस्तार",
+      "कृषि उत्पादन का अंत"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: शहरीकरण का अर्थ क्या है?",
+    "options": [
+      "केवल जंगलों का विस्तार",
+      "कृषि उत्पादन का अंत",
+      "शहरों की आबादी और शहरी जीवन का विस्तार",
+      "गाँवों का पूर्ण लोप"
+    ],
+    "a": 2
+  },
+  {
+    "q": "औद्योगिक क्रांति ने किस प्रक्रिया को तेज किया?",
+    "options": [
+      "दास व्यापार",
+      "शहरीकरण",
+      "सामंतवाद",
+      "घुमंतू जीवन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — औद्योगिक क्रांति ने किस प्रक्रिया को तेज किया?",
+    "options": [
+      "घुमंतू जीवन",
+      "सामंतवाद",
+      "शहरीकरण",
+      "दास व्यापार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: औद्योगिक क्रांति ने किस प्रक्रिया को तेज किया?",
+    "options": [
+      "घुमंतू जीवन",
+      "दास व्यापार",
+      "शहरीकरण",
+      "सामंतवाद"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: औद्योगिक क्रांति ने किस प्रक्रिया को तेज किया?",
+    "options": [
+      "घुमंतू जीवन",
+      "शहरीकरण",
+      "सामंतवाद",
+      "दास व्यापार"
+    ],
+    "a": 1
+  },
+  {
+    "q": "औद्योगिक क्रांति के बाद लंदन किस देश का प्रमुख महानगर था?",
+    "options": [
+      "ब्रिटेन",
+      "जर्मनी",
+      "रूस",
+      "फ्रांस"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — औद्योगिक क्रांति के बाद लंदन किस देश का प्रमुख महानगर था?",
+    "options": [
+      "ब्रिटेन",
+      "रूस",
+      "जर्मनी",
+      "फ्रांस"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: औद्योगिक क्रांति के बाद लंदन किस देश का प्रमुख महानगर था?",
+    "options": [
+      "फ्रांस",
+      "रूस",
+      "ब्रिटेन",
+      "जर्मनी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: औद्योगिक क्रांति के बाद लंदन किस देश का प्रमुख महानगर था?",
+    "options": [
+      "जर्मनी",
+      "ब्रिटेन",
+      "रूस",
+      "फ्रांस"
+    ],
+    "a": 1
+  },
+  {
+    "q": "बंबई का वर्तमान नाम क्या है?",
+    "options": [
+      "कोलकाता",
+      "पुणे",
+      "मुंबई",
+      "चेन्नई"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — बंबई का वर्तमान नाम क्या है?",
+    "options": [
+      "पुणे",
+      "कोलकाता",
+      "चेन्नई",
+      "मुंबई"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: बंबई का वर्तमान नाम क्या है?",
+    "options": [
+      "मुंबई",
+      "कोलकाता",
+      "चेन्नई",
+      "पुणे"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: बंबई का वर्तमान नाम क्या है?",
+    "options": [
+      "मुंबई",
+      "चेन्नई",
+      "पुणे",
+      "कोलकाता"
+    ],
+    "a": 0
+  },
+  {
+    "q": "औपनिवेशिक भारत में बंबई के विकास का एक प्रमुख कारण क्या था?",
+    "options": [
+      "राजधानी का दर्जा",
+      "रेगिस्तानी कृषि",
+      "बंदरगाह और व्यापार",
+      "कोयला खदानों का अभाव"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — औपनिवेशिक भारत में बंबई के विकास का एक प्रमुख कारण क्या था?",
+    "options": [
+      "बंदरगाह और व्यापार",
+      "रेगिस्तानी कृषि",
+      "राजधानी का दर्जा",
+      "कोयला खदानों का अभाव"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: औपनिवेशिक भारत में बंबई के विकास का एक प्रमुख कारण क्या था?",
+    "options": [
+      "रेगिस्तानी कृषि",
+      "कोयला खदानों का अभाव",
+      "राजधानी का दर्जा",
+      "बंदरगाह और व्यापार"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: औपनिवेशिक भारत में बंबई के विकास का एक प्रमुख कारण क्या था?",
+    "options": [
+      "बंदरगाह और व्यापार",
+      "राजधानी का दर्जा",
+      "रेगिस्तानी कृषि",
+      "कोयला खदानों का अभाव"
+    ],
+    "a": 0
+  },
+  {
+    "q": "कलकत्ता किस नदी के किनारे विकसित हुआ?",
+    "options": [
+      "गोदावरी",
+      "नर्मदा",
+      "हुगली",
+      "गंगा की मुख्य धारा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — कलकत्ता किस नदी के किनारे विकसित हुआ?",
+    "options": [
+      "गोदावरी",
+      "हुगली",
+      "गंगा की मुख्य धारा",
+      "नर्मदा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: कलकत्ता किस नदी के किनारे विकसित हुआ?",
+    "options": [
+      "हुगली",
+      "गंगा की मुख्य धारा",
+      "गोदावरी",
+      "नर्मदा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: कलकत्ता किस नदी के किनारे विकसित हुआ?",
+    "options": [
+      "गंगा की मुख्य धारा",
+      "नर्मदा",
+      "गोदावरी",
+      "हुगली"
+    ],
+    "a": 3
+  },
+  {
+    "q": "शहरों में औद्योगिक मजदूर सामान्यतः कहाँ रहते थे?",
+    "options": [
+      "विशाल महलों में",
+      "घनी बस्तियों और चालों में",
+      "खेतों के बीच",
+      "किलों में"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — शहरों में औद्योगिक मजदूर सामान्यतः कहाँ रहते थे?",
+    "options": [
+      "घनी बस्तियों और चालों में",
+      "विशाल महलों में",
+      "किलों में",
+      "खेतों के बीच"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: शहरों में औद्योगिक मजदूर सामान्यतः कहाँ रहते थे?",
+    "options": [
+      "खेतों के बीच",
+      "किलों में",
+      "विशाल महलों में",
+      "घनी बस्तियों और चालों में"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: शहरों में औद्योगिक मजदूर सामान्यतः कहाँ रहते थे?",
+    "options": [
+      "किलों में",
+      "घनी बस्तियों और चालों में",
+      "खेतों के बीच",
+      "विशाल महलों में"
+    ],
+    "a": 1
+  },
+  {
+    "q": "बंबई की 'चाल' किससे संबंधित थी?",
+    "options": [
+      "मजदूरों के सामूहिक आवास",
+      "कृषि भूमि",
+      "व्यापारिक जहाज",
+      "राजकीय कार्यालय"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — बंबई की 'चाल' किससे संबंधित थी?",
+    "options": [
+      "व्यापारिक जहाज",
+      "मजदूरों के सामूहिक आवास",
+      "राजकीय कार्यालय",
+      "कृषि भूमि"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: बंबई की 'चाल' किससे संबंधित थी?",
+    "options": [
+      "कृषि भूमि",
+      "व्यापारिक जहाज",
+      "राजकीय कार्यालय",
+      "मजदूरों के सामूहिक आवास"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: बंबई की 'चाल' किससे संबंधित थी?",
+    "options": [
+      "कृषि भूमि",
+      "मजदूरों के सामूहिक आवास",
+      "व्यापारिक जहाज",
+      "राजकीय कार्यालय"
+    ],
+    "a": 1
+  },
+  {
+    "q": "शहरों में सार्वजनिक परिवहन का विकास किससे जुड़ा था?",
+    "options": [
+      "बढ़ती आबादी और आवागमन की जरूरत",
+      "कृषि कर",
+      "केवल धार्मिक पर्व",
+      "सामंती जागीर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — शहरों में सार्वजनिक परिवहन का विकास किससे जुड़ा था?",
+    "options": [
+      "कृषि कर",
+      "केवल धार्मिक पर्व",
+      "सामंती जागीर",
+      "बढ़ती आबादी और आवागमन की जरूरत"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: शहरों में सार्वजनिक परिवहन का विकास किससे जुड़ा था?",
+    "options": [
+      "कृषि कर",
+      "बढ़ती आबादी और आवागमन की जरूरत",
+      "सामंती जागीर",
+      "केवल धार्मिक पर्व"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: शहरों में सार्वजनिक परिवहन का विकास किससे जुड़ा था?",
+    "options": [
+      "सामंती जागीर",
+      "केवल धार्मिक पर्व",
+      "कृषि कर",
+      "बढ़ती आबादी और आवागमन की जरूरत"
+    ],
+    "a": 3
+  },
+  {
+    "q": "लंदन में भूमिगत रेल सेवा कब शुरू हुई?",
+    "options": [
+      "1857",
+      "1757",
+      "1863",
+      "1905"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — लंदन में भूमिगत रेल सेवा कब शुरू हुई?",
+    "options": [
+      "1757",
+      "1905",
+      "1863",
+      "1857"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: लंदन में भूमिगत रेल सेवा कब शुरू हुई?",
+    "options": [
+      "1863",
+      "1757",
+      "1857",
+      "1905"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: लंदन में भूमिगत रेल सेवा कब शुरू हुई?",
+    "options": [
+      "1863",
+      "1857",
+      "1757",
+      "1905"
+    ],
+    "a": 0
+  },
+  {
+    "q": "शहरी जीवन में मध्यवर्ग के विस्तार का कारण क्या था?",
+    "options": [
+      "व्यापार का अंत",
+      "केवल कृषि का विस्तार",
+      "सामंतवाद की वापसी",
+      "नौकरियों, शिक्षा और सेवाओं का विकास"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — शहरी जीवन में मध्यवर्ग के विस्तार का कारण क्या था?",
+    "options": [
+      "केवल कृषि का विस्तार",
+      "नौकरियों, शिक्षा और सेवाओं का विकास",
+      "सामंतवाद की वापसी",
+      "व्यापार का अंत"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: शहरी जीवन में मध्यवर्ग के विस्तार का कारण क्या था?",
+    "options": [
+      "नौकरियों, शिक्षा और सेवाओं का विकास",
+      "केवल कृषि का विस्तार",
+      "सामंतवाद की वापसी",
+      "व्यापार का अंत"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: शहरी जीवन में मध्यवर्ग के विस्तार का कारण क्या था?",
+    "options": [
+      "सामंतवाद की वापसी",
+      "नौकरियों, शिक्षा और सेवाओं का विकास",
+      "केवल कृषि का विस्तार",
+      "व्यापार का अंत"
+    ],
+    "a": 1
+  },
+  {
+    "q": "शहरीकरण से कौन-सी समस्या बढ़ सकती है?",
+    "options": [
+      "समुद्र का सूखना",
+      "जनसंख्या का शून्य होना",
+      "वर्षा का रुकना",
+      "भीड़भाड़ और आवास की कमी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — शहरीकरण से कौन-सी समस्या बढ़ सकती है?",
+    "options": [
+      "भीड़भाड़ और आवास की कमी",
+      "जनसंख्या का शून्य होना",
+      "वर्षा का रुकना",
+      "समुद्र का सूखना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: शहरीकरण से कौन-सी समस्या बढ़ सकती है?",
+    "options": [
+      "भीड़भाड़ और आवास की कमी",
+      "जनसंख्या का शून्य होना",
+      "समुद्र का सूखना",
+      "वर्षा का रुकना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: शहरीकरण से कौन-सी समस्या बढ़ सकती है?",
+    "options": [
+      "वर्षा का रुकना",
+      "भीड़भाड़ और आवास की कमी",
+      "समुद्र का सूखना",
+      "जनसंख्या का शून्य होना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "नगर नियोजन का उद्देश्य क्या है?",
+    "options": [
+      "कारखाने बंद करना",
+      "आवास, सड़क और सार्वजनिक सुविधाओं का व्यवस्थित विकास",
+      "शहरों को खाली करना",
+      "कृषि भूमि समाप्त करना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — नगर नियोजन का उद्देश्य क्या है?",
+    "options": [
+      "आवास, सड़क और सार्वजनिक सुविधाओं का व्यवस्थित विकास",
+      "कृषि भूमि समाप्त करना",
+      "शहरों को खाली करना",
+      "कारखाने बंद करना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: नगर नियोजन का उद्देश्य क्या है?",
+    "options": [
+      "शहरों को खाली करना",
+      "कृषि भूमि समाप्त करना",
+      "कारखाने बंद करना",
+      "आवास, सड़क और सार्वजनिक सुविधाओं का व्यवस्थित विकास"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: नगर नियोजन का उद्देश्य क्या है?",
+    "options": [
+      "कारखाने बंद करना",
+      "कृषि भूमि समाप्त करना",
+      "शहरों को खाली करना",
+      "आवास, सड़क और सार्वजनिक सुविधाओं का व्यवस्थित विकास"
+    ],
+    "a": 3
+  },
+  {
+    "q": "लंदन में ईस्ट एंड किससे जुड़ा था?",
+    "options": [
+      "औद्योगिक मजदूरों और गरीबों की बस्तियों से",
+      "राजपरिवार के महल",
+      "विश्वविद्यालय परिसर",
+      "कृषि गांव"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — लंदन में ईस्ट एंड किससे जुड़ा था?",
+    "options": [
+      "औद्योगिक मजदूरों और गरीबों की बस्तियों से",
+      "राजपरिवार के महल",
+      "कृषि गांव",
+      "विश्वविद्यालय परिसर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: लंदन में ईस्ट एंड किससे जुड़ा था?",
+    "options": [
+      "कृषि गांव",
+      "राजपरिवार के महल",
+      "औद्योगिक मजदूरों और गरीबों की बस्तियों से",
+      "विश्वविद्यालय परिसर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: लंदन में ईस्ट एंड किससे जुड़ा था?",
+    "options": [
+      "राजपरिवार के महल",
+      "कृषि गांव",
+      "औद्योगिक मजदूरों और गरीबों की बस्तियों से",
+      "विश्वविद्यालय परिसर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "शहरों में स्वच्छता सुधारों की जरूरत क्यों पड़ी?",
+    "options": [
+      "रेल बंद होने से",
+      "व्यापार समाप्त होने से",
+      "भीड़ और बीमारी के प्रसार के कारण",
+      "जनसंख्या घटने से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — शहरों में स्वच्छता सुधारों की जरूरत क्यों पड़ी?",
+    "options": [
+      "जनसंख्या घटने से",
+      "व्यापार समाप्त होने से",
+      "रेल बंद होने से",
+      "भीड़ और बीमारी के प्रसार के कारण"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: शहरों में स्वच्छता सुधारों की जरूरत क्यों पड़ी?",
+    "options": [
+      "भीड़ और बीमारी के प्रसार के कारण",
+      "व्यापार समाप्त होने से",
+      "जनसंख्या घटने से",
+      "रेल बंद होने से"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: शहरों में स्वच्छता सुधारों की जरूरत क्यों पड़ी?",
+    "options": [
+      "रेल बंद होने से",
+      "व्यापार समाप्त होने से",
+      "जनसंख्या घटने से",
+      "भीड़ और बीमारी के प्रसार के कारण"
+    ],
+    "a": 3
+  },
+  {
+    "q": "बंबई में कपड़ा मिलों के विकास ने किस वर्ग को आकर्षित किया?",
+    "options": [
+      "मजदूरों को",
+      "केवल सैनिकों को",
+      "केवल जमींदारों को",
+      "केवल राजाओं को"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — बंबई में कपड़ा मिलों के विकास ने किस वर्ग को आकर्षित किया?",
+    "options": [
+      "केवल जमींदारों को",
+      "मजदूरों को",
+      "केवल सैनिकों को",
+      "केवल राजाओं को"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: बंबई में कपड़ा मिलों के विकास ने किस वर्ग को आकर्षित किया?",
+    "options": [
+      "केवल जमींदारों को",
+      "केवल सैनिकों को",
+      "केवल राजाओं को",
+      "मजदूरों को"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: बंबई में कपड़ा मिलों के विकास ने किस वर्ग को आकर्षित किया?",
+    "options": [
+      "केवल सैनिकों को",
+      "मजदूरों को",
+      "केवल जमींदारों को",
+      "केवल राजाओं को"
+    ],
+    "a": 1
+  },
+  {
+    "q": "शहरों में महिलाओं के रोजगार के अवसर किससे प्रभावित हुए?",
+    "options": [
+      "सेवा, घरेलू और औद्योगिक कामों से",
+      "किसी भी काम से नहीं",
+      "केवल राजदरबार से",
+      "केवल खेती से"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — शहरों में महिलाओं के रोजगार के अवसर किससे प्रभावित हुए?",
+    "options": [
+      "सेवा, घरेलू और औद्योगिक कामों से",
+      "केवल खेती से",
+      "किसी भी काम से नहीं",
+      "केवल राजदरबार से"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: शहरों में महिलाओं के रोजगार के अवसर किससे प्रभावित हुए?",
+    "options": [
+      "किसी भी काम से नहीं",
+      "केवल खेती से",
+      "सेवा, घरेलू और औद्योगिक कामों से",
+      "केवल राजदरबार से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: शहरों में महिलाओं के रोजगार के अवसर किससे प्रभावित हुए?",
+    "options": [
+      "केवल खेती से",
+      "सेवा, घरेलू और औद्योगिक कामों से",
+      "केवल राजदरबार से",
+      "किसी भी काम से नहीं"
+    ],
+    "a": 1
+  },
+  {
+    "q": "शहरों में मनोरंजन के आधुनिक साधनों में क्या शामिल था?",
+    "options": [
+      "केवल खेत",
+      "केवल किले",
+      "थिएटर और सिनेमा",
+      "केवल ग्रामसभा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — शहरों में मनोरंजन के आधुनिक साधनों में क्या शामिल था?",
+    "options": [
+      "केवल किले",
+      "थिएटर और सिनेमा",
+      "केवल ग्रामसभा",
+      "केवल खेत"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: शहरों में मनोरंजन के आधुनिक साधनों में क्या शामिल था?",
+    "options": [
+      "केवल खेत",
+      "थिएटर और सिनेमा",
+      "केवल किले",
+      "केवल ग्रामसभा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: शहरों में मनोरंजन के आधुनिक साधनों में क्या शामिल था?",
+    "options": [
+      "केवल ग्रामसभा",
+      "केवल किले",
+      "थिएटर और सिनेमा",
+      "केवल खेत"
+    ],
+    "a": 2
+  },
+  {
+    "q": "शहरी समाज में वर्ग विभाजन किन आधारों पर दिखता था?",
+    "options": [
+      "आय, पेशा और आवास",
+      "केवल मौसम",
+      "केवल भाषा की लिपि",
+      "केवल नदी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — शहरी समाज में वर्ग विभाजन किन आधारों पर दिखता था?",
+    "options": [
+      "केवल नदी",
+      "केवल भाषा की लिपि",
+      "आय, पेशा और आवास",
+      "केवल मौसम"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: शहरी समाज में वर्ग विभाजन किन आधारों पर दिखता था?",
+    "options": [
+      "केवल भाषा की लिपि",
+      "केवल मौसम",
+      "केवल नदी",
+      "आय, पेशा और आवास"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: शहरी समाज में वर्ग विभाजन किन आधारों पर दिखता था?",
+    "options": [
+      "केवल मौसम",
+      "केवल भाषा की लिपि",
+      "आय, पेशा और आवास",
+      "केवल नदी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "नगरों में सार्वजनिक पार्क बनाने का एक उद्देश्य क्या था?",
+    "options": [
+      "कर वसूली",
+      "कारखाना उत्पादन",
+      "सैन्य भर्ती",
+      "मनोरंजन और स्वास्थ्य"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — नगरों में सार्वजनिक पार्क बनाने का एक उद्देश्य क्या था?",
+    "options": [
+      "कारखाना उत्पादन",
+      "मनोरंजन और स्वास्थ्य",
+      "कर वसूली",
+      "सैन्य भर्ती"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: नगरों में सार्वजनिक पार्क बनाने का एक उद्देश्य क्या था?",
+    "options": [
+      "कारखाना उत्पादन",
+      "सैन्य भर्ती",
+      "मनोरंजन और स्वास्थ्य",
+      "कर वसूली"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: नगरों में सार्वजनिक पार्क बनाने का एक उद्देश्य क्या था?",
+    "options": [
+      "कारखाना उत्पादन",
+      "सैन्य भर्ती",
+      "मनोरंजन और स्वास्थ्य",
+      "कर वसूली"
+    ],
+    "a": 2
+  },
+  {
+    "q": "शहरीकरण के कारण ग्रामीण क्षेत्रों से लोग क्यों आते थे?",
+    "options": [
+      "राजा चुनने",
+      "केवल समुद्र देखने",
+      "रोजगार और बेहतर अवसरों की तलाश में",
+      "जंगल काटने"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — शहरीकरण के कारण ग्रामीण क्षेत्रों से लोग क्यों आते थे?",
+    "options": [
+      "राजा चुनने",
+      "जंगल काटने",
+      "केवल समुद्र देखने",
+      "रोजगार और बेहतर अवसरों की तलाश में"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: शहरीकरण के कारण ग्रामीण क्षेत्रों से लोग क्यों आते थे?",
+    "options": [
+      "केवल समुद्र देखने",
+      "जंगल काटने",
+      "राजा चुनने",
+      "रोजगार और बेहतर अवसरों की तलाश में"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: शहरीकरण के कारण ग्रामीण क्षेत्रों से लोग क्यों आते थे?",
+    "options": [
+      "रोजगार और बेहतर अवसरों की तलाश में",
+      "राजा चुनने",
+      "केवल समुद्र देखने",
+      "जंगल काटने"
+    ],
+    "a": 0
+  },
+  {
+    "q": "औपनिवेशिक शहरों में 'सिविल लाइन्स' सामान्यतः किसके लिए बनाए गए?",
+    "options": [
+      "बाजार के गोदाम",
+      "मजदूरों के कारखाने",
+      "किसानों के खेत",
+      "यूरोपीय अधिकारियों के निवास हेतु"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — औपनिवेशिक शहरों में 'सिविल लाइन्स' सामान्यतः किसके लिए बनाए गए?",
+    "options": [
+      "बाजार के गोदाम",
+      "यूरोपीय अधिकारियों के निवास हेतु",
+      "मजदूरों के कारखाने",
+      "किसानों के खेत"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: औपनिवेशिक शहरों में 'सिविल लाइन्स' सामान्यतः किसके लिए बनाए गए?",
+    "options": [
+      "मजदूरों के कारखाने",
+      "किसानों के खेत",
+      "बाजार के गोदाम",
+      "यूरोपीय अधिकारियों के निवास हेतु"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: औपनिवेशिक शहरों में 'सिविल लाइन्स' सामान्यतः किसके लिए बनाए गए?",
+    "options": [
+      "यूरोपीय अधिकारियों के निवास हेतु",
+      "किसानों के खेत",
+      "बाजार के गोदाम",
+      "मजदूरों के कारखाने"
+    ],
+    "a": 0
+  },
+  {
+    "q": "शहरों में जलापूर्ति व्यवस्था किसका उदाहरण है?",
+    "options": [
+      "कृषि कर",
+      "औपनिवेशिक युद्ध",
+      "नागरिक सार्वजनिक सुविधा",
+      "निजी सेना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — शहरों में जलापूर्ति व्यवस्था किसका उदाहरण है?",
+    "options": [
+      "कृषि कर",
+      "निजी सेना",
+      "नागरिक सार्वजनिक सुविधा",
+      "औपनिवेशिक युद्ध"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: शहरों में जलापूर्ति व्यवस्था किसका उदाहरण है?",
+    "options": [
+      "औपनिवेशिक युद्ध",
+      "निजी सेना",
+      "कृषि कर",
+      "नागरिक सार्वजनिक सुविधा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: शहरों में जलापूर्ति व्यवस्था किसका उदाहरण है?",
+    "options": [
+      "औपनिवेशिक युद्ध",
+      "निजी सेना",
+      "कृषि कर",
+      "नागरिक सार्वजनिक सुविधा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "शहरी जीवन में समय-अनुशासन किससे बढ़ा?",
+    "options": [
+      "कारखानों और नियमित काम के समय से",
+      "राजवंशीय परंपरा से",
+      "मौसम के बदलाव से",
+      "केवल त्योहारों से"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — शहरी जीवन में समय-अनुशासन किससे बढ़ा?",
+    "options": [
+      "मौसम के बदलाव से",
+      "केवल त्योहारों से",
+      "कारखानों और नियमित काम के समय से",
+      "राजवंशीय परंपरा से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: शहरी जीवन में समय-अनुशासन किससे बढ़ा?",
+    "options": [
+      "मौसम के बदलाव से",
+      "राजवंशीय परंपरा से",
+      "कारखानों और नियमित काम के समय से",
+      "केवल त्योहारों से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: शहरी जीवन में समय-अनुशासन किससे बढ़ा?",
+    "options": [
+      "मौसम के बदलाव से",
+      "राजवंशीय परंपरा से",
+      "केवल त्योहारों से",
+      "कारखानों और नियमित काम के समय से"
+    ],
+    "a": 3
+  },
+  {
+    "q": "आधुनिक महानगर की एक पहचान क्या है?",
+    "options": [
+      "केवल कृषि",
+      "विविध पेशे और बड़ी आबादी",
+      "एक ही पेशा",
+      "जनसंख्या का अभाव"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — आधुनिक महानगर की एक पहचान क्या है?",
+    "options": [
+      "केवल कृषि",
+      "विविध पेशे और बड़ी आबादी",
+      "एक ही पेशा",
+      "जनसंख्या का अभाव"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: आधुनिक महानगर की एक पहचान क्या है?",
+    "options": [
+      "एक ही पेशा",
+      "केवल कृषि",
+      "विविध पेशे और बड़ी आबादी",
+      "जनसंख्या का अभाव"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: आधुनिक महानगर की एक पहचान क्या है?",
+    "options": [
+      "एक ही पेशा",
+      "विविध पेशे और बड़ी आबादी",
+      "जनसंख्या का अभाव",
+      "केवल कृषि"
+    ],
+    "a": 1
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

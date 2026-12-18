@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk - जैव प्रक्रम</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">प्रश्न 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "पोषण, श्वसन, परिवहन और उत्सर्जन",
+    "options": [
+      "जीवों की अनुरक्षण क्रियाएँ कौन-सी हैं?",
+      "केवल गति और वृद्धि",
+      "केवल जनन और संवेदनशीलता",
+      "केवल प्रकाश-संश्लेषण और वाष्पोत्सर्जन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: पोषण, श्वसन, परिवहन और उत्सर्जन",
+    "options": [
+      "केवल गति और वृद्धि",
+      "केवल जनन और संवेदनशीलता",
+      "केवल प्रकाश-संश्लेषण और वाष्पोत्सर्जन",
+      "जीवों की अनुरक्षण क्रियाएँ कौन-सी हैं?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? पोषण, श्वसन, परिवहन और उत्सर्जन",
+    "options": [
+      "केवल जनन और संवेदनशीलता",
+      "केवल प्रकाश-संश्लेषण और वाष्पोत्सर्जन",
+      "जीवों की अनुरक्षण क्रियाएँ कौन-सी हैं?",
+      "केवल गति और वृद्धि"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? पोषण, श्वसन, परिवहन और उत्सर्जन",
+    "options": [
+      "केवल प्रकाश-संश्लेषण और वाष्पोत्सर्जन",
+      "जीवों की अनुरक्षण क्रियाएँ कौन-सी हैं?",
+      "केवल गति और वृद्धि",
+      "केवल जनन और संवेदनशीलता"
+    ],
+    "a": 1
+  },
+  {
+    "q": "प्रकाश-संश्लेषण",
+    "options": [
+      "हरे पौधे अपना भोजन किस प्रक्रिया से बनाते हैं?",
+      "श्वसन",
+      "वाष्पोत्सर्जन",
+      "पाचन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: प्रकाश-संश्लेषण",
+    "options": [
+      "श्वसन",
+      "वाष्पोत्सर्जन",
+      "पाचन",
+      "हरे पौधे अपना भोजन किस प्रक्रिया से बनाते हैं?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? प्रकाश-संश्लेषण",
+    "options": [
+      "वाष्पोत्सर्जन",
+      "पाचन",
+      "हरे पौधे अपना भोजन किस प्रक्रिया से बनाते हैं?",
+      "श्वसन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? प्रकाश-संश्लेषण",
+    "options": [
+      "पाचन",
+      "हरे पौधे अपना भोजन किस प्रक्रिया से बनाते हैं?",
+      "श्वसन",
+      "वाष्पोत्सर्जन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "क्लोरोफिल",
+    "options": [
+      "पत्तियों में प्रकाश ऊर्जा ग्रहण करने वाला वर्णक कौन-सा है?",
+      "हीमोग्लोबिन",
+      "मेलानिन",
+      "कैरोटीन בלבד"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: क्लोरोफिल",
+    "options": [
+      "हीमोग्लोबिन",
+      "मेलानिन",
+      "कैरोटीन בלבד",
+      "पत्तियों में प्रकाश ऊर्जा ग्रहण करने वाला वर्णक कौन-सा है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? क्लोरोफिल",
+    "options": [
+      "मेलानिन",
+      "कैरोटीन בלבד",
+      "पत्तियों में प्रकाश ऊर्जा ग्रहण करने वाला वर्णक कौन-सा है?",
+      "हीमोग्लोबिन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? क्लोरोफिल",
+    "options": [
+      "कैरोटीन בלבד",
+      "पत्तियों में प्रकाश ऊर्जा ग्रहण करने वाला वर्णक कौन-सा है?",
+      "हीमोग्लोबिन",
+      "मेलानिन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कार्बन डाइऑक्साइड",
+    "options": [
+      "प्रकाश-संश्लेषण के लिए पौधे वायु से कौन-सी गैस लेते हैं?",
+      "ऑक्सीजन",
+      "नाइट्रोजन",
+      "हाइड्रोजन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: कार्बन डाइऑक्साइड",
+    "options": [
+      "ऑक्सीजन",
+      "नाइट्रोजन",
+      "हाइड्रोजन",
+      "प्रकाश-संश्लेषण के लिए पौधे वायु से कौन-सी गैस लेते हैं?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? कार्बन डाइऑक्साइड",
+    "options": [
+      "नाइट्रोजन",
+      "हाइड्रोजन",
+      "प्रकाश-संश्लेषण के लिए पौधे वायु से कौन-सी गैस लेते हैं?",
+      "ऑक्सीजन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? कार्बन डाइऑक्साइड",
+    "options": [
+      "हाइड्रोजन",
+      "प्रकाश-संश्लेषण के लिए पौधे वायु से कौन-सी गैस लेते हैं?",
+      "ऑक्सीजन",
+      "नाइट्रोजन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "रंध्र",
+    "options": [
+      "पत्तियों की सतह पर गैसों का आदान-प्रदान मुख्यतः किससे होता है?",
+      "जाइलम",
+      "फ्लोएम",
+      "मूलरोम"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: रंध्र",
+    "options": [
+      "जाइलम",
+      "फ्लोएम",
+      "मूलरोम",
+      "पत्तियों की सतह पर गैसों का आदान-प्रदान मुख्यतः किससे होता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? रंध्र",
+    "options": [
+      "फ्लोएम",
+      "मूलरोम",
+      "पत्तियों की सतह पर गैसों का आदान-प्रदान मुख्यतः किससे होता है?",
+      "जाइलम"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? रंध्र",
+    "options": [
+      "मूलरोम",
+      "पत्तियों की सतह पर गैसों का आदान-प्रदान मुख्यतः किससे होता है?",
+      "जाइलम",
+      "फ्लोएम"
+    ],
+    "a": 1
+  },
+  {
+    "q": "रक्षक कोशिकाएँ",
+    "options": [
+      "रंध्रों के खुलने-बंद होने को कौन नियंत्रित करता है?",
+      "लाल रक्त कोशिकाएँ",
+      "तंत्रिका कोशिकाएँ",
+      "मांसपेशी कोशिकाएँ"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: रक्षक कोशिकाएँ",
+    "options": [
+      "लाल रक्त कोशिकाएँ",
+      "तंत्रिका कोशिकाएँ",
+      "मांसपेशी कोशिकाएँ",
+      "रंध्रों के खुलने-बंद होने को कौन नियंत्रित करता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? रक्षक कोशिकाएँ",
+    "options": [
+      "तंत्रिका कोशिकाएँ",
+      "मांसपेशी कोशिकाएँ",
+      "रंध्रों के खुलने-बंद होने को कौन नियंत्रित करता है?",
+      "लाल रक्त कोशिकाएँ"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? रक्षक कोशिकाएँ",
+    "options": [
+      "मांसपेशी कोशिकाएँ",
+      "रंध्रों के खुलने-बंद होने को कौन नियंत्रित करता है?",
+      "लाल रक्त कोशिकाएँ",
+      "तंत्रिका कोशिकाएँ"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अमीबा",
+    "options": [
+      "अमीबा भोजन ग्रहण करने के लिए किसका उपयोग करता है?",
+      "पंख",
+      "जड़ें",
+      "क्लोरोप्लास्ट"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: अमीबा",
+    "options": [
+      "पंख",
+      "जड़ें",
+      "क्लोरोप्लास्ट",
+      "अमीबा भोजन ग्रहण करने के लिए किसका उपयोग करता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? अमीबा",
+    "options": [
+      "जड़ें",
+      "क्लोरोप्लास्ट",
+      "अमीबा भोजन ग्रहण करने के लिए किसका उपयोग करता है?",
+      "पंख"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? अमीबा",
+    "options": [
+      "क्लोरोप्लास्ट",
+      "अमीबा भोजन ग्रहण करने के लिए किसका उपयोग करता है?",
+      "पंख",
+      "जड़ें"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कूटपाद",
+    "options": [
+      "अमीबा भोजन को घेरने के लिए कौन-सी संरचना बनाता है?",
+      "सिलिया",
+      "कशाभिका",
+      "केंद्रक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: कूटपाद",
+    "options": [
+      "सिलिया",
+      "कशाभिका",
+      "केंद्रक",
+      "अमीबा भोजन को घेरने के लिए कौन-सी संरचना बनाता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? कूटपाद",
+    "options": [
+      "कशाभिका",
+      "केंद्रक",
+      "अमीबा भोजन को घेरने के लिए कौन-सी संरचना बनाता है?",
+      "सिलिया"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? कूटपाद",
+    "options": [
+      "केंद्रक",
+      "अमीबा भोजन को घेरने के लिए कौन-सी संरचना बनाता है?",
+      "सिलिया",
+      "कशाभिका"
+    ],
+    "a": 1
+  },
+  {
+    "q": "लार एमाइलेज",
+    "options": [
+      "लार में कौन-सा एंजाइम स्टार्च का पाचन शुरू करता है?",
+      "पेप्सिन",
+      "ट्रिप्सिन",
+      "लाइपेज"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: लार एमाइलेज",
+    "options": [
+      "पेप्सिन",
+      "ट्रिप्सिन",
+      "लाइपेज",
+      "लार में कौन-सा एंजाइम स्टार्च का पाचन शुरू करता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? लार एमाइलेज",
+    "options": [
+      "ट्रिप्सिन",
+      "लाइपेज",
+      "लार में कौन-सा एंजाइम स्टार्च का पाचन शुरू करता है?",
+      "पेप्सिन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? लार एमाइलेज",
+    "options": [
+      "लाइपेज",
+      "लार में कौन-सा एंजाइम स्टार्च का पाचन शुरू करता है?",
+      "पेप्सिन",
+      "ट्रिप्सिन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "हाइड्रोक्लोरिक अम्ल",
+    "options": [
+      "आमाशय में भोजन के साथ कौन-सा अम्ल स्रावित होता है?",
+      "सल्फ्यूरिक अम्ल",
+      "नाइट्रिक अम्ल",
+      "लैक्टिक अम्ल"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: हाइड्रोक्लोरिक अम्ल",
+    "options": [
+      "सल्फ्यूरिक अम्ल",
+      "नाइट्रिक अम्ल",
+      "लैक्टिक अम्ल",
+      "आमाशय में भोजन के साथ कौन-सा अम्ल स्रावित होता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? हाइड्रोक्लोरिक अम्ल",
+    "options": [
+      "नाइट्रिक अम्ल",
+      "लैक्टिक अम्ल",
+      "आमाशय में भोजन के साथ कौन-सा अम्ल स्रावित होता है?",
+      "सल्फ्यूरिक अम्ल"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? हाइड्रोक्लोरिक अम्ल",
+    "options": [
+      "लैक्टिक अम्ल",
+      "आमाशय में भोजन के साथ कौन-सा अम्ल स्रावित होता है?",
+      "सल्फ्यूरिक अम्ल",
+      "नाइट्रिक अम्ल"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पेप्सिन",
+    "options": [
+      "आमाशय में प्रोटीन के पाचन में कौन-सा एंजाइम सहायक है?",
+      "एमाइलेज",
+      "लाइपेज",
+      "माल्टेज"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: पेप्सिन",
+    "options": [
+      "एमाइलेज",
+      "लाइपेज",
+      "माल्टेज",
+      "आमाशय में प्रोटीन के पाचन में कौन-सा एंजाइम सहायक है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? पेप्सिन",
+    "options": [
+      "लाइपेज",
+      "माल्टेज",
+      "आमाशय में प्रोटीन के पाचन में कौन-सा एंजाइम सहायक है?",
+      "एमाइलेज"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? पेप्सिन",
+    "options": [
+      "माल्टेज",
+      "आमाशय में प्रोटीन के पाचन में कौन-सा एंजाइम सहायक है?",
+      "एमाइलेज",
+      "लाइपेज"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पित्त रस",
+    "options": [
+      "वसा के इमल्सीकरण में कौन सहायता करता है?",
+      "लार",
+      "अग्नाशयी अमाइलेज",
+      "पेप्सिन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: पित्त रस",
+    "options": [
+      "लार",
+      "अग्नाशयी अमाइलेज",
+      "पेप्सिन",
+      "वसा के इमल्सीकरण में कौन सहायता करता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? पित्त रस",
+    "options": [
+      "अग्नाशयी अमाइलेज",
+      "पेप्सिन",
+      "वसा के इमल्सीकरण में कौन सहायता करता है?",
+      "लार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? पित्त रस",
+    "options": [
+      "पेप्सिन",
+      "वसा के इमल्सीकरण में कौन सहायता करता है?",
+      "लार",
+      "अग्नाशयी अमाइलेज"
+    ],
+    "a": 1
+  },
+  {
+    "q": "यकृत",
+    "options": [
+      "मानव शरीर की सबसे बड़ी ग्रंथि कौन-सी है?",
+      "अग्न्याशय",
+      "थायरॉयड",
+      "पीयूष ग्रंथि"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: यकृत",
+    "options": [
+      "अग्न्याशय",
+      "थायरॉयड",
+      "पीयूष ग्रंथि",
+      "मानव शरीर की सबसे बड़ी ग्रंथि कौन-सी है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? यकृत",
+    "options": [
+      "थायरॉयड",
+      "पीयूष ग्रंथि",
+      "मानव शरीर की सबसे बड़ी ग्रंथि कौन-सी है?",
+      "अग्न्याशय"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? यकृत",
+    "options": [
+      "पीयूष ग्रंथि",
+      "मानव शरीर की सबसे बड़ी ग्रंथि कौन-सी है?",
+      "अग्न्याशय",
+      "थायरॉयड"
+    ],
+    "a": 1
+  },
+  {
+    "q": "छोटी आंत",
+    "options": [
+      "पचे हुए भोजन का अधिकांश अवशोषण कहाँ होता है?",
+      "आमाशय",
+      "बड़ी आंत",
+      "ग्रासनली"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: छोटी आंत",
+    "options": [
+      "आमाशय",
+      "बड़ी आंत",
+      "ग्रासनली",
+      "पचे हुए भोजन का अधिकांश अवशोषण कहाँ होता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? छोटी आंत",
+    "options": [
+      "बड़ी आंत",
+      "ग्रासनली",
+      "पचे हुए भोजन का अधिकांश अवशोषण कहाँ होता है?",
+      "आमाशय"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? छोटी आंत",
+    "options": [
+      "ग्रासनली",
+      "पचे हुए भोजन का अधिकांश अवशोषण कहाँ होता है?",
+      "आमाशय",
+      "बड़ी आंत"
+    ],
+    "a": 1
+  },
+  {
+    "q": "दीर्घरोम",
+    "options": [
+      "छोटी आंत में अवशोषण का क्षेत्रफल बढ़ाने वाली संरचनाएँ क्या हैं?",
+      "नेफ्रॉन",
+      "एल्वियोली",
+      "रंध्र"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: दीर्घरोम",
+    "options": [
+      "नेफ्रॉन",
+      "एल्वियोली",
+      "रंध्र",
+      "छोटी आंत में अवशोषण का क्षेत्रफल बढ़ाने वाली संरचनाएँ क्या हैं?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? दीर्घरोम",
+    "options": [
+      "एल्वियोली",
+      "रंध्र",
+      "छोटी आंत में अवशोषण का क्षेत्रफल बढ़ाने वाली संरचनाएँ क्या हैं?",
+      "नेफ्रॉन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? दीर्घरोम",
+    "options": [
+      "रंध्र",
+      "छोटी आंत में अवशोषण का क्षेत्रफल बढ़ाने वाली संरचनाएँ क्या हैं?",
+      "नेफ्रॉन",
+      "एल्वियोली"
+    ],
+    "a": 1
+  },
+  {
+    "q": "वायवीय श्वसन",
+    "options": [
+      "ऑक्सीजन की उपस्थिति में होने वाला श्वसन क्या कहलाता है?",
+      "अवायवीय श्वसन",
+      "किण्वन",
+      "प्रकाश-संश्लेषण"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: वायवीय श्वसन",
+    "options": [
+      "अवायवीय श्वसन",
+      "किण्वन",
+      "प्रकाश-संश्लेषण",
+      "ऑक्सीजन की उपस्थिति में होने वाला श्वसन क्या कहलाता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? वायवीय श्वसन",
+    "options": [
+      "किण्वन",
+      "प्रकाश-संश्लेषण",
+      "ऑक्सीजन की उपस्थिति में होने वाला श्वसन क्या कहलाता है?",
+      "अवायवीय श्वसन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? वायवीय श्वसन",
+    "options": [
+      "प्रकाश-संश्लेषण",
+      "ऑक्सीजन की उपस्थिति में होने वाला श्वसन क्या कहलाता है?",
+      "अवायवीय श्वसन",
+      "किण्वन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "माइटोकॉन्ड्रिया",
+    "options": [
+      "कोशिका में अधिकांश ऊर्जा (ATP) उत्पादन का प्रमुख स्थान कौन-सा है?",
+      "केंद्रक",
+      "राइबोसोम",
+      "गॉल्जी तंत्र"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: माइटोकॉन्ड्रिया",
+    "options": [
+      "केंद्रक",
+      "राइबोसोम",
+      "गॉल्जी तंत्र",
+      "कोशिका में अधिकांश ऊर्जा (ATP) उत्पादन का प्रमुख स्थान कौन-सा है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? माइटोकॉन्ड्रिया",
+    "options": [
+      "राइबोसोम",
+      "गॉल्जी तंत्र",
+      "कोशिका में अधिकांश ऊर्जा (ATP) उत्पादन का प्रमुख स्थान कौन-सा है?",
+      "केंद्रक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? माइटोकॉन्ड्रिया",
+    "options": [
+      "गॉल्जी तंत्र",
+      "कोशिका में अधिकांश ऊर्जा (ATP) उत्पादन का प्रमुख स्थान कौन-सा है?",
+      "केंद्रक",
+      "राइबोसोम"
+    ],
+    "a": 1
+  },
+  {
+    "q": "ग्लूकोज",
+    "options": [
+      "श्वसन में सामान्यतः किस पदार्थ का विघटन ऊर्जा प्राप्त करने के लिए होता है?",
+      "सेल्यूलोज",
+      "क्लोरोफिल",
+      "DNA"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: ग्लूकोज",
+    "options": [
+      "सेल्यूलोज",
+      "क्लोरोफिल",
+      "DNA",
+      "श्वसन में सामान्यतः किस पदार्थ का विघटन ऊर्जा प्राप्त करने के लिए होता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? ग्लूकोज",
+    "options": [
+      "क्लोरोफिल",
+      "DNA",
+      "श्वसन में सामान्यतः किस पदार्थ का विघटन ऊर्जा प्राप्त करने के लिए होता है?",
+      "सेल्यूलोज"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? ग्लूकोज",
+    "options": [
+      "DNA",
+      "श्वसन में सामान्यतः किस पदार्थ का विघटन ऊर्जा प्राप्त करने के लिए होता है?",
+      "सेल्यूलोज",
+      "क्लोरोफिल"
+    ],
+    "a": 1
+  },
+  {
+    "q": "एल्वियोली",
+    "options": [
+      "फेफड़ों में गैसों के आदान-प्रदान की सूक्ष्म थैलियाँ क्या कहलाती हैं?",
+      "श्वासनली",
+      "ब्रॉन्कस",
+      "डायाफ्राम"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: एल्वियोली",
+    "options": [
+      "श्वासनली",
+      "ब्रॉन्कस",
+      "डायाफ्राम",
+      "फेफड़ों में गैसों के आदान-प्रदान की सूक्ष्म थैलियाँ क्या कहलाती हैं?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? एल्वियोली",
+    "options": [
+      "ब्रॉन्कस",
+      "डायाफ्राम",
+      "फेफड़ों में गैसों के आदान-प्रदान की सूक्ष्म थैलियाँ क्या कहलाती हैं?",
+      "श्वासनली"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? एल्वियोली",
+    "options": [
+      "डायाफ्राम",
+      "फेफड़ों में गैसों के आदान-प्रदान की सूक्ष्म थैलियाँ क्या कहलाती हैं?",
+      "श्वासनली",
+      "ब्रॉन्कस"
+    ],
+    "a": 1
+  },
+  {
+    "q": "हीमोग्लोबिन",
+    "options": [
+      "रक्त में ऑक्सीजन का परिवहन मुख्यतः किसके द्वारा होता है?",
+      "प्लाज्मा प्रोटीन फाइब्रिन",
+      "श्वेत रक्त कोशिकाएँ",
+      "प्लेटलेट्स"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: हीमोग्लोबिन",
+    "options": [
+      "प्लाज्मा प्रोटीन फाइब्रिन",
+      "श्वेत रक्त कोशिकाएँ",
+      "प्लेटलेट्स",
+      "रक्त में ऑक्सीजन का परिवहन मुख्यतः किसके द्वारा होता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? हीमोग्लोबिन",
+    "options": [
+      "श्वेत रक्त कोशिकाएँ",
+      "प्लेटलेट्स",
+      "रक्त में ऑक्सीजन का परिवहन मुख्यतः किसके द्वारा होता है?",
+      "प्लाज्मा प्रोटीन फाइब्रिन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? हीमोग्लोबिन",
+    "options": [
+      "प्लेटलेट्स",
+      "रक्त में ऑक्सीजन का परिवहन मुख्यतः किसके द्वारा होता है?",
+      "प्लाज्मा प्रोटीन फाइब्रिन",
+      "श्वेत रक्त कोशिकाएँ"
+    ],
+    "a": 1
+  },
+  {
+    "q": "हृदय",
+    "options": [
+      "मानव परिसंचरण तंत्र में रक्त पंप करने वाला अंग कौन-सा है?",
+      "फेफड़ा",
+      "यकृत",
+      "गुर्दा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: हृदय",
+    "options": [
+      "फेफड़ा",
+      "यकृत",
+      "गुर्दा",
+      "मानव परिसंचरण तंत्र में रक्त पंप करने वाला अंग कौन-सा है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? हृदय",
+    "options": [
+      "यकृत",
+      "गुर्दा",
+      "मानव परिसंचरण तंत्र में रक्त पंप करने वाला अंग कौन-सा है?",
+      "फेफड़ा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? हृदय",
+    "options": [
+      "गुर्दा",
+      "मानव परिसंचरण तंत्र में रक्त पंप करने वाला अंग कौन-सा है?",
+      "फेफड़ा",
+      "यकृत"
+    ],
+    "a": 1
+  },
+  {
+    "q": "चार कक्ष",
+    "options": [
+      "मानव हृदय में कुल कितने कक्ष होते हैं?",
+      "दो",
+      "तीन",
+      "पाँच"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: चार कक्ष",
+    "options": [
+      "दो",
+      "तीन",
+      "पाँच",
+      "मानव हृदय में कुल कितने कक्ष होते हैं?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? चार कक्ष",
+    "options": [
+      "तीन",
+      "पाँच",
+      "मानव हृदय में कुल कितने कक्ष होते हैं?",
+      "दो"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? चार कक्ष",
+    "options": [
+      "पाँच",
+      "मानव हृदय में कुल कितने कक्ष होते हैं?",
+      "दो",
+      "तीन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "धमनियाँ",
+    "options": [
+      "हृदय से रक्त को शरीर के अंगों तक ले जाने वाली रक्त वाहिकाएँ क्या हैं?",
+      "शिराएँ",
+      "केशिकाएँ",
+      "लसीका वाहिकाएँ"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: धमनियाँ",
+    "options": [
+      "शिराएँ",
+      "केशिकाएँ",
+      "लसीका वाहिकाएँ",
+      "हृदय से रक्त को शरीर के अंगों तक ले जाने वाली रक्त वाहिकाएँ क्या हैं?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? धमनियाँ",
+    "options": [
+      "केशिकाएँ",
+      "लसीका वाहिकाएँ",
+      "हृदय से रक्त को शरीर के अंगों तक ले जाने वाली रक्त वाहिकाएँ क्या हैं?",
+      "शिराएँ"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? धमनियाँ",
+    "options": [
+      "लसीका वाहिकाएँ",
+      "हृदय से रक्त को शरीर के अंगों तक ले जाने वाली रक्त वाहिकाएँ क्या हैं?",
+      "शिराएँ",
+      "केशिकाएँ"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जाइलम",
+    "options": [
+      "पौधों में जल और खनिजों का परिवहन कौन करता है?",
+      "फ्लोएम",
+      "एपिडर्मिस",
+      "रंध्र"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: जाइलम",
+    "options": [
+      "फ्लोएम",
+      "एपिडर्मिस",
+      "रंध्र",
+      "पौधों में जल और खनिजों का परिवहन कौन करता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? जाइलम",
+    "options": [
+      "एपिडर्मिस",
+      "रंध्र",
+      "पौधों में जल और खनिजों का परिवहन कौन करता है?",
+      "फ्लोएम"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? जाइलम",
+    "options": [
+      "रंध्र",
+      "पौधों में जल और खनिजों का परिवहन कौन करता है?",
+      "फ्लोएम",
+      "एपिडर्मिस"
+    ],
+    "a": 1
+  },
+  {
+    "q": "फ्लोएम",
+    "options": [
+      "पौधों में भोजन का परिवहन किस ऊतक से होता है?",
+      "जाइलम",
+      "कॉर्क",
+      "मूलरोम"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: फ्लोएम",
+    "options": [
+      "जाइलम",
+      "कॉर्क",
+      "मूलरोम",
+      "पौधों में भोजन का परिवहन किस ऊतक से होता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? फ्लोएम",
+    "options": [
+      "कॉर्क",
+      "मूलरोम",
+      "पौधों में भोजन का परिवहन किस ऊतक से होता है?",
+      "जाइलम"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? फ्लोएम",
+    "options": [
+      "मूलरोम",
+      "पौधों में भोजन का परिवहन किस ऊतक से होता है?",
+      "जाइलम",
+      "कॉर्क"
+    ],
+    "a": 1
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

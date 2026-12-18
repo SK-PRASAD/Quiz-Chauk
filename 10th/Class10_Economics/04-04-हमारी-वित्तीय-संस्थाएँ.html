@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk | अर्थशास्त्र अध्याय 4</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "वित्तीय संस्थाओं का मुख्य कार्य क्या है?",
+    "options": [
+      "केवल वस्तुओं का उत्पादन",
+      "केवल सड़क निर्माण",
+      "बचत को निवेश/ऋण तक पहुँचाना",
+      "केवल जनगणना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए: वित्तीय संस्थाओं का मुख्य कार्य क्या है?",
+    "options": [
+      "केवल सड़क निर्माण",
+      "बचत को निवेश/ऋण तक पहुँचाना",
+      "केवल जनगणना",
+      "केवल वस्तुओं का उत्पादन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? वित्तीय संस्थाओं का मुख्य कार्य क्या है?",
+    "options": [
+      "केवल वस्तुओं का उत्पादन",
+      "केवल सड़क निर्माण",
+      "बचत को निवेश/ऋण तक पहुँचाना",
+      "केवल जनगणना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—वित्तीय संस्थाओं का मुख्य कार्य क्या है?",
+    "options": [
+      "केवल वस्तुओं का उत्पादन",
+      "बचत को निवेश/ऋण तक पहुँचाना",
+      "केवल जनगणना",
+      "केवल सड़क निर्माण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "वाणिज्यिक बैंक का प्रमुख कार्य क्या है?",
+    "options": [
+      "केवल कानून बनाना",
+      "केवल फसल काटना",
+      "जमा स्वीकारना और ऋण देना",
+      "केवल निर्यात करना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए: वाणिज्यिक बैंक का प्रमुख कार्य क्या है?",
+    "options": [
+      "केवल फसल काटना",
+      "केवल निर्यात करना",
+      "केवल कानून बनाना",
+      "जमा स्वीकारना और ऋण देना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? वाणिज्यिक बैंक का प्रमुख कार्य क्या है?",
+    "options": [
+      "केवल निर्यात करना",
+      "जमा स्वीकारना और ऋण देना",
+      "केवल फसल काटना",
+      "केवल कानून बनाना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—वाणिज्यिक बैंक का प्रमुख कार्य क्या है?",
+    "options": [
+      "केवल कानून बनाना",
+      "केवल निर्यात करना",
+      "केवल फसल काटना",
+      "जमा स्वीकारना और ऋण देना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "बैंक में बचत जमा पर सामान्यतः क्या मिल सकता है?",
+    "options": [
+      "ब्याज",
+      "जुर्माना ही",
+      "कर वापसी हमेशा",
+      "मुफ्त वस्तु"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए: बैंक में बचत जमा पर सामान्यतः क्या मिल सकता है?",
+    "options": [
+      "जुर्माना ही",
+      "ब्याज",
+      "मुफ्त वस्तु",
+      "कर वापसी हमेशा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? बैंक में बचत जमा पर सामान्यतः क्या मिल सकता है?",
+    "options": [
+      "जुर्माना ही",
+      "मुफ्त वस्तु",
+      "कर वापसी हमेशा",
+      "ब्याज"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—बैंक में बचत जमा पर सामान्यतः क्या मिल सकता है?",
+    "options": [
+      "जुर्माना ही",
+      "कर वापसी हमेशा",
+      "मुफ्त वस्तु",
+      "ब्याज"
+    ],
+    "a": 3
+  },
+  {
+    "q": "चालू खाता मुख्यतः किसके लिए उपयोगी है?",
+    "options": [
+      "केवल दीर्घकालीन पेंशन",
+      "केवल बीमा दावा",
+      "केवल बच्चों की छात्रवृत्ति",
+      "व्यापारिक लेन-देन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए: चालू खाता मुख्यतः किसके लिए उपयोगी है?",
+    "options": [
+      "केवल बीमा दावा",
+      "केवल दीर्घकालीन पेंशन",
+      "केवल बच्चों की छात्रवृत्ति",
+      "व्यापारिक लेन-देन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? चालू खाता मुख्यतः किसके लिए उपयोगी है?",
+    "options": [
+      "केवल दीर्घकालीन पेंशन",
+      "व्यापारिक लेन-देन",
+      "केवल बच्चों की छात्रवृत्ति",
+      "केवल बीमा दावा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—चालू खाता मुख्यतः किसके लिए उपयोगी है?",
+    "options": [
+      "केवल बच्चों की छात्रवृत्ति",
+      "केवल दीर्घकालीन पेंशन",
+      "व्यापारिक लेन-देन",
+      "केवल बीमा दावा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सावधि जमा में धन कितने समय के लिए रखा जाता है?",
+    "options": [
+      "बिना किसी शर्त हमेशा",
+      "केवल एक दिन",
+      "केवल विदेश में",
+      "निश्चित अवधि के लिए"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए: सावधि जमा में धन कितने समय के लिए रखा जाता है?",
+    "options": [
+      "केवल विदेश में",
+      "केवल एक दिन",
+      "निश्चित अवधि के लिए",
+      "बिना किसी शर्त हमेशा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? सावधि जमा में धन कितने समय के लिए रखा जाता है?",
+    "options": [
+      "केवल विदेश में",
+      "बिना किसी शर्त हमेशा",
+      "निश्चित अवधि के लिए",
+      "केवल एक दिन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—सावधि जमा में धन कितने समय के लिए रखा जाता है?",
+    "options": [
+      "बिना किसी शर्त हमेशा",
+      "केवल एक दिन",
+      "निश्चित अवधि के लिए",
+      "केवल विदेश में"
+    ],
+    "a": 2
+  },
+  {
+    "q": "आवर्ती जमा में क्या किया जाता है?",
+    "options": [
+      "एक बार ऋण माफ",
+      "केवल शेयर बेचना",
+      "केवल नकद निकासी",
+      "नियमित अंतराल पर निश्चित राशि जमा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए: आवर्ती जमा में क्या किया जाता है?",
+    "options": [
+      "केवल नकद निकासी",
+      "एक बार ऋण माफ",
+      "नियमित अंतराल पर निश्चित राशि जमा",
+      "केवल शेयर बेचना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? आवर्ती जमा में क्या किया जाता है?",
+    "options": [
+      "केवल नकद निकासी",
+      "नियमित अंतराल पर निश्चित राशि जमा",
+      "एक बार ऋण माफ",
+      "केवल शेयर बेचना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—आवर्ती जमा में क्या किया जाता है?",
+    "options": [
+      "केवल शेयर बेचना",
+      "केवल नकद निकासी",
+      "एक बार ऋण माफ",
+      "नियमित अंतराल पर निश्चित राशि जमा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारतीय रिजर्व बैंक किस प्रकार की संस्था है?",
+    "options": [
+      "सहकारी समिति",
+      "निजी साहूकार",
+      "केंद्रीय बैंक",
+      "बीमा एजेंट"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए: भारतीय रिजर्व बैंक किस प्रकार की संस्था है?",
+    "options": [
+      "निजी साहूकार",
+      "बीमा एजेंट",
+      "सहकारी समिति",
+      "केंद्रीय बैंक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? भारतीय रिजर्व बैंक किस प्रकार की संस्था है?",
+    "options": [
+      "निजी साहूकार",
+      "केंद्रीय बैंक",
+      "बीमा एजेंट",
+      "सहकारी समिति"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—भारतीय रिजर्व बैंक किस प्रकार की संस्था है?",
+    "options": [
+      "निजी साहूकार",
+      "बीमा एजेंट",
+      "सहकारी समिति",
+      "केंद्रीय बैंक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भारत का केंद्रीय बैंक कौन है?",
+    "options": [
+      "भारतीय स्टेट बैंक",
+      "भारतीय रिजर्व बैंक",
+      "सेबी",
+      "नाबार्ड"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए: भारत का केंद्रीय बैंक कौन है?",
+    "options": [
+      "सेबी",
+      "नाबार्ड",
+      "भारतीय रिजर्व बैंक",
+      "भारतीय स्टेट बैंक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? भारत का केंद्रीय बैंक कौन है?",
+    "options": [
+      "भारतीय रिजर्व बैंक",
+      "नाबार्ड",
+      "सेबी",
+      "भारतीय स्टेट बैंक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—भारत का केंद्रीय बैंक कौन है?",
+    "options": [
+      "नाबार्ड",
+      "भारतीय स्टेट बैंक",
+      "सेबी",
+      "भारतीय रिजर्व बैंक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "RBI का एक प्रमुख कार्य क्या है?",
+    "options": [
+      "मुद्रा और बैंकिंग प्रणाली का नियमन",
+      "केवल कृषि उत्पादन",
+      "केवल रेल संचालन",
+      "केवल स्कूल परीक्षा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए: RBI का एक प्रमुख कार्य क्या है?",
+    "options": [
+      "केवल कृषि उत्पादन",
+      "केवल रेल संचालन",
+      "मुद्रा और बैंकिंग प्रणाली का नियमन",
+      "केवल स्कूल परीक्षा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? RBI का एक प्रमुख कार्य क्या है?",
+    "options": [
+      "केवल रेल संचालन",
+      "मुद्रा और बैंकिंग प्रणाली का नियमन",
+      "केवल कृषि उत्पादन",
+      "केवल स्कूल परीक्षा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—RBI का एक प्रमुख कार्य क्या है?",
+    "options": [
+      "मुद्रा और बैंकिंग प्रणाली का नियमन",
+      "केवल स्कूल परीक्षा",
+      "केवल रेल संचालन",
+      "केवल कृषि उत्पादन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "नाबार्ड मुख्यतः किस क्षेत्र से जुड़ा है?",
+    "options": [
+      "सड़क परिवहन",
+      "अंतरिक्ष अनुसंधान",
+      "कृषि और ग्रामीण विकास वित्त",
+      "फिल्म उद्योग"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए: नाबार्ड मुख्यतः किस क्षेत्र से जुड़ा है?",
+    "options": [
+      "सड़क परिवहन",
+      "कृषि और ग्रामीण विकास वित्त",
+      "फिल्म उद्योग",
+      "अंतरिक्ष अनुसंधान"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? नाबार्ड मुख्यतः किस क्षेत्र से जुड़ा है?",
+    "options": [
+      "फिल्म उद्योग",
+      "अंतरिक्ष अनुसंधान",
+      "सड़क परिवहन",
+      "कृषि और ग्रामीण विकास वित्त"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—नाबार्ड मुख्यतः किस क्षेत्र से जुड़ा है?",
+    "options": [
+      "सड़क परिवहन",
+      "फिल्म उद्योग",
+      "अंतरिक्ष अनुसंधान",
+      "कृषि और ग्रामीण विकास वित्त"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सेबी किस बाजार का नियमन करता है?",
+    "options": [
+      "कृषि मंडी",
+      "स्थानीय हाट",
+      "श्रम बाजार",
+      "पूँजी/प्रतिभूति बाजार"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए: सेबी किस बाजार का नियमन करता है?",
+    "options": [
+      "पूँजी/प्रतिभूति बाजार",
+      "स्थानीय हाट",
+      "श्रम बाजार",
+      "कृषि मंडी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? सेबी किस बाजार का नियमन करता है?",
+    "options": [
+      "स्थानीय हाट",
+      "श्रम बाजार",
+      "पूँजी/प्रतिभूति बाजार",
+      "कृषि मंडी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—सेबी किस बाजार का नियमन करता है?",
+    "options": [
+      "कृषि मंडी",
+      "पूँजी/प्रतिभूति बाजार",
+      "स्थानीय हाट",
+      "श्रम बाजार"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पूँजी बाजार में किसका लेन-देन होता है?",
+    "options": [
+      "दीर्घकालीन वित्तीय साधनों का",
+      "केवल श्रम का",
+      "केवल अनाज का",
+      "केवल दैनिक उपभोग वस्तुओं का"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए: पूँजी बाजार में किसका लेन-देन होता है?",
+    "options": [
+      "केवल दैनिक उपभोग वस्तुओं का",
+      "दीर्घकालीन वित्तीय साधनों का",
+      "केवल अनाज का",
+      "केवल श्रम का"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? पूँजी बाजार में किसका लेन-देन होता है?",
+    "options": [
+      "दीर्घकालीन वित्तीय साधनों का",
+      "केवल दैनिक उपभोग वस्तुओं का",
+      "केवल श्रम का",
+      "केवल अनाज का"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—पूँजी बाजार में किसका लेन-देन होता है?",
+    "options": [
+      "केवल अनाज का",
+      "केवल दैनिक उपभोग वस्तुओं का",
+      "केवल श्रम का",
+      "दीर्घकालीन वित्तीय साधनों का"
+    ],
+    "a": 3
+  },
+  {
+    "q": "शेयर क्या दर्शाता है?",
+    "options": [
+      "बीमा दावा",
+      "कर चालान",
+      "कंपनी में स्वामित्व का अंश",
+      "बैंक ऋण की रसीद"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए: शेयर क्या दर्शाता है?",
+    "options": [
+      "बैंक ऋण की रसीद",
+      "कंपनी में स्वामित्व का अंश",
+      "कर चालान",
+      "बीमा दावा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? शेयर क्या दर्शाता है?",
+    "options": [
+      "बैंक ऋण की रसीद",
+      "बीमा दावा",
+      "कर चालान",
+      "कंपनी में स्वामित्व का अंश"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—शेयर क्या दर्शाता है?",
+    "options": [
+      "कर चालान",
+      "कंपनी में स्वामित्व का अंश",
+      "बैंक ऋण की रसीद",
+      "बीमा दावा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सहकारी संस्था का आधार क्या है?",
+    "options": [
+      "केवल निजी लाभ",
+      "केवल सरकारी आदेश",
+      "विदेशी स्वामित्व",
+      "आपसी सहयोग और सदस्यता"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए: सहकारी संस्था का आधार क्या है?",
+    "options": [
+      "विदेशी स्वामित्व",
+      "केवल निजी लाभ",
+      "केवल सरकारी आदेश",
+      "आपसी सहयोग और सदस्यता"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? सहकारी संस्था का आधार क्या है?",
+    "options": [
+      "आपसी सहयोग और सदस्यता",
+      "केवल निजी लाभ",
+      "केवल सरकारी आदेश",
+      "विदेशी स्वामित्व"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—सहकारी संस्था का आधार क्या है?",
+    "options": [
+      "केवल निजी लाभ",
+      "केवल सरकारी आदेश",
+      "विदेशी स्वामित्व",
+      "आपसी सहयोग और सदस्यता"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सहकारी बैंक किसके लिए महत्वपूर्ण हो सकते हैं?",
+    "options": [
+      "किसानों और छोटे उद्यमियों के लिए",
+      "केवल मनोरंजन क्षेत्र के लिए",
+      "केवल बड़े विदेशी व्यापारियों के लिए",
+      "केवल रक्षा सेवाओं के लिए"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए: सहकारी बैंक किसके लिए महत्वपूर्ण हो सकते हैं?",
+    "options": [
+      "किसानों और छोटे उद्यमियों के लिए",
+      "केवल बड़े विदेशी व्यापारियों के लिए",
+      "केवल रक्षा सेवाओं के लिए",
+      "केवल मनोरंजन क्षेत्र के लिए"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? सहकारी बैंक किसके लिए महत्वपूर्ण हो सकते हैं?",
+    "options": [
+      "केवल मनोरंजन क्षेत्र के लिए",
+      "केवल रक्षा सेवाओं के लिए",
+      "केवल बड़े विदेशी व्यापारियों के लिए",
+      "किसानों और छोटे उद्यमियों के लिए"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—सहकारी बैंक किसके लिए महत्वपूर्ण हो सकते हैं?",
+    "options": [
+      "केवल बड़े विदेशी व्यापारियों के लिए",
+      "केवल मनोरंजन क्षेत्र के लिए",
+      "केवल रक्षा सेवाओं के लिए",
+      "किसानों और छोटे उद्यमियों के लिए"
+    ],
+    "a": 3
+  },
+  {
+    "q": "स्वयं सहायता समूह में सामान्यतः क्या होता है?",
+    "options": [
+      "छोटी नियमित बचत और सामूहिक ऋण",
+      "केवल विदेशी मुद्रा व्यापार",
+      "केवल बड़ी कंपनियों का निवेश",
+      "केवल सरकारी कर संग्रह"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए: स्वयं सहायता समूह में सामान्यतः क्या होता है?",
+    "options": [
+      "छोटी नियमित बचत और सामूहिक ऋण",
+      "केवल सरकारी कर संग्रह",
+      "केवल बड़ी कंपनियों का निवेश",
+      "केवल विदेशी मुद्रा व्यापार"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? स्वयं सहायता समूह में सामान्यतः क्या होता है?",
+    "options": [
+      "छोटी नियमित बचत और सामूहिक ऋण",
+      "केवल विदेशी मुद्रा व्यापार",
+      "केवल सरकारी कर संग्रह",
+      "केवल बड़ी कंपनियों का निवेश"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—स्वयं सहायता समूह में सामान्यतः क्या होता है?",
+    "options": [
+      "छोटी नियमित बचत और सामूहिक ऋण",
+      "केवल सरकारी कर संग्रह",
+      "केवल बड़ी कंपनियों का निवेश",
+      "केवल विदेशी मुद्रा व्यापार"
+    ],
+    "a": 0
+  },
+  {
+    "q": "SHG का पूरा नाम क्या है?",
+    "options": [
+      "State Housing Grant",
+      "Self Help Group",
+      "Social Health Guide",
+      "Small Highway Group"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए: SHG का पूरा नाम क्या है?",
+    "options": [
+      "Self Help Group",
+      "Social Health Guide",
+      "State Housing Grant",
+      "Small Highway Group"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? SHG का पूरा नाम क्या है?",
+    "options": [
+      "Self Help Group",
+      "Small Highway Group",
+      "Social Health Guide",
+      "State Housing Grant"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—SHG का पूरा नाम क्या है?",
+    "options": [
+      "Self Help Group",
+      "Small Highway Group",
+      "State Housing Grant",
+      "Social Health Guide"
+    ],
+    "a": 0
+  },
+  {
+    "q": "गैर-संस्थागत वित्तीय स्रोत का उदाहरण क्या है?",
+    "options": [
+      "क्षेत्रीय ग्रामीण बैंक",
+      "सहकारी बैंक",
+      "साहूकार",
+      "वाणिज्यिक बैंक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए: गैर-संस्थागत वित्तीय स्रोत का उदाहरण क्या है?",
+    "options": [
+      "साहूकार",
+      "क्षेत्रीय ग्रामीण बैंक",
+      "वाणिज्यिक बैंक",
+      "सहकारी बैंक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? गैर-संस्थागत वित्तीय स्रोत का उदाहरण क्या है?",
+    "options": [
+      "साहूकार",
+      "सहकारी बैंक",
+      "वाणिज्यिक बैंक",
+      "क्षेत्रीय ग्रामीण बैंक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—गैर-संस्थागत वित्तीय स्रोत का उदाहरण क्या है?",
+    "options": [
+      "साहूकार",
+      "वाणिज्यिक बैंक",
+      "सहकारी बैंक",
+      "क्षेत्रीय ग्रामीण बैंक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "बैंक का एजेंसी संबंधी कार्य कौन-सा है?",
+    "options": [
+      "सड़क बनाना",
+      "ग्राहक की ओर से भुगतान/वसूली करना",
+      "न्याय देना",
+      "फसल उगाना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए: बैंक का एजेंसी संबंधी कार्य कौन-सा है?",
+    "options": [
+      "ग्राहक की ओर से भुगतान/वसूली करना",
+      "फसल उगाना",
+      "न्याय देना",
+      "सड़क बनाना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? बैंक का एजेंसी संबंधी कार्य कौन-सा है?",
+    "options": [
+      "ग्राहक की ओर से भुगतान/वसूली करना",
+      "न्याय देना",
+      "फसल उगाना",
+      "सड़क बनाना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—बैंक का एजेंसी संबंधी कार्य कौन-सा है?",
+    "options": [
+      "फसल उगाना",
+      "सड़क बनाना",
+      "ग्राहक की ओर से भुगतान/वसूली करना",
+      "न्याय देना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "बैंक का सामान्य उपयोगिता कार्य कौन-सा हो सकता है?",
+    "options": [
+      "लॉकर सुविधा देना",
+      "जनगणना करना",
+      "कानून बनाना",
+      "मौसम बताना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए: बैंक का सामान्य उपयोगिता कार्य कौन-सा हो सकता है?",
+    "options": [
+      "कानून बनाना",
+      "जनगणना करना",
+      "मौसम बताना",
+      "लॉकर सुविधा देना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? बैंक का सामान्य उपयोगिता कार्य कौन-सा हो सकता है?",
+    "options": [
+      "लॉकर सुविधा देना",
+      "जनगणना करना",
+      "मौसम बताना",
+      "कानून बनाना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—बैंक का सामान्य उपयोगिता कार्य कौन-सा हो सकता है?",
+    "options": [
+      "जनगणना करना",
+      "कानून बनाना",
+      "लॉकर सुविधा देना",
+      "मौसम बताना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "ऋण प्रदान करते समय बैंक किस बात का आकलन करता है?",
+    "options": [
+      "केवल जन्मस्थान",
+      "केवल परिवार का आकार",
+      "ऋण चुकाने की क्षमता",
+      "केवल पसंदीदा रंग"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए: ऋण प्रदान करते समय बैंक किस बात का आकलन करता है?",
+    "options": [
+      "ऋण चुकाने की क्षमता",
+      "केवल पसंदीदा रंग",
+      "केवल जन्मस्थान",
+      "केवल परिवार का आकार"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? ऋण प्रदान करते समय बैंक किस बात का आकलन करता है?",
+    "options": [
+      "केवल परिवार का आकार",
+      "ऋण चुकाने की क्षमता",
+      "केवल जन्मस्थान",
+      "केवल पसंदीदा रंग"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—ऋण प्रदान करते समय बैंक किस बात का आकलन करता है?",
+    "options": [
+      "केवल पसंदीदा रंग",
+      "केवल जन्मस्थान",
+      "ऋण चुकाने की क्षमता",
+      "केवल परिवार का आकार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "वित्तीय समावेशन का उद्देश्य क्या है?",
+    "options": [
+      "केवल शहरों में बैंक रखना",
+      "सभी वर्गों तक वित्तीय सेवाएँ पहुँचाना",
+      "नकद लेन-देन रोकना",
+      "केवल अमीरों को ऋण देना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए: वित्तीय समावेशन का उद्देश्य क्या है?",
+    "options": [
+      "नकद लेन-देन रोकना",
+      "सभी वर्गों तक वित्तीय सेवाएँ पहुँचाना",
+      "केवल शहरों में बैंक रखना",
+      "केवल अमीरों को ऋण देना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? वित्तीय समावेशन का उद्देश्य क्या है?",
+    "options": [
+      "नकद लेन-देन रोकना",
+      "केवल शहरों में बैंक रखना",
+      "सभी वर्गों तक वित्तीय सेवाएँ पहुँचाना",
+      "केवल अमीरों को ऋण देना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—वित्तीय समावेशन का उद्देश्य क्या है?",
+    "options": [
+      "नकद लेन-देन रोकना",
+      "केवल अमीरों को ऋण देना",
+      "केवल शहरों में बैंक रखना",
+      "सभी वर्गों तक वित्तीय सेवाएँ पहुँचाना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "राज्य स्तरीय वित्तीय संस्थाएँ किसमें मदद करती हैं?",
+    "options": [
+      "राज्य के विकास और वित्तीय जरूरतों में",
+      "केवल खेल प्रतियोगिता में",
+      "केवल विदेश नीति में",
+      "केवल अंतरिक्ष कार्यक्रम में"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए: राज्य स्तरीय वित्तीय संस्थाएँ किसमें मदद करती हैं?",
+    "options": [
+      "केवल अंतरिक्ष कार्यक्रम में",
+      "केवल विदेश नीति में",
+      "राज्य के विकास और वित्तीय जरूरतों में",
+      "केवल खेल प्रतियोगिता में"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? राज्य स्तरीय वित्तीय संस्थाएँ किसमें मदद करती हैं?",
+    "options": [
+      "केवल अंतरिक्ष कार्यक्रम में",
+      "केवल विदेश नीति में",
+      "राज्य के विकास और वित्तीय जरूरतों में",
+      "केवल खेल प्रतियोगिता में"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—राज्य स्तरीय वित्तीय संस्थाएँ किसमें मदद करती हैं?",
+    "options": [
+      "केवल खेल प्रतियोगिता में",
+      "राज्य के विकास और वित्तीय जरूरतों में",
+      "केवल अंतरिक्ष कार्यक्रम में",
+      "केवल विदेश नीति में"
+    ],
+    "a": 1
+  },
+  {
+    "q": "बैंक जमा राशि का उपयोग किसमें कर सकते हैं?",
+    "options": [
+      "केवल आयात शुल्क में",
+      "नष्ट करने में",
+      "ऋण और निवेश देने में",
+      "केवल सजावट में"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए: बैंक जमा राशि का उपयोग किसमें कर सकते हैं?",
+    "options": [
+      "केवल आयात शुल्क में",
+      "ऋण और निवेश देने में",
+      "केवल सजावट में",
+      "नष्ट करने में"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? बैंक जमा राशि का उपयोग किसमें कर सकते हैं?",
+    "options": [
+      "केवल आयात शुल्क में",
+      "केवल सजावट में",
+      "नष्ट करने में",
+      "ऋण और निवेश देने में"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—बैंक जमा राशि का उपयोग किसमें कर सकते हैं?",
+    "options": [
+      "केवल आयात शुल्क में",
+      "नष्ट करने में",
+      "केवल सजावट में",
+      "ऋण और निवेश देने में"
+    ],
+    "a": 3
+  },
+  {
+    "q": "वित्तीय संस्थाएँ अर्थव्यवस्था में किसे प्रोत्साहित करती हैं?",
+    "options": [
+      "केवल उपभोग",
+      "केवल बेरोजगारी",
+      "केवल महँगाई",
+      "बचत और पूँजी निर्माण"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए: वित्तीय संस्थाएँ अर्थव्यवस्था में किसे प्रोत्साहित करती हैं?",
+    "options": [
+      "केवल बेरोजगारी",
+      "बचत और पूँजी निर्माण",
+      "केवल उपभोग",
+      "केवल महँगाई"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही उत्तर कौन-सा है? वित्तीय संस्थाएँ अर्थव्यवस्था में किसे प्रोत्साहित करती हैं?",
+    "options": [
+      "केवल बेरोजगारी",
+      "केवल महँगाई",
+      "बचत और पूँजी निर्माण",
+      "केवल उपभोग"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प पहचानिए—वित्तीय संस्थाएँ अर्थव्यवस्था में किसे प्रोत्साहित करती हैं?",
+    "options": [
+      "केवल बेरोजगारी",
+      "बचत और पूँजी निर्माण",
+      "केवल उपभोग",
+      "केवल महँगाई"
+    ],
+    "a": 1
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

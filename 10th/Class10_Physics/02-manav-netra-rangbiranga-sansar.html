@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "मानव नेत्र में प्रतिबिंब किस भाग पर बनता है?",
+    "options": [
+      "दृष्टिपटल (रेटिना)",
+      "परितारिका",
+      "पुतली",
+      "कॉर्निया"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? मानव नेत्र में प्रतिबिंब किस भाग पर बनता है?",
+    "options": [
+      "दृष्टिपटल (रेटिना)",
+      "कॉर्निया",
+      "परितारिका",
+      "पुतली"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: मानव नेत्र में प्रतिबिंब किस भाग पर बनता है?",
+    "options": [
+      "कॉर्निया",
+      "दृष्टिपटल (रेटिना)",
+      "पुतली",
+      "परितारिका"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: मानव नेत्र में प्रतिबिंब किस भाग पर बनता है?",
+    "options": [
+      "परितारिका",
+      "कॉर्निया",
+      "पुतली",
+      "दृष्टिपटल (रेटिना)"
+    ],
+    "a": 3
+  },
+  {
+    "q": "नेत्र में प्रवेश करने वाले प्रकाश की मात्रा कौन नियंत्रित करता है?",
+    "options": [
+      "परितारिका",
+      "दृष्टि तंत्रिका",
+      "नेत्र लेंस",
+      "रेटिना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? नेत्र में प्रवेश करने वाले प्रकाश की मात्रा कौन नियंत्रित करता है?",
+    "options": [
+      "दृष्टि तंत्रिका",
+      "नेत्र लेंस",
+      "रेटिना",
+      "परितारिका"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: नेत्र में प्रवेश करने वाले प्रकाश की मात्रा कौन नियंत्रित करता है?",
+    "options": [
+      "रेटिना",
+      "दृष्टि तंत्रिका",
+      "परितारिका",
+      "नेत्र लेंस"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: नेत्र में प्रवेश करने वाले प्रकाश की मात्रा कौन नियंत्रित करता है?",
+    "options": [
+      "दृष्टि तंत्रिका",
+      "नेत्र लेंस",
+      "परितारिका",
+      "रेटिना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "नेत्र लेंस किस प्रकार का होता है?",
+    "options": [
+      "समतल दर्पण",
+      "बेलनाकार दर्पण",
+      "उत्तल लेंस",
+      "अवतल लेंस"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? नेत्र लेंस किस प्रकार का होता है?",
+    "options": [
+      "बेलनाकार दर्पण",
+      "अवतल लेंस",
+      "उत्तल लेंस",
+      "समतल दर्पण"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: नेत्र लेंस किस प्रकार का होता है?",
+    "options": [
+      "अवतल लेंस",
+      "उत्तल लेंस",
+      "समतल दर्पण",
+      "बेलनाकार दर्पण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: नेत्र लेंस किस प्रकार का होता है?",
+    "options": [
+      "उत्तल लेंस",
+      "बेलनाकार दर्पण",
+      "अवतल लेंस",
+      "समतल दर्पण"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सामान्य नेत्र का निकट बिंदु लगभग कितना है?",
+    "options": [
+      "2.5 m",
+      "25 m",
+      "25 cm",
+      "2.5 cm"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? सामान्य नेत्र का निकट बिंदु लगभग कितना है?",
+    "options": [
+      "25 m",
+      "2.5 cm",
+      "2.5 m",
+      "25 cm"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: सामान्य नेत्र का निकट बिंदु लगभग कितना है?",
+    "options": [
+      "2.5 m",
+      "25 m",
+      "2.5 cm",
+      "25 cm"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: सामान्य नेत्र का निकट बिंदु लगभग कितना है?",
+    "options": [
+      "25 m",
+      "2.5 cm",
+      "2.5 m",
+      "25 cm"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सामान्य नेत्र का दूर बिंदु कहाँ होता है?",
+    "options": [
+      "1 m पर",
+      "25 m पर",
+      "25 cm पर",
+      "अनंत पर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? सामान्य नेत्र का दूर बिंदु कहाँ होता है?",
+    "options": [
+      "25 cm पर",
+      "25 m पर",
+      "1 m पर",
+      "अनंत पर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: सामान्य नेत्र का दूर बिंदु कहाँ होता है?",
+    "options": [
+      "1 m पर",
+      "25 m पर",
+      "25 cm पर",
+      "अनंत पर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: सामान्य नेत्र का दूर बिंदु कहाँ होता है?",
+    "options": [
+      "अनंत पर",
+      "1 m पर",
+      "25 cm पर",
+      "25 m पर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निकट दृष्टिदोष में कौन-सी वस्तुएँ स्पष्ट नहीं दिखतीं?",
+    "options": [
+      "दूर की वस्तुएँ",
+      "केवल छोटी वस्तुएँ",
+      "पास की वस्तुएँ",
+      "केवल लाल वस्तुएँ"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? निकट दृष्टिदोष में कौन-सी वस्तुएँ स्पष्ट नहीं दिखतीं?",
+    "options": [
+      "पास की वस्तुएँ",
+      "दूर की वस्तुएँ",
+      "केवल लाल वस्तुएँ",
+      "केवल छोटी वस्तुएँ"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: निकट दृष्टिदोष में कौन-सी वस्तुएँ स्पष्ट नहीं दिखतीं?",
+    "options": [
+      "पास की वस्तुएँ",
+      "केवल लाल वस्तुएँ",
+      "दूर की वस्तुएँ",
+      "केवल छोटी वस्तुएँ"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: निकट दृष्टिदोष में कौन-सी वस्तुएँ स्पष्ट नहीं दिखतीं?",
+    "options": [
+      "पास की वस्तुएँ",
+      "केवल लाल वस्तुएँ",
+      "केवल छोटी वस्तुएँ",
+      "दूर की वस्तुएँ"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निकट दृष्टिदोष का सुधार किस लेंस से होता है?",
+    "options": [
+      "द्विफोकसी लेंस ही",
+      "उत्तल लेंस",
+      "अवतल लेंस",
+      "समतल लेंस"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? निकट दृष्टिदोष का सुधार किस लेंस से होता है?",
+    "options": [
+      "उत्तल लेंस",
+      "द्विफोकसी लेंस ही",
+      "समतल लेंस",
+      "अवतल लेंस"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: निकट दृष्टिदोष का सुधार किस लेंस से होता है?",
+    "options": [
+      "द्विफोकसी लेंस ही",
+      "उत्तल लेंस",
+      "अवतल लेंस",
+      "समतल लेंस"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: निकट दृष्टिदोष का सुधार किस लेंस से होता है?",
+    "options": [
+      "समतल लेंस",
+      "उत्तल लेंस",
+      "द्विफोकसी लेंस ही",
+      "अवतल लेंस"
+    ],
+    "a": 3
+  },
+  {
+    "q": "दूर दृष्टिदोष में कौन-सी वस्तुएँ स्पष्ट नहीं दिखतीं?",
+    "options": [
+      "केवल चलती वस्तुएँ",
+      "दूर की वस्तुएँ",
+      "केवल चमकीली वस्तुएँ",
+      "पास की वस्तुएँ"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? दूर दृष्टिदोष में कौन-सी वस्तुएँ स्पष्ट नहीं दिखतीं?",
+    "options": [
+      "केवल चलती वस्तुएँ",
+      "दूर की वस्तुएँ",
+      "पास की वस्तुएँ",
+      "केवल चमकीली वस्तुएँ"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: दूर दृष्टिदोष में कौन-सी वस्तुएँ स्पष्ट नहीं दिखतीं?",
+    "options": [
+      "दूर की वस्तुएँ",
+      "केवल चलती वस्तुएँ",
+      "पास की वस्तुएँ",
+      "केवल चमकीली वस्तुएँ"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: दूर दृष्टिदोष में कौन-सी वस्तुएँ स्पष्ट नहीं दिखतीं?",
+    "options": [
+      "दूर की वस्तुएँ",
+      "पास की वस्तुएँ",
+      "केवल चमकीली वस्तुएँ",
+      "केवल चलती वस्तुएँ"
+    ],
+    "a": 1
+  },
+  {
+    "q": "दूर दृष्टिदोष का सुधार किस लेंस से होता है?",
+    "options": [
+      "अवतल लेंस",
+      "उत्तल दर्पण",
+      "समतल लेंस",
+      "उत्तल लेंस"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? दूर दृष्टिदोष का सुधार किस लेंस से होता है?",
+    "options": [
+      "उत्तल दर्पण",
+      "अवतल लेंस",
+      "उत्तल लेंस",
+      "समतल लेंस"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: दूर दृष्टिदोष का सुधार किस लेंस से होता है?",
+    "options": [
+      "अवतल लेंस",
+      "उत्तल दर्पण",
+      "समतल लेंस",
+      "उत्तल लेंस"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: दूर दृष्टिदोष का सुधार किस लेंस से होता है?",
+    "options": [
+      "उत्तल दर्पण",
+      "उत्तल लेंस",
+      "समतल लेंस",
+      "अवतल लेंस"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जरा-दूरदृष्टिता का मुख्य कारण क्या है?",
+    "options": [
+      "समंजन क्षमता का घटना",
+      "पुतली का स्थायी बंद होना",
+      "रेटिना का रंग बदलना",
+      "कॉर्निया का बढ़ना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? जरा-दूरदृष्टिता का मुख्य कारण क्या है?",
+    "options": [
+      "रेटिना का रंग बदलना",
+      "पुतली का स्थायी बंद होना",
+      "कॉर्निया का बढ़ना",
+      "समंजन क्षमता का घटना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: जरा-दूरदृष्टिता का मुख्य कारण क्या है?",
+    "options": [
+      "रेटिना का रंग बदलना",
+      "पुतली का स्थायी बंद होना",
+      "समंजन क्षमता का घटना",
+      "कॉर्निया का बढ़ना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: जरा-दूरदृष्टिता का मुख्य कारण क्या है?",
+    "options": [
+      "रेटिना का रंग बदलना",
+      "समंजन क्षमता का घटना",
+      "पुतली का स्थायी बंद होना",
+      "कॉर्निया का बढ़ना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "मोतियाबिंद में कौन-सा भाग धुंधला होता है?",
+    "options": [
+      "दृष्टि तंत्रिका",
+      "नेत्र लेंस",
+      "पुतली",
+      "परितारिका"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? मोतियाबिंद में कौन-सा भाग धुंधला होता है?",
+    "options": [
+      "दृष्टि तंत्रिका",
+      "परितारिका",
+      "नेत्र लेंस",
+      "पुतली"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: मोतियाबिंद में कौन-सा भाग धुंधला होता है?",
+    "options": [
+      "परितारिका",
+      "नेत्र लेंस",
+      "दृष्टि तंत्रिका",
+      "पुतली"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: मोतियाबिंद में कौन-सा भाग धुंधला होता है?",
+    "options": [
+      "नेत्र लेंस",
+      "दृष्टि तंत्रिका",
+      "परितारिका",
+      "पुतली"
+    ],
+    "a": 0
+  },
+  {
+    "q": "दृष्टि तंत्रिका का कार्य क्या है?",
+    "options": [
+      "प्रकाश को मोड़ना",
+      "आँसू बनाना",
+      "रेटिना के संदेश मस्तिष्क तक पहुँचाना",
+      "पुतली बदलना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? दृष्टि तंत्रिका का कार्य क्या है?",
+    "options": [
+      "प्रकाश को मोड़ना",
+      "पुतली बदलना",
+      "आँसू बनाना",
+      "रेटिना के संदेश मस्तिष्क तक पहुँचाना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: दृष्टि तंत्रिका का कार्य क्या है?",
+    "options": [
+      "रेटिना के संदेश मस्तिष्क तक पहुँचाना",
+      "पुतली बदलना",
+      "आँसू बनाना",
+      "प्रकाश को मोड़ना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: दृष्टि तंत्रिका का कार्य क्या है?",
+    "options": [
+      "प्रकाश को मोड़ना",
+      "पुतली बदलना",
+      "आँसू बनाना",
+      "रेटिना के संदेश मस्तिष्क तक पहुँचाना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "रेटिना पर बना प्रतिबिंब कैसा होता है?",
+    "options": [
+      "वास्तविक और उल्टा",
+      "आभासी और उल्टा",
+      "आभासी और सीधा",
+      "वास्तविक और सीधा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? रेटिना पर बना प्रतिबिंब कैसा होता है?",
+    "options": [
+      "आभासी और उल्टा",
+      "आभासी और सीधा",
+      "वास्तविक और उल्टा",
+      "वास्तविक और सीधा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: रेटिना पर बना प्रतिबिंब कैसा होता है?",
+    "options": [
+      "आभासी और उल्टा",
+      "आभासी और सीधा",
+      "वास्तविक और उल्टा",
+      "वास्तविक और सीधा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: रेटिना पर बना प्रतिबिंब कैसा होता है?",
+    "options": [
+      "वास्तविक और उल्टा",
+      "आभासी और उल्टा",
+      "वास्तविक और सीधा",
+      "आभासी और सीधा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "प्रिज्म से श्वेत प्रकाश के रंगों में विभाजन क्या कहलाता है?",
+    "options": [
+      "वर्ण-विक्षेपण",
+      "ध्रुवण",
+      "परावर्तन",
+      "पूर्ण आंतरिक परावर्तन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? प्रिज्म से श्वेत प्रकाश के रंगों में विभाजन क्या कहलाता है?",
+    "options": [
+      "पूर्ण आंतरिक परावर्तन",
+      "वर्ण-विक्षेपण",
+      "परावर्तन",
+      "ध्रुवण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: प्रिज्म से श्वेत प्रकाश के रंगों में विभाजन क्या कहलाता है?",
+    "options": [
+      "पूर्ण आंतरिक परावर्तन",
+      "परावर्तन",
+      "वर्ण-विक्षेपण",
+      "ध्रुवण"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: प्रिज्म से श्वेत प्रकाश के रंगों में विभाजन क्या कहलाता है?",
+    "options": [
+      "पूर्ण आंतरिक परावर्तन",
+      "परावर्तन",
+      "ध्रुवण",
+      "वर्ण-विक्षेपण"
+    ],
+    "a": 3
+  },
+  {
+    "q": "दृश्य वर्णक्रम में सबसे अधिक तरंगदैर्ध्य किस रंग की है?",
+    "options": [
+      "हरा",
+      "बैंगनी",
+      "लाल",
+      "नीला"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? दृश्य वर्णक्रम में सबसे अधिक तरंगदैर्ध्य किस रंग की है?",
+    "options": [
+      "नीला",
+      "लाल",
+      "बैंगनी",
+      "हरा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: दृश्य वर्णक्रम में सबसे अधिक तरंगदैर्ध्य किस रंग की है?",
+    "options": [
+      "नीला",
+      "हरा",
+      "लाल",
+      "बैंगनी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: दृश्य वर्णक्रम में सबसे अधिक तरंगदैर्ध्य किस रंग की है?",
+    "options": [
+      "हरा",
+      "बैंगनी",
+      "लाल",
+      "नीला"
+    ],
+    "a": 2
+  },
+  {
+    "q": "दृश्य वर्णक्रम में सबसे कम तरंगदैर्ध्य किस रंग की है?",
+    "options": [
+      "पीला",
+      "नारंगी",
+      "लाल",
+      "बैंगनी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? दृश्य वर्णक्रम में सबसे कम तरंगदैर्ध्य किस रंग की है?",
+    "options": [
+      "लाल",
+      "पीला",
+      "नारंगी",
+      "बैंगनी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: दृश्य वर्णक्रम में सबसे कम तरंगदैर्ध्य किस रंग की है?",
+    "options": [
+      "बैंगनी",
+      "नारंगी",
+      "पीला",
+      "लाल"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: दृश्य वर्णक्रम में सबसे कम तरंगदैर्ध्य किस रंग की है?",
+    "options": [
+      "पीला",
+      "नारंगी",
+      "लाल",
+      "बैंगनी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "आकाश नीला क्यों दिखाई देता है?",
+    "options": [
+      "नीला प्रकाश अवशोषित होने से",
+      "सूर्य नीला होने से",
+      "लाल का प्रकीर्णन अधिक होने से",
+      "नीले प्रकाश का प्रकीर्णन अधिक होने से"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? आकाश नीला क्यों दिखाई देता है?",
+    "options": [
+      "सूर्य नीला होने से",
+      "लाल का प्रकीर्णन अधिक होने से",
+      "नीले प्रकाश का प्रकीर्णन अधिक होने से",
+      "नीला प्रकाश अवशोषित होने से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: आकाश नीला क्यों दिखाई देता है?",
+    "options": [
+      "नीले प्रकाश का प्रकीर्णन अधिक होने से",
+      "नीला प्रकाश अवशोषित होने से",
+      "सूर्य नीला होने से",
+      "लाल का प्रकीर्णन अधिक होने से"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: आकाश नीला क्यों दिखाई देता है?",
+    "options": [
+      "लाल का प्रकीर्णन अधिक होने से",
+      "नीला प्रकाश अवशोषित होने से",
+      "नीले प्रकाश का प्रकीर्णन अधिक होने से",
+      "सूर्य नीला होने से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सूर्योदय-सूर्यास्त के समय सूर्य लाल क्यों दिखता है?",
+    "options": [
+      "वायुमंडल लाल हो जाता है",
+      "सूर्य ठंडा हो जाता है",
+      "लाल प्रकाश अधिक प्रकीर्णित होता है",
+      "नीला प्रकाश अधिक प्रकीर्णित हो जाता है"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? सूर्योदय-सूर्यास्त के समय सूर्य लाल क्यों दिखता है?",
+    "options": [
+      "सूर्य ठंडा हो जाता है",
+      "वायुमंडल लाल हो जाता है",
+      "लाल प्रकाश अधिक प्रकीर्णित होता है",
+      "नीला प्रकाश अधिक प्रकीर्णित हो जाता है"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: सूर्योदय-सूर्यास्त के समय सूर्य लाल क्यों दिखता है?",
+    "options": [
+      "लाल प्रकाश अधिक प्रकीर्णित होता है",
+      "वायुमंडल लाल हो जाता है",
+      "सूर्य ठंडा हो जाता है",
+      "नीला प्रकाश अधिक प्रकीर्णित हो जाता है"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: सूर्योदय-सूर्यास्त के समय सूर्य लाल क्यों दिखता है?",
+    "options": [
+      "लाल प्रकाश अधिक प्रकीर्णित होता है",
+      "वायुमंडल लाल हो जाता है",
+      "सूर्य ठंडा हो जाता है",
+      "नीला प्रकाश अधिक प्रकीर्णित हो जाता है"
+    ],
+    "a": 3
+  },
+  {
+    "q": "खतरे के संकेतों में लाल रंग क्यों उपयोग होता है?",
+    "options": [
+      "इसका प्रकीर्णन सबसे अधिक होता है",
+      "इसकी तरंगदैर्ध्य सबसे कम है",
+      "इसका प्रकीर्णन अपेक्षाकृत कम होता है",
+      "यह अदृश्य होता है"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? खतरे के संकेतों में लाल रंग क्यों उपयोग होता है?",
+    "options": [
+      "इसका प्रकीर्णन सबसे अधिक होता है",
+      "इसकी तरंगदैर्ध्य सबसे कम है",
+      "यह अदृश्य होता है",
+      "इसका प्रकीर्णन अपेक्षाकृत कम होता है"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: खतरे के संकेतों में लाल रंग क्यों उपयोग होता है?",
+    "options": [
+      "इसका प्रकीर्णन अपेक्षाकृत कम होता है",
+      "यह अदृश्य होता है",
+      "इसका प्रकीर्णन सबसे अधिक होता है",
+      "इसकी तरंगदैर्ध्य सबसे कम है"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: खतरे के संकेतों में लाल रंग क्यों उपयोग होता है?",
+    "options": [
+      "इसकी तरंगदैर्ध्य सबसे कम है",
+      "इसका प्रकीर्णन सबसे अधिक होता है",
+      "यह अदृश्य होता है",
+      "इसका प्रकीर्णन अपेक्षाकृत कम होता है"
+    ],
+    "a": 3
+  },
+  {
+    "q": "तारे टिमटिमाते क्यों दिखाई देते हैं?",
+    "options": [
+      "परावर्तन के कारण",
+      "तारों का आकार बदलने से",
+      "वायुमंडलीय अपवर्तन के कारण",
+      "पृथ्वी के चुंबकत्व से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? तारे टिमटिमाते क्यों दिखाई देते हैं?",
+    "options": [
+      "तारों का आकार बदलने से",
+      "पृथ्वी के चुंबकत्व से",
+      "परावर्तन के कारण",
+      "वायुमंडलीय अपवर्तन के कारण"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: तारे टिमटिमाते क्यों दिखाई देते हैं?",
+    "options": [
+      "पृथ्वी के चुंबकत्व से",
+      "परावर्तन के कारण",
+      "वायुमंडलीय अपवर्तन के कारण",
+      "तारों का आकार बदलने से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: तारे टिमटिमाते क्यों दिखाई देते हैं?",
+    "options": [
+      "पृथ्वी के चुंबकत्व से",
+      "वायुमंडलीय अपवर्तन के कारण",
+      "परावर्तन के कारण",
+      "तारों का आकार बदलने से"
+    ],
+    "a": 1
+  },
+  {
+    "q": "ग्रह सामान्यतः कम टिमटिमाते क्यों हैं?",
+    "options": [
+      "वे स्थिर हैं",
+      "वे वायुमंडल के बाहर हैं",
+      "वे प्रकाश नहीं देते",
+      "वे विस्तृत स्रोत जैसे दिखाई देते हैं"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? ग्रह सामान्यतः कम टिमटिमाते क्यों हैं?",
+    "options": [
+      "वे विस्तृत स्रोत जैसे दिखाई देते हैं",
+      "वे वायुमंडल के बाहर हैं",
+      "वे प्रकाश नहीं देते",
+      "वे स्थिर हैं"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: ग्रह सामान्यतः कम टिमटिमाते क्यों हैं?",
+    "options": [
+      "वे विस्तृत स्रोत जैसे दिखाई देते हैं",
+      "वे प्रकाश नहीं देते",
+      "वे वायुमंडल के बाहर हैं",
+      "वे स्थिर हैं"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: ग्रह सामान्यतः कम टिमटिमाते क्यों हैं?",
+    "options": [
+      "वे वायुमंडल के बाहर हैं",
+      "वे प्रकाश नहीं देते",
+      "वे विस्तृत स्रोत जैसे दिखाई देते हैं",
+      "वे स्थिर हैं"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इंद्रधनुष बनने में कौन-सी घटनाएँ शामिल हैं?",
+    "options": [
+      "केवल अवशोषण",
+      "केवल परावर्तन",
+      "अपवर्तन, वर्ण-विक्षेपण और आंतरिक परावर्तन",
+      "केवल विवर्तन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? इंद्रधनुष बनने में कौन-सी घटनाएँ शामिल हैं?",
+    "options": [
+      "अपवर्तन, वर्ण-विक्षेपण और आंतरिक परावर्तन",
+      "केवल विवर्तन",
+      "केवल अवशोषण",
+      "केवल परावर्तन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: इंद्रधनुष बनने में कौन-सी घटनाएँ शामिल हैं?",
+    "options": [
+      "केवल परावर्तन",
+      "अपवर्तन, वर्ण-विक्षेपण और आंतरिक परावर्तन",
+      "केवल विवर्तन",
+      "केवल अवशोषण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: इंद्रधनुष बनने में कौन-सी घटनाएँ शामिल हैं?",
+    "options": [
+      "केवल परावर्तन",
+      "अपवर्तन, वर्ण-विक्षेपण और आंतरिक परावर्तन",
+      "केवल अवशोषण",
+      "केवल विवर्तन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इंद्रधनुष के बाहरी किनारे पर कौन-सा रंग होता है?",
+    "options": [
+      "नीला",
+      "लाल",
+      "बैंगनी",
+      "हरा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? इंद्रधनुष के बाहरी किनारे पर कौन-सा रंग होता है?",
+    "options": [
+      "लाल",
+      "बैंगनी",
+      "नीला",
+      "हरा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: इंद्रधनुष के बाहरी किनारे पर कौन-सा रंग होता है?",
+    "options": [
+      "लाल",
+      "नीला",
+      "बैंगनी",
+      "हरा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: इंद्रधनुष के बाहरी किनारे पर कौन-सा रंग होता है?",
+    "options": [
+      "बैंगनी",
+      "लाल",
+      "हरा",
+      "नीला"
+    ],
+    "a": 1
+  },
+  {
+    "q": "प्रिज्म से गुजरते समय सबसे अधिक विचलन किस रंग का होता है?",
+    "options": [
+      "हरा",
+      "लाल",
+      "बैंगनी",
+      "पीला"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? प्रिज्म से गुजरते समय सबसे अधिक विचलन किस रंग का होता है?",
+    "options": [
+      "पीला",
+      "लाल",
+      "हरा",
+      "बैंगनी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: प्रिज्म से गुजरते समय सबसे अधिक विचलन किस रंग का होता है?",
+    "options": [
+      "हरा",
+      "बैंगनी",
+      "लाल",
+      "पीला"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: प्रिज्म से गुजरते समय सबसे अधिक विचलन किस रंग का होता है?",
+    "options": [
+      "बैंगनी",
+      "हरा",
+      "पीला",
+      "लाल"
+    ],
+    "a": 0
+  },
+  {
+    "q": "प्रिज्म से गुजरते समय सबसे कम विचलन किस रंग का होता है?",
+    "options": [
+      "बैंगनी",
+      "हरा",
+      "नीला",
+      "लाल"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? प्रिज्म से गुजरते समय सबसे कम विचलन किस रंग का होता है?",
+    "options": [
+      "लाल",
+      "नीला",
+      "हरा",
+      "बैंगनी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: प्रिज्म से गुजरते समय सबसे कम विचलन किस रंग का होता है?",
+    "options": [
+      "लाल",
+      "नीला",
+      "हरा",
+      "बैंगनी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: प्रिज्म से गुजरते समय सबसे कम विचलन किस रंग का होता है?",
+    "options": [
+      "बैंगनी",
+      "नीला",
+      "लाल",
+      "हरा"
+    ],
+    "a": 2
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

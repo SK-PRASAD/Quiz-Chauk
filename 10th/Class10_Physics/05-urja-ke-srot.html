@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "अच्छे ऊर्जा स्रोत की प्रमुख विशेषता क्या है?",
+    "options": [
+      "अधिक धुआँ देना",
+      "प्रति इकाई द्रव्यमान अधिक ऊर्जा देना",
+      "बहुत महँगा होना",
+      "भंडारण असंभव होना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? अच्छे ऊर्जा स्रोत की प्रमुख विशेषता क्या है?",
+    "options": [
+      "भंडारण असंभव होना",
+      "प्रति इकाई द्रव्यमान अधिक ऊर्जा देना",
+      "अधिक धुआँ देना",
+      "बहुत महँगा होना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: अच्छे ऊर्जा स्रोत की प्रमुख विशेषता क्या है?",
+    "options": [
+      "बहुत महँगा होना",
+      "प्रति इकाई द्रव्यमान अधिक ऊर्जा देना",
+      "अधिक धुआँ देना",
+      "भंडारण असंभव होना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: अच्छे ऊर्जा स्रोत की प्रमुख विशेषता क्या है?",
+    "options": [
+      "बहुत महँगा होना",
+      "भंडारण असंभव होना",
+      "प्रति इकाई द्रव्यमान अधिक ऊर्जा देना",
+      "अधिक धुआँ देना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "कोयला किस प्रकार का ऊर्जा स्रोत है?",
+    "options": [
+      "नवीकरणीय",
+      "अनवीकरणीय",
+      "अक्षय",
+      "सौर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? कोयला किस प्रकार का ऊर्जा स्रोत है?",
+    "options": [
+      "अक्षय",
+      "नवीकरणीय",
+      "सौर",
+      "अनवीकरणीय"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: कोयला किस प्रकार का ऊर्जा स्रोत है?",
+    "options": [
+      "अनवीकरणीय",
+      "नवीकरणीय",
+      "सौर",
+      "अक्षय"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: कोयला किस प्रकार का ऊर्जा स्रोत है?",
+    "options": [
+      "सौर",
+      "अक्षय",
+      "अनवीकरणीय",
+      "नवीकरणीय"
+    ],
+    "a": 2
+  },
+  {
+    "q": "जीवाश्म ईंधन बनने में कितना समय लगता है?",
+    "options": [
+      "कुछ मिनट",
+      "एक मौसम",
+      "लाखों वर्ष",
+      "एक दिन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? जीवाश्म ईंधन बनने में कितना समय लगता है?",
+    "options": [
+      "कुछ मिनट",
+      "एक मौसम",
+      "एक दिन",
+      "लाखों वर्ष"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: जीवाश्म ईंधन बनने में कितना समय लगता है?",
+    "options": [
+      "एक दिन",
+      "लाखों वर्ष",
+      "एक मौसम",
+      "कुछ मिनट"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: जीवाश्म ईंधन बनने में कितना समय लगता है?",
+    "options": [
+      "लाखों वर्ष",
+      "एक दिन",
+      "कुछ मिनट",
+      "एक मौसम"
+    ],
+    "a": 0
+  },
+  {
+    "q": "जीवाश्म ईंधन जलाने से प्रमुख ग्रीनहाउस गैस कौन-सी निकलती है?",
+    "options": [
+      "कार्बन डाइऑक्साइड",
+      "नियॉन",
+      "हाइड्रोजन",
+      "हीलियम"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? जीवाश्म ईंधन जलाने से प्रमुख ग्रीनहाउस गैस कौन-सी निकलती है?",
+    "options": [
+      "नियॉन",
+      "हाइड्रोजन",
+      "कार्बन डाइऑक्साइड",
+      "हीलियम"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: जीवाश्म ईंधन जलाने से प्रमुख ग्रीनहाउस गैस कौन-सी निकलती है?",
+    "options": [
+      "हीलियम",
+      "नियॉन",
+      "कार्बन डाइऑक्साइड",
+      "हाइड्रोजन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: जीवाश्म ईंधन जलाने से प्रमुख ग्रीनहाउस गैस कौन-सी निकलती है?",
+    "options": [
+      "हाइड्रोजन",
+      "नियॉन",
+      "हीलियम",
+      "कार्बन डाइऑक्साइड"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सौर ऊर्जा का मूल स्रोत क्या है?",
+    "options": [
+      "चंद्रमा",
+      "समुद्री लहरें",
+      "पृथ्वी का कोर",
+      "सूर्य"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? सौर ऊर्जा का मूल स्रोत क्या है?",
+    "options": [
+      "चंद्रमा",
+      "सूर्य",
+      "पृथ्वी का कोर",
+      "समुद्री लहरें"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: सौर ऊर्जा का मूल स्रोत क्या है?",
+    "options": [
+      "सूर्य",
+      "चंद्रमा",
+      "पृथ्वी का कोर",
+      "समुद्री लहरें"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: सौर ऊर्जा का मूल स्रोत क्या है?",
+    "options": [
+      "सूर्य",
+      "चंद्रमा",
+      "पृथ्वी का कोर",
+      "समुद्री लहरें"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सौर सेल किस ऊर्जा को सीधे विद्युत ऊर्जा में बदलता है?",
+    "options": [
+      "यांत्रिक ऊर्जा",
+      "प्रकाश ऊर्जा",
+      "ध्वनि ऊर्जा",
+      "रासायनिक ऊर्जा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? सौर सेल किस ऊर्जा को सीधे विद्युत ऊर्जा में बदलता है?",
+    "options": [
+      "रासायनिक ऊर्जा",
+      "ध्वनि ऊर्जा",
+      "यांत्रिक ऊर्जा",
+      "प्रकाश ऊर्जा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: सौर सेल किस ऊर्जा को सीधे विद्युत ऊर्जा में बदलता है?",
+    "options": [
+      "ध्वनि ऊर्जा",
+      "प्रकाश ऊर्जा",
+      "यांत्रिक ऊर्जा",
+      "रासायनिक ऊर्जा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: सौर सेल किस ऊर्जा को सीधे विद्युत ऊर्जा में बदलता है?",
+    "options": [
+      "ध्वनि ऊर्जा",
+      "रासायनिक ऊर्जा",
+      "यांत्रिक ऊर्जा",
+      "प्रकाश ऊर्जा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सौर सेल सामान्यतः किस पदार्थ से बनाया जाता है?",
+    "options": [
+      "तांबा",
+      "सिलिकॉन",
+      "काँच",
+      "लकड़ी"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? सौर सेल सामान्यतः किस पदार्थ से बनाया जाता है?",
+    "options": [
+      "तांबा",
+      "काँच",
+      "लकड़ी",
+      "सिलिकॉन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: सौर सेल सामान्यतः किस पदार्थ से बनाया जाता है?",
+    "options": [
+      "काँच",
+      "सिलिकॉन",
+      "लकड़ी",
+      "तांबा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: सौर सेल सामान्यतः किस पदार्थ से बनाया जाता है?",
+    "options": [
+      "लकड़ी",
+      "सिलिकॉन",
+      "काँच",
+      "तांबा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सौर कुकर की अंदरूनी सतह काली क्यों होती है?",
+    "options": [
+      "प्रकाश परावर्तित करने के लिए",
+      "अधिक विकिरण अवशोषित करने के लिए",
+      "ऊष्मा बाहर निकालने के लिए",
+      "ध्वनि रोकने के लिए"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? सौर कुकर की अंदरूनी सतह काली क्यों होती है?",
+    "options": [
+      "प्रकाश परावर्तित करने के लिए",
+      "अधिक विकिरण अवशोषित करने के लिए",
+      "ऊष्मा बाहर निकालने के लिए",
+      "ध्वनि रोकने के लिए"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: सौर कुकर की अंदरूनी सतह काली क्यों होती है?",
+    "options": [
+      "ध्वनि रोकने के लिए",
+      "ऊष्मा बाहर निकालने के लिए",
+      "प्रकाश परावर्तित करने के लिए",
+      "अधिक विकिरण अवशोषित करने के लिए"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: सौर कुकर की अंदरूनी सतह काली क्यों होती है?",
+    "options": [
+      "प्रकाश परावर्तित करने के लिए",
+      "अधिक विकिरण अवशोषित करने के लिए",
+      "ऊष्मा बाहर निकालने के लिए",
+      "ध्वनि रोकने के लिए"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पवन ऊर्जा के लिए कौन-सा स्थान उपयुक्त है?",
+    "options": [
+      "बंद कमरा",
+      "जहाँ तेज और नियमित हवा चलती हो",
+      "भूमिगत क्षेत्र",
+      "जहाँ हवा न हो"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? पवन ऊर्जा के लिए कौन-सा स्थान उपयुक्त है?",
+    "options": [
+      "जहाँ हवा न हो",
+      "भूमिगत क्षेत्र",
+      "बंद कमरा",
+      "जहाँ तेज और नियमित हवा चलती हो"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: पवन ऊर्जा के लिए कौन-सा स्थान उपयुक्त है?",
+    "options": [
+      "बंद कमरा",
+      "जहाँ हवा न हो",
+      "जहाँ तेज और नियमित हवा चलती हो",
+      "भूमिगत क्षेत्र"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: पवन ऊर्जा के लिए कौन-सा स्थान उपयुक्त है?",
+    "options": [
+      "भूमिगत क्षेत्र",
+      "जहाँ तेज और नियमित हवा चलती हो",
+      "बंद कमरा",
+      "जहाँ हवा न हो"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पवन चक्की में पवन ऊर्जा किसमें बदलती है?",
+    "options": [
+      "रासायनिक ऊर्जा",
+      "नाभिकीय ऊर्जा",
+      "ध्वनि ऊर्जा",
+      "टरबाइन की यांत्रिक ऊर्जा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? पवन चक्की में पवन ऊर्जा किसमें बदलती है?",
+    "options": [
+      "नाभिकीय ऊर्जा",
+      "टरबाइन की यांत्रिक ऊर्जा",
+      "ध्वनि ऊर्जा",
+      "रासायनिक ऊर्जा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: पवन चक्की में पवन ऊर्जा किसमें बदलती है?",
+    "options": [
+      "ध्वनि ऊर्जा",
+      "नाभिकीय ऊर्जा",
+      "रासायनिक ऊर्जा",
+      "टरबाइन की यांत्रिक ऊर्जा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: पवन चक्की में पवन ऊर्जा किसमें बदलती है?",
+    "options": [
+      "ध्वनि ऊर्जा",
+      "नाभिकीय ऊर्जा",
+      "टरबाइन की यांत्रिक ऊर्जा",
+      "रासायनिक ऊर्जा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "जलविद्युत संयंत्र में संचित जल की ऊर्जा क्या है?",
+    "options": [
+      "स्थितिज ऊर्जा",
+      "ध्वनि ऊर्जा",
+      "नाभिकीय ऊर्जा",
+      "रासायनिक ऊर्जा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? जलविद्युत संयंत्र में संचित जल की ऊर्जा क्या है?",
+    "options": [
+      "स्थितिज ऊर्जा",
+      "नाभिकीय ऊर्जा",
+      "रासायनिक ऊर्जा",
+      "ध्वनि ऊर्जा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: जलविद्युत संयंत्र में संचित जल की ऊर्जा क्या है?",
+    "options": [
+      "नाभिकीय ऊर्जा",
+      "रासायनिक ऊर्जा",
+      "स्थितिज ऊर्जा",
+      "ध्वनि ऊर्जा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: जलविद्युत संयंत्र में संचित जल की ऊर्जा क्या है?",
+    "options": [
+      "स्थितिज ऊर्जा",
+      "नाभिकीय ऊर्जा",
+      "ध्वनि ऊर्जा",
+      "रासायनिक ऊर्जा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "जलविद्युत ऊर्जा को सामान्यतः किस प्रकार का स्रोत माना जाता है?",
+    "options": [
+      "नवीकरणीय",
+      "अनवीकरणीय",
+      "परमाणु",
+      "जीवाश्म"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? जलविद्युत ऊर्जा को सामान्यतः किस प्रकार का स्रोत माना जाता है?",
+    "options": [
+      "जीवाश्म",
+      "परमाणु",
+      "नवीकरणीय",
+      "अनवीकरणीय"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: जलविद्युत ऊर्जा को सामान्यतः किस प्रकार का स्रोत माना जाता है?",
+    "options": [
+      "जीवाश्म",
+      "परमाणु",
+      "अनवीकरणीय",
+      "नवीकरणीय"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: जलविद्युत ऊर्जा को सामान्यतः किस प्रकार का स्रोत माना जाता है?",
+    "options": [
+      "नवीकरणीय",
+      "जीवाश्म",
+      "अनवीकरणीय",
+      "परमाणु"
+    ],
+    "a": 0
+  },
+  {
+    "q": "बड़े बाँधों की एक सामाजिक समस्या क्या है?",
+    "options": [
+      "ऑक्सीजन बनना",
+      "भूकंप रुकना",
+      "लोगों का विस्थापन",
+      "समुद्र का खारापन घटना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? बड़े बाँधों की एक सामाजिक समस्या क्या है?",
+    "options": [
+      "ऑक्सीजन बनना",
+      "समुद्र का खारापन घटना",
+      "लोगों का विस्थापन",
+      "भूकंप रुकना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: बड़े बाँधों की एक सामाजिक समस्या क्या है?",
+    "options": [
+      "ऑक्सीजन बनना",
+      "समुद्र का खारापन घटना",
+      "लोगों का विस्थापन",
+      "भूकंप रुकना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: बड़े बाँधों की एक सामाजिक समस्या क्या है?",
+    "options": [
+      "भूकंप रुकना",
+      "लोगों का विस्थापन",
+      "समुद्र का खारापन घटना",
+      "ऑक्सीजन बनना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "बायोमास किसे कहते हैं?",
+    "options": [
+      "धातु अयस्क",
+      "प्लास्टिक",
+      "खनिज तेल",
+      "पौधों और जीवों से प्राप्त जैव पदार्थ"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? बायोमास किसे कहते हैं?",
+    "options": [
+      "खनिज तेल",
+      "धातु अयस्क",
+      "पौधों और जीवों से प्राप्त जैव पदार्थ",
+      "प्लास्टिक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: बायोमास किसे कहते हैं?",
+    "options": [
+      "धातु अयस्क",
+      "प्लास्टिक",
+      "खनिज तेल",
+      "पौधों और जीवों से प्राप्त जैव पदार्थ"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: बायोमास किसे कहते हैं?",
+    "options": [
+      "पौधों और जीवों से प्राप्त जैव पदार्थ",
+      "प्लास्टिक",
+      "खनिज तेल",
+      "धातु अयस्क"
+    ],
+    "a": 0
+  },
+  {
+    "q": "गोबर और जैविक कचरे से बनने वाली गैस क्या है?",
+    "options": [
+      "ओजोन",
+      "नाइट्रोजन",
+      "हाइड्रोजन क्लोराइड",
+      "बायोगैस"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? गोबर और जैविक कचरे से बनने वाली गैस क्या है?",
+    "options": [
+      "हाइड्रोजन क्लोराइड",
+      "ओजोन",
+      "नाइट्रोजन",
+      "बायोगैस"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: गोबर और जैविक कचरे से बनने वाली गैस क्या है?",
+    "options": [
+      "बायोगैस",
+      "हाइड्रोजन क्लोराइड",
+      "ओजोन",
+      "नाइट्रोजन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: गोबर और जैविक कचरे से बनने वाली गैस क्या है?",
+    "options": [
+      "बायोगैस",
+      "हाइड्रोजन क्लोराइड",
+      "नाइट्रोजन",
+      "ओजोन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "बायोगैस का मुख्य ज्वलनशील घटक कौन है?",
+    "options": [
+      "मीथेन",
+      "नाइट्रोजन",
+      "कार्बन डाइऑक्साइड",
+      "ऑक्सीजन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? बायोगैस का मुख्य ज्वलनशील घटक कौन है?",
+    "options": [
+      "मीथेन",
+      "नाइट्रोजन",
+      "कार्बन डाइऑक्साइड",
+      "ऑक्सीजन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: बायोगैस का मुख्य ज्वलनशील घटक कौन है?",
+    "options": [
+      "मीथेन",
+      "ऑक्सीजन",
+      "नाइट्रोजन",
+      "कार्बन डाइऑक्साइड"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: बायोगैस का मुख्य ज्वलनशील घटक कौन है?",
+    "options": [
+      "ऑक्सीजन",
+      "कार्बन डाइऑक्साइड",
+      "मीथेन",
+      "नाइट्रोजन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "बायोगैस संयंत्र में अवायवीय अपघटन का अर्थ क्या है?",
+    "options": [
+      "ऑक्सीजन की अनुपस्थिति में अपघटन",
+      "वाष्पीकरण",
+      "जल का जमना",
+      "अधिक ऑक्सीजन में दहन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? बायोगैस संयंत्र में अवायवीय अपघटन का अर्थ क्या है?",
+    "options": [
+      "अधिक ऑक्सीजन में दहन",
+      "वाष्पीकरण",
+      "ऑक्सीजन की अनुपस्थिति में अपघटन",
+      "जल का जमना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: बायोगैस संयंत्र में अवायवीय अपघटन का अर्थ क्या है?",
+    "options": [
+      "ऑक्सीजन की अनुपस्थिति में अपघटन",
+      "वाष्पीकरण",
+      "जल का जमना",
+      "अधिक ऑक्सीजन में दहन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: बायोगैस संयंत्र में अवायवीय अपघटन का अर्थ क्या है?",
+    "options": [
+      "जल का जमना",
+      "ऑक्सीजन की अनुपस्थिति में अपघटन",
+      "वाष्पीकरण",
+      "अधिक ऑक्सीजन में दहन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "बायोगैस बनने के बाद बचा पदार्थ किस काम आता है?",
+    "options": [
+      "धातु गलाने",
+      "काँच बनाने",
+      "जैविक खाद",
+      "प्लास्टिक निर्माण"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? बायोगैस बनने के बाद बचा पदार्थ किस काम आता है?",
+    "options": [
+      "धातु गलाने",
+      "जैविक खाद",
+      "प्लास्टिक निर्माण",
+      "काँच बनाने"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: बायोगैस बनने के बाद बचा पदार्थ किस काम आता है?",
+    "options": [
+      "काँच बनाने",
+      "जैविक खाद",
+      "धातु गलाने",
+      "प्लास्टिक निर्माण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: बायोगैस बनने के बाद बचा पदार्थ किस काम आता है?",
+    "options": [
+      "धातु गलाने",
+      "प्लास्टिक निर्माण",
+      "काँच बनाने",
+      "जैविक खाद"
+    ],
+    "a": 3
+  },
+  {
+    "q": "ज्वारीय ऊर्जा किससे प्राप्त होती है?",
+    "options": [
+      "समुद्र के ज्वार-भाटा से",
+      "रेगिस्तान की गर्मी से",
+      "कोयले से",
+      "जंगल की लकड़ी से"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? ज्वारीय ऊर्जा किससे प्राप्त होती है?",
+    "options": [
+      "कोयले से",
+      "समुद्र के ज्वार-भाटा से",
+      "रेगिस्तान की गर्मी से",
+      "जंगल की लकड़ी से"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: ज्वारीय ऊर्जा किससे प्राप्त होती है?",
+    "options": [
+      "कोयले से",
+      "जंगल की लकड़ी से",
+      "रेगिस्तान की गर्मी से",
+      "समुद्र के ज्वार-भाटा से"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: ज्वारीय ऊर्जा किससे प्राप्त होती है?",
+    "options": [
+      "रेगिस्तान की गर्मी से",
+      "समुद्र के ज्वार-भाटा से",
+      "जंगल की लकड़ी से",
+      "कोयले से"
+    ],
+    "a": 1
+  },
+  {
+    "q": "तरंग ऊर्जा किससे प्राप्त होती है?",
+    "options": [
+      "समुद्र की सतही तरंगों से",
+      "भूमिगत कोयले से",
+      "मिट्टी से",
+      "बर्फ से"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? तरंग ऊर्जा किससे प्राप्त होती है?",
+    "options": [
+      "मिट्टी से",
+      "भूमिगत कोयले से",
+      "बर्फ से",
+      "समुद्र की सतही तरंगों से"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: तरंग ऊर्जा किससे प्राप्त होती है?",
+    "options": [
+      "भूमिगत कोयले से",
+      "मिट्टी से",
+      "समुद्र की सतही तरंगों से",
+      "बर्फ से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: तरंग ऊर्जा किससे प्राप्त होती है?",
+    "options": [
+      "समुद्र की सतही तरंगों से",
+      "बर्फ से",
+      "मिट्टी से",
+      "भूमिगत कोयले से"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भूतापीय ऊर्जा का स्रोत क्या है?",
+    "options": [
+      "पृथ्वी के भीतर की ऊष्मा",
+      "वायुमंडलीय हवा",
+      "चंद्रमा का प्रकाश",
+      "समुद्री ध्वनि"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? भूतापीय ऊर्जा का स्रोत क्या है?",
+    "options": [
+      "समुद्री ध्वनि",
+      "वायुमंडलीय हवा",
+      "चंद्रमा का प्रकाश",
+      "पृथ्वी के भीतर की ऊष्मा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: भूतापीय ऊर्जा का स्रोत क्या है?",
+    "options": [
+      "पृथ्वी के भीतर की ऊष्मा",
+      "वायुमंडलीय हवा",
+      "चंद्रमा का प्रकाश",
+      "समुद्री ध्वनि"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: भूतापीय ऊर्जा का स्रोत क्या है?",
+    "options": [
+      "पृथ्वी के भीतर की ऊष्मा",
+      "समुद्री ध्वनि",
+      "वायुमंडलीय हवा",
+      "चंद्रमा का प्रकाश"
+    ],
+    "a": 0
+  },
+  {
+    "q": "नाभिकीय विखंडन में क्या होता है?",
+    "options": [
+      "परमाणु दोगुना होता है",
+      "भारी नाभिक छोटे नाभिकों में टूटता है",
+      "हल्के नाभिक मिलते हैं",
+      "इलेक्ट्रॉन नष्ट होते हैं"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? नाभिकीय विखंडन में क्या होता है?",
+    "options": [
+      "इलेक्ट्रॉन नष्ट होते हैं",
+      "हल्के नाभिक मिलते हैं",
+      "परमाणु दोगुना होता है",
+      "भारी नाभिक छोटे नाभिकों में टूटता है"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: नाभिकीय विखंडन में क्या होता है?",
+    "options": [
+      "भारी नाभिक छोटे नाभिकों में टूटता है",
+      "इलेक्ट्रॉन नष्ट होते हैं",
+      "हल्के नाभिक मिलते हैं",
+      "परमाणु दोगुना होता है"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: नाभिकीय विखंडन में क्या होता है?",
+    "options": [
+      "परमाणु दोगुना होता है",
+      "इलेक्ट्रॉन नष्ट होते हैं",
+      "हल्के नाभिक मिलते हैं",
+      "भारी नाभिक छोटे नाभिकों में टूटता है"
+    ],
+    "a": 3
+  },
+  {
+    "q": "नाभिकीय संलयन में क्या होता है?",
+    "options": [
+      "हल्के नाभिक मिलकर भारी नाभिक बनाते हैं",
+      "इलेक्ट्रॉन प्रवाहित होते हैं",
+      "भारी नाभिक टूटता है",
+      "रासायनिक बंध टूटते हैं"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? नाभिकीय संलयन में क्या होता है?",
+    "options": [
+      "हल्के नाभिक मिलकर भारी नाभिक बनाते हैं",
+      "रासायनिक बंध टूटते हैं",
+      "भारी नाभिक टूटता है",
+      "इलेक्ट्रॉन प्रवाहित होते हैं"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: नाभिकीय संलयन में क्या होता है?",
+    "options": [
+      "हल्के नाभिक मिलकर भारी नाभिक बनाते हैं",
+      "रासायनिक बंध टूटते हैं",
+      "भारी नाभिक टूटता है",
+      "इलेक्ट्रॉन प्रवाहित होते हैं"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: नाभिकीय संलयन में क्या होता है?",
+    "options": [
+      "इलेक्ट्रॉन प्रवाहित होते हैं",
+      "हल्के नाभिक मिलकर भारी नाभिक बनाते हैं",
+      "भारी नाभिक टूटता है",
+      "रासायनिक बंध टूटते हैं"
+    ],
+    "a": 1
+  },
+  {
+    "q": "नाभिकीय ऊर्जा की प्रमुख चुनौती क्या है?",
+    "options": [
+      "रेडियोधर्मी अपशिष्ट का सुरक्षित निपटान",
+      "कम ऊर्जा घनत्व",
+      "हवा पर निर्भरता",
+      "केवल ध्वनि प्रदूषण"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? नाभिकीय ऊर्जा की प्रमुख चुनौती क्या है?",
+    "options": [
+      "केवल ध्वनि प्रदूषण",
+      "हवा पर निर्भरता",
+      "कम ऊर्जा घनत्व",
+      "रेडियोधर्मी अपशिष्ट का सुरक्षित निपटान"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: नाभिकीय ऊर्जा की प्रमुख चुनौती क्या है?",
+    "options": [
+      "रेडियोधर्मी अपशिष्ट का सुरक्षित निपटान",
+      "केवल ध्वनि प्रदूषण",
+      "कम ऊर्जा घनत्व",
+      "हवा पर निर्भरता"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: नाभिकीय ऊर्जा की प्रमुख चुनौती क्या है?",
+    "options": [
+      "कम ऊर्जा घनत्व",
+      "केवल ध्वनि प्रदूषण",
+      "रेडियोधर्मी अपशिष्ट का सुरक्षित निपटान",
+      "हवा पर निर्भरता"
+    ],
+    "a": 2
+  },
+  {
+    "q": "ईंधन का ऊष्मीय मान किसे कहते हैं?",
+    "options": [
+      "प्रति सेकंड धारा",
+      "प्रति इकाई आयतन दबाव",
+      "ईंधन का रंग",
+      "पूर्ण दहन से प्राप्त ऊष्मा प्रति इकाई द्रव्यमान"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से कौन-सा विकल्प सही है? ईंधन का ऊष्मीय मान किसे कहते हैं?",
+    "options": [
+      "प्रति इकाई आयतन दबाव",
+      "ईंधन का रंग",
+      "प्रति सेकंड धारा",
+      "पूर्ण दहन से प्राप्त ऊष्मा प्रति इकाई द्रव्यमान"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस वैज्ञानिक तथ्य के लिए सही उत्तर चुनिए: ईंधन का ऊष्मीय मान किसे कहते हैं?",
+    "options": [
+      "ईंधन का रंग",
+      "प्रति इकाई आयतन दबाव",
+      "प्रति सेकंड धारा",
+      "पूर्ण दहन से प्राप्त ऊष्मा प्रति इकाई द्रव्यमान"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा में पूछे गए इस प्रश्न का सही विकल्प पहचानिए: ईंधन का ऊष्मीय मान किसे कहते हैं?",
+    "options": [
+      "प्रति इकाई आयतन दबाव",
+      "ईंधन का रंग",
+      "पूर्ण दहन से प्राप्त ऊष्मा प्रति इकाई द्रव्यमान",
+      "प्रति सेकंड धारा"
+    ],
+    "a": 2
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

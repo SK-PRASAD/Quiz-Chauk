@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "भारत की अर्थव्यवस्था में कृषि का प्रमुख योगदान क्या है?",
+    "options": [
+      "केवल आयात बढ़ाना",
+      "केवल खनिज निकालना",
+      "केवल परिवहन चलाना",
+      "खाद्य और रोजगार उपलब्ध कराना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — भारत की अर्थव्यवस्था में कृषि का प्रमुख योगदान क्या है?",
+    "options": [
+      "केवल परिवहन चलाना",
+      "केवल आयात बढ़ाना",
+      "खाद्य और रोजगार उपलब्ध कराना",
+      "केवल खनिज निकालना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: भारत की अर्थव्यवस्था में कृषि का प्रमुख योगदान क्या है?",
+    "options": [
+      "खाद्य और रोजगार उपलब्ध कराना",
+      "केवल आयात बढ़ाना",
+      "केवल खनिज निकालना",
+      "केवल परिवहन चलाना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? भारत की अर्थव्यवस्था में कृषि का प्रमुख योगदान क्या है?",
+    "options": [
+      "केवल खनिज निकालना",
+      "केवल परिवहन चलाना",
+      "केवल आयात बढ़ाना",
+      "खाद्य और रोजगार उपलब्ध कराना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "कृषि किस प्रकार की आर्थिक गतिविधि है?",
+    "options": [
+      "तृतीयक गतिविधि",
+      "प्राथमिक गतिविधि",
+      "चतुर्थक गतिविधि",
+      "द्वितीयक गतिविधि"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — कृषि किस प्रकार की आर्थिक गतिविधि है?",
+    "options": [
+      "चतुर्थक गतिविधि",
+      "तृतीयक गतिविधि",
+      "द्वितीयक गतिविधि",
+      "प्राथमिक गतिविधि"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: कृषि किस प्रकार की आर्थिक गतिविधि है?",
+    "options": [
+      "द्वितीयक गतिविधि",
+      "तृतीयक गतिविधि",
+      "प्राथमिक गतिविधि",
+      "चतुर्थक गतिविधि"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? कृषि किस प्रकार की आर्थिक गतिविधि है?",
+    "options": [
+      "चतुर्थक गतिविधि",
+      "तृतीयक गतिविधि",
+      "प्राथमिक गतिविधि",
+      "द्वितीयक गतिविधि"
+    ],
+    "a": 2
+  },
+  {
+    "q": "खरीफ फसलें सामान्यतः किस मौसम में बोई जाती हैं?",
+    "options": [
+      "मानसून के आरंभ में",
+      "शीत ऋतु के अंत में",
+      "वर्ष भर समान रूप से",
+      "गर्मी के अंत में"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — खरीफ फसलें सामान्यतः किस मौसम में बोई जाती हैं?",
+    "options": [
+      "गर्मी के अंत में",
+      "वर्ष भर समान रूप से",
+      "शीत ऋतु के अंत में",
+      "मानसून के आरंभ में"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: खरीफ फसलें सामान्यतः किस मौसम में बोई जाती हैं?",
+    "options": [
+      "शीत ऋतु के अंत में",
+      "मानसून के आरंभ में",
+      "वर्ष भर समान रूप से",
+      "गर्मी के अंत में"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? खरीफ फसलें सामान्यतः किस मौसम में बोई जाती हैं?",
+    "options": [
+      "वर्ष भर समान रूप से",
+      "शीत ऋतु के अंत में",
+      "गर्मी के अंत में",
+      "मानसून के आरंभ में"
+    ],
+    "a": 3
+  },
+  {
+    "q": "रबी फसलें सामान्यतः कब बोई जाती हैं?",
+    "options": [
+      "मानसून के आरंभ में",
+      "वर्षा के मध्य में",
+      "शीत ऋतु के आरंभ में",
+      "ग्रीष्म ऋतु के अंत में"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — रबी फसलें सामान्यतः कब बोई जाती हैं?",
+    "options": [
+      "शीत ऋतु के आरंभ में",
+      "वर्षा के मध्य में",
+      "मानसून के आरंभ में",
+      "ग्रीष्म ऋतु के अंत में"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: रबी फसलें सामान्यतः कब बोई जाती हैं?",
+    "options": [
+      "मानसून के आरंभ में",
+      "वर्षा के मध्य में",
+      "शीत ऋतु के आरंभ में",
+      "ग्रीष्म ऋतु के अंत में"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? रबी फसलें सामान्यतः कब बोई जाती हैं?",
+    "options": [
+      "ग्रीष्म ऋतु के अंत में",
+      "मानसून के आरंभ में",
+      "वर्षा के मध्य में",
+      "शीत ऋतु के आरंभ में"
+    ],
+    "a": 3
+  },
+  {
+    "q": "जायद फसलें किन दो फसल मौसमों के बीच उगाई जाती हैं?",
+    "options": [
+      "रबी और खरीफ",
+      "खरीफ और रबी से पहले",
+      "केवल रबी के भीतर",
+      "केवल खरीफ के भीतर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — जायद फसलें किन दो फसल मौसमों के बीच उगाई जाती हैं?",
+    "options": [
+      "रबी और खरीफ",
+      "खरीफ और रबी से पहले",
+      "केवल रबी के भीतर",
+      "केवल खरीफ के भीतर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: जायद फसलें किन दो फसल मौसमों के बीच उगाई जाती हैं?",
+    "options": [
+      "केवल रबी के भीतर",
+      "खरीफ और रबी से पहले",
+      "रबी और खरीफ",
+      "केवल खरीफ के भीतर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? जायद फसलें किन दो फसल मौसमों के बीच उगाई जाती हैं?",
+    "options": [
+      "केवल रबी के भीतर",
+      "रबी और खरीफ",
+      "केवल खरीफ के भीतर",
+      "खरीफ और रबी से पहले"
+    ],
+    "a": 1
+  },
+  {
+    "q": "धान की खेती के लिए सामान्यतः कैसी जलवायु उपयुक्त है?",
+    "options": [
+      "कम तापमान और कम वर्षा",
+      "शुष्क मरुस्थलीय जलवायु",
+      "उच्च तापमान और अधिक वर्षा",
+      "हिमाच्छादित जलवायु"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — धान की खेती के लिए सामान्यतः कैसी जलवायु उपयुक्त है?",
+    "options": [
+      "कम तापमान और कम वर्षा",
+      "शुष्क मरुस्थलीय जलवायु",
+      "उच्च तापमान और अधिक वर्षा",
+      "हिमाच्छादित जलवायु"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: धान की खेती के लिए सामान्यतः कैसी जलवायु उपयुक्त है?",
+    "options": [
+      "उच्च तापमान और अधिक वर्षा",
+      "शुष्क मरुस्थलीय जलवायु",
+      "कम तापमान और कम वर्षा",
+      "हिमाच्छादित जलवायु"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? धान की खेती के लिए सामान्यतः कैसी जलवायु उपयुक्त है?",
+    "options": [
+      "उच्च तापमान और अधिक वर्षा",
+      "हिमाच्छादित जलवायु",
+      "शुष्क मरुस्थलीय जलवायु",
+      "कम तापमान और कम वर्षा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "गेहूँ मुख्यतः किस मौसम की फसल है?",
+    "options": [
+      "खरीफ",
+      "जायद",
+      "बारहमासी",
+      "रबी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — गेहूँ मुख्यतः किस मौसम की फसल है?",
+    "options": [
+      "रबी",
+      "खरीफ",
+      "जायद",
+      "बारहमासी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: गेहूँ मुख्यतः किस मौसम की फसल है?",
+    "options": [
+      "बारहमासी",
+      "जायद",
+      "रबी",
+      "खरीफ"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? गेहूँ मुख्यतः किस मौसम की फसल है?",
+    "options": [
+      "जायद",
+      "बारहमासी",
+      "रबी",
+      "खरीफ"
+    ],
+    "a": 2
+  },
+  {
+    "q": "मक्का किस प्रकार की फसल है?",
+    "options": [
+      "केवल मसाला",
+      "खाद्यान्न एवं मोटा अनाज",
+      "केवल पेय फसल",
+      "केवल रेशेदार फसल"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — मक्का किस प्रकार की फसल है?",
+    "options": [
+      "केवल पेय फसल",
+      "केवल मसाला",
+      "खाद्यान्न एवं मोटा अनाज",
+      "केवल रेशेदार फसल"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: मक्का किस प्रकार की फसल है?",
+    "options": [
+      "केवल रेशेदार फसल",
+      "केवल पेय फसल",
+      "केवल मसाला",
+      "खाद्यान्न एवं मोटा अनाज"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? मक्का किस प्रकार की फसल है?",
+    "options": [
+      "केवल पेय फसल",
+      "खाद्यान्न एवं मोटा अनाज",
+      "केवल मसाला",
+      "केवल रेशेदार फसल"
+    ],
+    "a": 1
+  },
+  {
+    "q": "दालें मिट्टी में किस तत्व की उपलब्धता बढ़ाने में सहायक होती हैं?",
+    "options": [
+      "क्लोरीन",
+      "सीसा",
+      "सोडियम",
+      "नाइट्रोजन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — दालें मिट्टी में किस तत्व की उपलब्धता बढ़ाने में सहायक होती हैं?",
+    "options": [
+      "सीसा",
+      "क्लोरीन",
+      "नाइट्रोजन",
+      "सोडियम"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: दालें मिट्टी में किस तत्व की उपलब्धता बढ़ाने में सहायक होती हैं?",
+    "options": [
+      "सोडियम",
+      "नाइट्रोजन",
+      "क्लोरीन",
+      "सीसा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? दालें मिट्टी में किस तत्व की उपलब्धता बढ़ाने में सहायक होती हैं?",
+    "options": [
+      "सोडियम",
+      "नाइट्रोजन",
+      "क्लोरीन",
+      "सीसा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "गन्ना किस प्रकार की फसल है?",
+    "options": [
+      "नकदी फसल",
+      "केवल मोटा अनाज",
+      "केवल दलहन",
+      "रेशेदार फसल"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — गन्ना किस प्रकार की फसल है?",
+    "options": [
+      "रेशेदार फसल",
+      "केवल मोटा अनाज",
+      "नकदी फसल",
+      "केवल दलहन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: गन्ना किस प्रकार की फसल है?",
+    "options": [
+      "केवल दलहन",
+      "नकदी फसल",
+      "रेशेदार फसल",
+      "केवल मोटा अनाज"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? गन्ना किस प्रकार की फसल है?",
+    "options": [
+      "केवल मोटा अनाज",
+      "नकदी फसल",
+      "केवल दलहन",
+      "रेशेदार फसल"
+    ],
+    "a": 1
+  },
+  {
+    "q": "चाय की खेती के लिए कैसी जलवायु उपयुक्त है?",
+    "options": [
+      "ध्रुवीय",
+      "अत्यंत शुष्क",
+      "आर्द्र और वर्षायुक्त",
+      "अत्यधिक हिमाच्छादित"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — चाय की खेती के लिए कैसी जलवायु उपयुक्त है?",
+    "options": [
+      "ध्रुवीय",
+      "अत्यंत शुष्क",
+      "अत्यधिक हिमाच्छादित",
+      "आर्द्र और वर्षायुक्त"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: चाय की खेती के लिए कैसी जलवायु उपयुक्त है?",
+    "options": [
+      "अत्यधिक हिमाच्छादित",
+      "अत्यंत शुष्क",
+      "आर्द्र और वर्षायुक्त",
+      "ध्रुवीय"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? चाय की खेती के लिए कैसी जलवायु उपयुक्त है?",
+    "options": [
+      "अत्यंत शुष्क",
+      "आर्द्र और वर्षायुक्त",
+      "अत्यधिक हिमाच्छादित",
+      "ध्रुवीय"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कॉफी उत्पादन के लिए भारत का प्रसिद्ध राज्य कौन-सा है?",
+    "options": [
+      "बिहार",
+      "पंजाब",
+      "हरियाणा",
+      "कर्नाटक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — कॉफी उत्पादन के लिए भारत का प्रसिद्ध राज्य कौन-सा है?",
+    "options": [
+      "बिहार",
+      "पंजाब",
+      "कर्नाटक",
+      "हरियाणा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: कॉफी उत्पादन के लिए भारत का प्रसिद्ध राज्य कौन-सा है?",
+    "options": [
+      "पंजाब",
+      "बिहार",
+      "हरियाणा",
+      "कर्नाटक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? कॉफी उत्पादन के लिए भारत का प्रसिद्ध राज्य कौन-सा है?",
+    "options": [
+      "पंजाब",
+      "हरियाणा",
+      "बिहार",
+      "कर्नाटक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "कपास की खेती के लिए कौन-सी मिट्टी उपयुक्त मानी जाती है?",
+    "options": [
+      "पर्वतीय हिम मिट्टी",
+      "काली मिट्टी",
+      "मरुस्थलीय मिट्टी",
+      "लैटेराइट मिट्टी"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — कपास की खेती के लिए कौन-सी मिट्टी उपयुक्त मानी जाती है?",
+    "options": [
+      "मरुस्थलीय मिट्टी",
+      "पर्वतीय हिम मिट्टी",
+      "काली मिट्टी",
+      "लैटेराइट मिट्टी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: कपास की खेती के लिए कौन-सी मिट्टी उपयुक्त मानी जाती है?",
+    "options": [
+      "पर्वतीय हिम मिट्टी",
+      "काली मिट्टी",
+      "लैटेराइट मिट्टी",
+      "मरुस्थलीय मिट्टी"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? कपास की खेती के लिए कौन-सी मिट्टी उपयुक्त मानी जाती है?",
+    "options": [
+      "पर्वतीय हिम मिट्टी",
+      "काली मिट्टी",
+      "मरुस्थलीय मिट्टी",
+      "लैटेराइट मिट्टी"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जूट उत्पादन के लिए कौन-सी परिस्थिति अनुकूल है?",
+    "options": [
+      "हिमानी जलवायु",
+      "अल्प वर्षा",
+      "गर्म और आर्द्र जलवायु",
+      "ठंडी और शुष्क जलवायु"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — जूट उत्पादन के लिए कौन-सी परिस्थिति अनुकूल है?",
+    "options": [
+      "ठंडी और शुष्क जलवायु",
+      "हिमानी जलवायु",
+      "अल्प वर्षा",
+      "गर्म और आर्द्र जलवायु"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: जूट उत्पादन के लिए कौन-सी परिस्थिति अनुकूल है?",
+    "options": [
+      "हिमानी जलवायु",
+      "ठंडी और शुष्क जलवायु",
+      "अल्प वर्षा",
+      "गर्म और आर्द्र जलवायु"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? जूट उत्पादन के लिए कौन-सी परिस्थिति अनुकूल है?",
+    "options": [
+      "गर्म और आर्द्र जलवायु",
+      "हिमानी जलवायु",
+      "अल्प वर्षा",
+      "ठंडी और शुष्क जलवायु"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सरसों किस वर्ग की फसल है?",
+    "options": [
+      "तिलहन",
+      "दलहन",
+      "पेय",
+      "रेशेदार"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — सरसों किस वर्ग की फसल है?",
+    "options": [
+      "पेय",
+      "रेशेदार",
+      "दलहन",
+      "तिलहन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: सरसों किस वर्ग की फसल है?",
+    "options": [
+      "पेय",
+      "दलहन",
+      "तिलहन",
+      "रेशेदार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? सरसों किस वर्ग की फसल है?",
+    "options": [
+      "रेशेदार",
+      "तिलहन",
+      "पेय",
+      "दलहन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "रबर किस प्रकार की फसल है?",
+    "options": [
+      "दलहन",
+      "रबी खाद्यान्न",
+      "मोटा अनाज",
+      "बागानी/औद्योगिक फसल"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — रबर किस प्रकार की फसल है?",
+    "options": [
+      "मोटा अनाज",
+      "बागानी/औद्योगिक फसल",
+      "दलहन",
+      "रबी खाद्यान्न"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: रबर किस प्रकार की फसल है?",
+    "options": [
+      "रबी खाद्यान्न",
+      "मोटा अनाज",
+      "दलहन",
+      "बागानी/औद्योगिक फसल"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? रबर किस प्रकार की फसल है?",
+    "options": [
+      "बागानी/औद्योगिक फसल",
+      "रबी खाद्यान्न",
+      "मोटा अनाज",
+      "दलहन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भारत में कृषि भूमि उपयोग का एक प्रमुख उद्देश्य क्या है?",
+    "options": [
+      "केवल खनिज उत्खनन",
+      "खाद्य उत्पादन",
+      "केवल पर्यटन",
+      "केवल भवन निर्माण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — भारत में कृषि भूमि उपयोग का एक प्रमुख उद्देश्य क्या है?",
+    "options": [
+      "केवल पर्यटन",
+      "केवल भवन निर्माण",
+      "केवल खनिज उत्खनन",
+      "खाद्य उत्पादन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: भारत में कृषि भूमि उपयोग का एक प्रमुख उद्देश्य क्या है?",
+    "options": [
+      "केवल खनिज उत्खनन",
+      "खाद्य उत्पादन",
+      "केवल भवन निर्माण",
+      "केवल पर्यटन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? भारत में कृषि भूमि उपयोग का एक प्रमुख उद्देश्य क्या है?",
+    "options": [
+      "केवल खनिज उत्खनन",
+      "केवल भवन निर्माण",
+      "केवल पर्यटन",
+      "खाद्य उत्पादन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "स्थानांतरण कृषि में किसान क्या करते हैं?",
+    "options": [
+      "एक ही खेत में केवल मशीन चलाते हैं",
+      "केवल पशुपालन करते हैं",
+      "कुछ समय बाद खेती का स्थान बदलते हैं",
+      "केवल बागवानी करते हैं"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — स्थानांतरण कृषि में किसान क्या करते हैं?",
+    "options": [
+      "केवल पशुपालन करते हैं",
+      "केवल बागवानी करते हैं",
+      "कुछ समय बाद खेती का स्थान बदलते हैं",
+      "एक ही खेत में केवल मशीन चलाते हैं"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: स्थानांतरण कृषि में किसान क्या करते हैं?",
+    "options": [
+      "एक ही खेत में केवल मशीन चलाते हैं",
+      "कुछ समय बाद खेती का स्थान बदलते हैं",
+      "केवल बागवानी करते हैं",
+      "केवल पशुपालन करते हैं"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? स्थानांतरण कृषि में किसान क्या करते हैं?",
+    "options": [
+      "कुछ समय बाद खेती का स्थान बदलते हैं",
+      "केवल पशुपालन करते हैं",
+      "केवल बागवानी करते हैं",
+      "एक ही खेत में केवल मशीन चलाते हैं"
+    ],
+    "a": 0
+  },
+  {
+    "q": "वाणिज्यिक कृषि का मुख्य उद्देश्य क्या है?",
+    "options": [
+      "केवल परिवार की खपत",
+      "केवल वन संरक्षण",
+      "केवल भूमि सर्वेक्षण",
+      "बाजार में बिक्री के लिए उत्पादन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — वाणिज्यिक कृषि का मुख्य उद्देश्य क्या है?",
+    "options": [
+      "केवल भूमि सर्वेक्षण",
+      "बाजार में बिक्री के लिए उत्पादन",
+      "केवल परिवार की खपत",
+      "केवल वन संरक्षण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: वाणिज्यिक कृषि का मुख्य उद्देश्य क्या है?",
+    "options": [
+      "केवल वन संरक्षण",
+      "केवल भूमि सर्वेक्षण",
+      "केवल परिवार की खपत",
+      "बाजार में बिक्री के लिए उत्पादन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? वाणिज्यिक कृषि का मुख्य उद्देश्य क्या है?",
+    "options": [
+      "बाजार में बिक्री के लिए उत्पादन",
+      "केवल परिवार की खपत",
+      "केवल भूमि सर्वेक्षण",
+      "केवल वन संरक्षण"
+    ],
+    "a": 0
+  },
+  {
+    "q": "गहन निर्वाह कृषि में किसका अधिक उपयोग होता है?",
+    "options": [
+      "बहुत बड़े खेत पर कम श्रम",
+      "छोटे खेत पर अधिक श्रम और साधन",
+      "केवल समुद्री संसाधन",
+      "केवल चरागाह"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — गहन निर्वाह कृषि में किसका अधिक उपयोग होता है?",
+    "options": [
+      "केवल समुद्री संसाधन",
+      "छोटे खेत पर अधिक श्रम और साधन",
+      "केवल चरागाह",
+      "बहुत बड़े खेत पर कम श्रम"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: गहन निर्वाह कृषि में किसका अधिक उपयोग होता है?",
+    "options": [
+      "केवल चरागाह",
+      "बहुत बड़े खेत पर कम श्रम",
+      "केवल समुद्री संसाधन",
+      "छोटे खेत पर अधिक श्रम और साधन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? गहन निर्वाह कृषि में किसका अधिक उपयोग होता है?",
+    "options": [
+      "बहुत बड़े खेत पर कम श्रम",
+      "केवल चरागाह",
+      "छोटे खेत पर अधिक श्रम और साधन",
+      "केवल समुद्री संसाधन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "हरित क्रांति का संबंध मुख्यतः किससे है?",
+    "options": [
+      "समुद्री व्यापार",
+      "खनिज उत्पादन",
+      "उन्नत बीज, सिंचाई और उर्वरकों से उत्पादन वृद्धि",
+      "वन क्षेत्र विस्तार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — हरित क्रांति का संबंध मुख्यतः किससे है?",
+    "options": [
+      "वन क्षेत्र विस्तार",
+      "खनिज उत्पादन",
+      "उन्नत बीज, सिंचाई और उर्वरकों से उत्पादन वृद्धि",
+      "समुद्री व्यापार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: हरित क्रांति का संबंध मुख्यतः किससे है?",
+    "options": [
+      "समुद्री व्यापार",
+      "खनिज उत्पादन",
+      "वन क्षेत्र विस्तार",
+      "उन्नत बीज, सिंचाई और उर्वरकों से उत्पादन वृद्धि"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? हरित क्रांति का संबंध मुख्यतः किससे है?",
+    "options": [
+      "खनिज उत्पादन",
+      "समुद्री व्यापार",
+      "उन्नत बीज, सिंचाई और उर्वरकों से उत्पादन वृद्धि",
+      "वन क्षेत्र विस्तार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "कृषि में संस्थागत सुधार का उदाहरण क्या है?",
+    "options": [
+      "किसानों को ऋण और बीमा सुविधा",
+      "वनों की कटाई",
+      "रेलवे निजीकरण",
+      "खनिज निर्यात"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — कृषि में संस्थागत सुधार का उदाहरण क्या है?",
+    "options": [
+      "वनों की कटाई",
+      "रेलवे निजीकरण",
+      "किसानों को ऋण और बीमा सुविधा",
+      "खनिज निर्यात"
+    ],
+    "a": 2
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: कृषि में संस्थागत सुधार का उदाहरण क्या है?",
+    "options": [
+      "रेलवे निजीकरण",
+      "किसानों को ऋण और बीमा सुविधा",
+      "खनिज निर्यात",
+      "वनों की कटाई"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? कृषि में संस्थागत सुधार का उदाहरण क्या है?",
+    "options": [
+      "किसानों को ऋण और बीमा सुविधा",
+      "खनिज निर्यात",
+      "वनों की कटाई",
+      "रेलवे निजीकरण"
+    ],
+    "a": 0
+  },
+  {
+    "q": "खाद्य सुरक्षा का अर्थ क्या है?",
+    "options": [
+      "केवल अनाज का निर्यात",
+      "सभी लोगों को पर्याप्त और पौष्टिक भोजन की उपलब्धता",
+      "केवल नकदी फसल उत्पादन",
+      "केवल खाद्य भंडारण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — खाद्य सुरक्षा का अर्थ क्या है?",
+    "options": [
+      "सभी लोगों को पर्याप्त और पौष्टिक भोजन की उपलब्धता",
+      "केवल अनाज का निर्यात",
+      "केवल खाद्य भंडारण",
+      "केवल नकदी फसल उत्पादन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: खाद्य सुरक्षा का अर्थ क्या है?",
+    "options": [
+      "केवल खाद्य भंडारण",
+      "सभी लोगों को पर्याप्त और पौष्टिक भोजन की उपलब्धता",
+      "केवल नकदी फसल उत्पादन",
+      "केवल अनाज का निर्यात"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? खाद्य सुरक्षा का अर्थ क्या है?",
+    "options": [
+      "केवल अनाज का निर्यात",
+      "केवल नकदी फसल उत्पादन",
+      "सभी लोगों को पर्याप्त और पौष्टिक भोजन की उपलब्धता",
+      "केवल खाद्य भंडारण"
+    ],
+    "a": 2
+  },
+  {
+    "q": "फसल चक्र अपनाने का एक लाभ क्या है?",
+    "options": [
+      "मृदा अपरदन बढ़ाना",
+      "मिट्टी की उर्वरता बनाए रखने में मदद",
+      "जल प्रदूषण बढ़ाना",
+      "भूमि को अनुपयोगी बनाना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — फसल चक्र अपनाने का एक लाभ क्या है?",
+    "options": [
+      "मिट्टी की उर्वरता बनाए रखने में मदद",
+      "मृदा अपरदन बढ़ाना",
+      "जल प्रदूषण बढ़ाना",
+      "भूमि को अनुपयोगी बनाना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: फसल चक्र अपनाने का एक लाभ क्या है?",
+    "options": [
+      "मिट्टी की उर्वरता बनाए रखने में मदद",
+      "भूमि को अनुपयोगी बनाना",
+      "जल प्रदूषण बढ़ाना",
+      "मृदा अपरदन बढ़ाना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? फसल चक्र अपनाने का एक लाभ क्या है?",
+    "options": [
+      "जल प्रदूषण बढ़ाना",
+      "भूमि को अनुपयोगी बनाना",
+      "मिट्टी की उर्वरता बनाए रखने में मदद",
+      "मृदा अपरदन बढ़ाना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "कृषि विविधीकरण का अर्थ क्या है?",
+    "options": [
+      "खेती पूरी तरह छोड़ना",
+      "विभिन्न फसलों और कृषि-संबद्ध गतिविधियों को अपनाना",
+      "केवल खाद्यान्न आयात करना",
+      "एक ही फसल लगातार उगाना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — कृषि विविधीकरण का अर्थ क्या है?",
+    "options": [
+      "एक ही फसल लगातार उगाना",
+      "विभिन्न फसलों और कृषि-संबद्ध गतिविधियों को अपनाना",
+      "केवल खाद्यान्न आयात करना",
+      "खेती पूरी तरह छोड़ना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पाठ्य-विषय के आधार पर उत्तर दें: कृषि विविधीकरण का अर्थ क्या है?",
+    "options": [
+      "केवल खाद्यान्न आयात करना",
+      "एक ही फसल लगातार उगाना",
+      "विभिन्न फसलों और कृषि-संबद्ध गतिविधियों को अपनाना",
+      "खेती पूरी तरह छोड़ना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्न प्रश्न का सही उत्तर क्या है? कृषि विविधीकरण का अर्थ क्या है?",
+    "options": [
+      "केवल खाद्यान्न आयात करना",
+      "खेती पूरी तरह छोड़ना",
+      "विभिन्न फसलों और कृषि-संबद्ध गतिविधियों को अपनाना",
+      "एक ही फसल लगातार उगाना"
+    ],
+    "a": 2
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

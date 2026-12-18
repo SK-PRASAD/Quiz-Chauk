@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "कार्बन का परमाणु क्रमांक है—",
+    "options": [
+      "6",
+      "4",
+      "8",
+      "12"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्न में से सही उत्तर चुनें। कार्बन का परमाणु क्रमांक है—",
+    "options": [
+      "4",
+      "8",
+      "12",
+      "6"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? कार्बन का परमाणु क्रमांक है—",
+    "options": [
+      "8",
+      "12",
+      "6",
+      "4"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा अभ्यास: कार्बन का परमाणु क्रमांक है—",
+    "options": [
+      "12",
+      "6",
+      "4",
+      "8"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कार्बन की संयोजकता सामान्यतः होती है—",
+    "options": [
+      "2",
+      "1",
+      "3",
+      "4"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्न में से सही उत्तर चुनें। कार्बन की संयोजकता सामान्यतः होती है—",
+    "options": [
+      "1",
+      "3",
+      "4",
+      "2"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? कार्बन की संयोजकता सामान्यतः होती है—",
+    "options": [
+      "3",
+      "4",
+      "2",
+      "1"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा अभ्यास: कार्बन की संयोजकता सामान्यतः होती है—",
+    "options": [
+      "4",
+      "2",
+      "1",
+      "3"
+    ],
+    "a": 0
+  },
+  {
+    "q": "कार्बन परमाणुओं के आपस में जुड़कर लंबी शृंखला बनाने का गुण है—",
+    "options": [
+      "उर्ध्वपातन",
+      "आयनन",
+      "शृंखलन",
+      "समावयवता"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्न में से सही उत्तर चुनें। कार्बन परमाणुओं के आपस में जुड़कर लंबी शृंखला बनाने का गुण है—",
+    "options": [
+      "आयनन",
+      "शृंखलन",
+      "समावयवता",
+      "उर्ध्वपातन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? कार्बन परमाणुओं के आपस में जुड़कर लंबी शृंखला बनाने का गुण है—",
+    "options": [
+      "शृंखलन",
+      "समावयवता",
+      "उर्ध्वपातन",
+      "आयनन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा अभ्यास: कार्बन परमाणुओं के आपस में जुड़कर लंबी शृंखला बनाने का गुण है—",
+    "options": [
+      "समावयवता",
+      "उर्ध्वपातन",
+      "आयनन",
+      "शृंखलन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "संतृप्त हाइड्रोकार्बन में कार्बन-कार्बन बंध होते हैं—",
+    "options": [
+      "आयनिक",
+      "एकल",
+      "द्वि",
+      "त्रि"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न में से सही उत्तर चुनें। संतृप्त हाइड्रोकार्बन में कार्बन-कार्बन बंध होते हैं—",
+    "options": [
+      "एकल",
+      "द्वि",
+      "त्रि",
+      "आयनिक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? संतृप्त हाइड्रोकार्बन में कार्बन-कार्बन बंध होते हैं—",
+    "options": [
+      "द्वि",
+      "त्रि",
+      "आयनिक",
+      "एकल"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा अभ्यास: संतृप्त हाइड्रोकार्बन में कार्बन-कार्बन बंध होते हैं—",
+    "options": [
+      "त्रि",
+      "आयनिक",
+      "एकल",
+      "द्वि"
+    ],
+    "a": 2
+  },
+  {
+    "q": "असंतृप्त हाइड्रोकार्बन में पाया जा सकता है—",
+    "options": [
+      "द्वि या त्रि बंध",
+      "केवल एकल बंध",
+      "केवल आयनिक बंध",
+      "धात्विक बंध"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्न में से सही उत्तर चुनें। असंतृप्त हाइड्रोकार्बन में पाया जा सकता है—",
+    "options": [
+      "केवल एकल बंध",
+      "केवल आयनिक बंध",
+      "धात्विक बंध",
+      "द्वि या त्रि बंध"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? असंतृप्त हाइड्रोकार्बन में पाया जा सकता है—",
+    "options": [
+      "केवल आयनिक बंध",
+      "धात्विक बंध",
+      "द्वि या त्रि बंध",
+      "केवल एकल बंध"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा अभ्यास: असंतृप्त हाइड्रोकार्बन में पाया जा सकता है—",
+    "options": [
+      "धात्विक बंध",
+      "द्वि या त्रि बंध",
+      "केवल एकल बंध",
+      "केवल आयनिक बंध"
+    ],
+    "a": 1
+  },
+  {
+    "q": "मीथेन का सूत्र है—",
+    "options": [
+      "C₂H₆",
+      "C₂H₄",
+      "C₂H₂",
+      "CH₄"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्न में से सही उत्तर चुनें। मीथेन का सूत्र है—",
+    "options": [
+      "C₂H₄",
+      "C₂H₂",
+      "CH₄",
+      "C₂H₆"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? मीथेन का सूत्र है—",
+    "options": [
+      "C₂H₂",
+      "CH₄",
+      "C₂H₆",
+      "C₂H₄"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा अभ्यास: मीथेन का सूत्र है—",
+    "options": [
+      "CH₄",
+      "C₂H₆",
+      "C₂H₄",
+      "C₂H₂"
+    ],
+    "a": 0
+  },
+  {
+    "q": "एथेन का सूत्र है—",
+    "options": [
+      "C₂H₄",
+      "C₃H₈",
+      "C₂H₆",
+      "CH₄"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्न में से सही उत्तर चुनें। एथेन का सूत्र है—",
+    "options": [
+      "C₃H₈",
+      "C₂H₆",
+      "CH₄",
+      "C₂H₄"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? एथेन का सूत्र है—",
+    "options": [
+      "C₂H₆",
+      "CH₄",
+      "C₂H₄",
+      "C₃H₈"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा अभ्यास: एथेन का सूत्र है—",
+    "options": [
+      "CH₄",
+      "C₂H₄",
+      "C₃H₈",
+      "C₂H₆"
+    ],
+    "a": 3
+  },
+  {
+    "q": "एथीन में कार्बन परमाणुओं के बीच होता है—",
+    "options": [
+      "आयनिक बंध",
+      "द्विबंध",
+      "एकल बंध",
+      "त्रिबंध"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न में से सही उत्तर चुनें। एथीन में कार्बन परमाणुओं के बीच होता है—",
+    "options": [
+      "द्विबंध",
+      "एकल बंध",
+      "त्रिबंध",
+      "आयनिक बंध"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? एथीन में कार्बन परमाणुओं के बीच होता है—",
+    "options": [
+      "एकल बंध",
+      "त्रिबंध",
+      "आयनिक बंध",
+      "द्विबंध"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा अभ्यास: एथीन में कार्बन परमाणुओं के बीच होता है—",
+    "options": [
+      "त्रिबंध",
+      "आयनिक बंध",
+      "द्विबंध",
+      "एकल बंध"
+    ],
+    "a": 2
+  },
+  {
+    "q": "एथाइन में कार्बन परमाणुओं के बीच होता है—",
+    "options": [
+      "त्रिबंध",
+      "द्विबंध",
+      "एकल बंध",
+      "हाइड्रोजन बंध"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्न में से सही उत्तर चुनें। एथाइन में कार्बन परमाणुओं के बीच होता है—",
+    "options": [
+      "द्विबंध",
+      "एकल बंध",
+      "हाइड्रोजन बंध",
+      "त्रिबंध"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? एथाइन में कार्बन परमाणुओं के बीच होता है—",
+    "options": [
+      "एकल बंध",
+      "हाइड्रोजन बंध",
+      "त्रिबंध",
+      "द्विबंध"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा अभ्यास: एथाइन में कार्बन परमाणुओं के बीच होता है—",
+    "options": [
+      "हाइड्रोजन बंध",
+      "त्रिबंध",
+      "द्विबंध",
+      "एकल बंध"
+    ],
+    "a": 1
+  },
+  {
+    "q": "एल्केन का सामान्य सूत्र है—",
+    "options": [
+      "CₙH₂ₙ",
+      "CₙH₂ₙ₋₂",
+      "CₙHₙ",
+      "CₙH₂ₙ₊₂"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्न में से सही उत्तर चुनें। एल्केन का सामान्य सूत्र है—",
+    "options": [
+      "CₙH₂ₙ₋₂",
+      "CₙHₙ",
+      "CₙH₂ₙ₊₂",
+      "CₙH₂ₙ"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? एल्केन का सामान्य सूत्र है—",
+    "options": [
+      "CₙHₙ",
+      "CₙH₂ₙ₊₂",
+      "CₙH₂ₙ",
+      "CₙH₂ₙ₋₂"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा अभ्यास: एल्केन का सामान्य सूत्र है—",
+    "options": [
+      "CₙH₂ₙ₊₂",
+      "CₙH₂ₙ",
+      "CₙH₂ₙ₋₂",
+      "CₙHₙ"
+    ],
+    "a": 0
+  },
+  {
+    "q": "एल्कीन का सामान्य सूत्र है—",
+    "options": [
+      "CₙH₂ₙ₋₂",
+      "CₙHₙ",
+      "CₙH₂ₙ",
+      "CₙH₂ₙ₊₂"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्न में से सही उत्तर चुनें। एल्कीन का सामान्य सूत्र है—",
+    "options": [
+      "CₙHₙ",
+      "CₙH₂ₙ",
+      "CₙH₂ₙ₊₂",
+      "CₙH₂ₙ₋₂"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? एल्कीन का सामान्य सूत्र है—",
+    "options": [
+      "CₙH₂ₙ",
+      "CₙH₂ₙ₊₂",
+      "CₙH₂ₙ₋₂",
+      "CₙHₙ"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा अभ्यास: एल्कीन का सामान्य सूत्र है—",
+    "options": [
+      "CₙH₂ₙ₊₂",
+      "CₙH₂ₙ₋₂",
+      "CₙHₙ",
+      "CₙH₂ₙ"
+    ],
+    "a": 3
+  },
+  {
+    "q": "एल्काइन का सामान्य सूत्र है—",
+    "options": [
+      "CₙHₙ",
+      "CₙH₂ₙ₋₂",
+      "CₙH₂ₙ₊₂",
+      "CₙH₂ₙ"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न में से सही उत्तर चुनें। एल्काइन का सामान्य सूत्र है—",
+    "options": [
+      "CₙH₂ₙ₋₂",
+      "CₙH₂ₙ₊₂",
+      "CₙH₂ₙ",
+      "CₙHₙ"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? एल्काइन का सामान्य सूत्र है—",
+    "options": [
+      "CₙH₂ₙ₊₂",
+      "CₙH₂ₙ",
+      "CₙHₙ",
+      "CₙH₂ₙ₋₂"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा अभ्यास: एल्काइन का सामान्य सूत्र है—",
+    "options": [
+      "CₙH₂ₙ",
+      "CₙHₙ",
+      "CₙH₂ₙ₋₂",
+      "CₙH₂ₙ₊₂"
+    ],
+    "a": 2
+  },
+  {
+    "q": "एथेनॉल का क्रियात्मक समूह है—",
+    "options": [
+      "–OH",
+      "–CHO",
+      "–COOH",
+      "–CO–"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्न में से सही उत्तर चुनें। एथेनॉल का क्रियात्मक समूह है—",
+    "options": [
+      "–CHO",
+      "–COOH",
+      "–CO–",
+      "–OH"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? एथेनॉल का क्रियात्मक समूह है—",
+    "options": [
+      "–COOH",
+      "–CO–",
+      "–OH",
+      "–CHO"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा अभ्यास: एथेनॉल का क्रियात्मक समूह है—",
+    "options": [
+      "–CO–",
+      "–OH",
+      "–CHO",
+      "–COOH"
+    ],
+    "a": 1
+  },
+  {
+    "q": "एथेनॉइक अम्ल का क्रियात्मक समूह है—",
+    "options": [
+      "–OH",
+      "–CHO",
+      "–X",
+      "–COOH"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्न में से सही उत्तर चुनें। एथेनॉइक अम्ल का क्रियात्मक समूह है—",
+    "options": [
+      "–CHO",
+      "–X",
+      "–COOH",
+      "–OH"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? एथेनॉइक अम्ल का क्रियात्मक समूह है—",
+    "options": [
+      "–X",
+      "–COOH",
+      "–OH",
+      "–CHO"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा अभ्यास: एथेनॉइक अम्ल का क्रियात्मक समूह है—",
+    "options": [
+      "–COOH",
+      "–OH",
+      "–CHO",
+      "–X"
+    ],
+    "a": 0
+  },
+  {
+    "q": "एल्डिहाइड का क्रियात्मक समूह है—",
+    "options": [
+      "–OH",
+      "–O–",
+      "–CHO",
+      "–COOH"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्न में से सही उत्तर चुनें। एल्डिहाइड का क्रियात्मक समूह है—",
+    "options": [
+      "–O–",
+      "–CHO",
+      "–COOH",
+      "–OH"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? एल्डिहाइड का क्रियात्मक समूह है—",
+    "options": [
+      "–CHO",
+      "–COOH",
+      "–OH",
+      "–O–"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा अभ्यास: एल्डिहाइड का क्रियात्मक समूह है—",
+    "options": [
+      "–COOH",
+      "–OH",
+      "–O–",
+      "–CHO"
+    ],
+    "a": 3
+  },
+  {
+    "q": "कीटोन का क्रियात्मक समूह है—",
+    "options": [
+      "–OH",
+      ">C=O",
+      "–COOH",
+      "–CHO"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न में से सही उत्तर चुनें। कीटोन का क्रियात्मक समूह है—",
+    "options": [
+      ">C=O",
+      "–COOH",
+      "–CHO",
+      "–OH"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? कीटोन का क्रियात्मक समूह है—",
+    "options": [
+      "–COOH",
+      "–CHO",
+      "–OH",
+      ">C=O"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा अभ्यास: कीटोन का क्रियात्मक समूह है—",
+    "options": [
+      "–CHO",
+      "–OH",
+      ">C=O",
+      "–COOH"
+    ],
+    "a": 2
+  },
+  {
+    "q": "साबुन अणु के जलविरागी भाग का संबंध होता है—",
+    "options": [
+      "लंबी हाइड्रोकार्बन शृंखला से",
+      "आयनिक सिर से",
+      "केवल ऑक्सीजन से",
+      "धातु से"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्न में से सही उत्तर चुनें। साबुन अणु के जलविरागी भाग का संबंध होता है—",
+    "options": [
+      "आयनिक सिर से",
+      "केवल ऑक्सीजन से",
+      "धातु से",
+      "लंबी हाइड्रोकार्बन शृंखला से"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? साबुन अणु के जलविरागी भाग का संबंध होता है—",
+    "options": [
+      "केवल ऑक्सीजन से",
+      "धातु से",
+      "लंबी हाइड्रोकार्बन शृंखला से",
+      "आयनिक सिर से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा अभ्यास: साबुन अणु के जलविरागी भाग का संबंध होता है—",
+    "options": [
+      "धातु से",
+      "लंबी हाइड्रोकार्बन शृंखला से",
+      "आयनिक सिर से",
+      "केवल ऑक्सीजन से"
+    ],
+    "a": 1
+  },
+  {
+    "q": "साबुन कठोर जल में कम प्रभावी होता है क्योंकि—",
+    "options": [
+      "जल को उबालता है",
+      "अम्ल बनाता है",
+      "ऑक्सीजन छोड़ता है",
+      "अघुलनशील मैल/स्कम बनाता है"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्न में से सही उत्तर चुनें। साबुन कठोर जल में कम प्रभावी होता है क्योंकि—",
+    "options": [
+      "अम्ल बनाता है",
+      "ऑक्सीजन छोड़ता है",
+      "अघुलनशील मैल/स्कम बनाता है",
+      "जल को उबालता है"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? साबुन कठोर जल में कम प्रभावी होता है क्योंकि—",
+    "options": [
+      "ऑक्सीजन छोड़ता है",
+      "अघुलनशील मैल/स्कम बनाता है",
+      "जल को उबालता है",
+      "अम्ल बनाता है"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा अभ्यास: साबुन कठोर जल में कम प्रभावी होता है क्योंकि—",
+    "options": [
+      "अघुलनशील मैल/स्कम बनाता है",
+      "जल को उबालता है",
+      "अम्ल बनाता है",
+      "ऑक्सीजन छोड़ता है"
+    ],
+    "a": 0
+  },
+  {
+    "q": "डिटर्जेंट कठोर जल में भी प्रभावी रहते हैं क्योंकि—",
+    "options": [
+      "वे धातु हैं",
+      "वे केवल तेल में घुलते हैं",
+      "वे कैल्शियम/मैग्नीशियम के साथ अघुलनशील अवक्षेप कम बनाते हैं",
+      "वे जल को आसुत करते हैं"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्न में से सही उत्तर चुनें। डिटर्जेंट कठोर जल में भी प्रभावी रहते हैं क्योंकि—",
+    "options": [
+      "वे केवल तेल में घुलते हैं",
+      "वे कैल्शियम/मैग्नीशियम के साथ अघुलनशील अवक्षेप कम बनाते हैं",
+      "वे जल को आसुत करते हैं",
+      "वे धातु हैं"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? डिटर्जेंट कठोर जल में भी प्रभावी रहते हैं क्योंकि—",
+    "options": [
+      "वे कैल्शियम/मैग्नीशियम के साथ अघुलनशील अवक्षेप कम बनाते हैं",
+      "वे जल को आसुत करते हैं",
+      "वे धातु हैं",
+      "वे केवल तेल में घुलते हैं"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा अभ्यास: डिटर्जेंट कठोर जल में भी प्रभावी रहते हैं क्योंकि—",
+    "options": [
+      "वे जल को आसुत करते हैं",
+      "वे धातु हैं",
+      "वे केवल तेल में घुलते हैं",
+      "वे कैल्शियम/मैग्नीशियम के साथ अघुलनशील अवक्षेप कम बनाते हैं"
+    ],
+    "a": 3
+  },
+  {
+    "q": "एथेनॉल के ऑक्सीकरण से बन सकता है—",
+    "options": [
+      "एथाइन",
+      "एथेनॉइक अम्ल",
+      "मीथेन",
+      "एथीन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न में से सही उत्तर चुनें। एथेनॉल के ऑक्सीकरण से बन सकता है—",
+    "options": [
+      "एथेनॉइक अम्ल",
+      "मीथेन",
+      "एथीन",
+      "एथाइन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? एथेनॉल के ऑक्सीकरण से बन सकता है—",
+    "options": [
+      "मीथेन",
+      "एथीन",
+      "एथाइन",
+      "एथेनॉइक अम्ल"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा अभ्यास: एथेनॉल के ऑक्सीकरण से बन सकता है—",
+    "options": [
+      "एथीन",
+      "एथाइन",
+      "एथेनॉइक अम्ल",
+      "मीथेन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "एथेनॉल का सोडियम से अभिक्रिया करने पर निकलती है—",
+    "options": [
+      "हाइड्रोजन गैस",
+      "ऑक्सीजन गैस",
+      "कार्बन मोनोऑक्साइड",
+      "क्लोरीन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्न में से सही उत्तर चुनें। एथेनॉल का सोडियम से अभिक्रिया करने पर निकलती है—",
+    "options": [
+      "ऑक्सीजन गैस",
+      "कार्बन मोनोऑक्साइड",
+      "क्लोरीन",
+      "हाइड्रोजन गैस"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? एथेनॉल का सोडियम से अभिक्रिया करने पर निकलती है—",
+    "options": [
+      "कार्बन मोनोऑक्साइड",
+      "क्लोरीन",
+      "हाइड्रोजन गैस",
+      "ऑक्सीजन गैस"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा अभ्यास: एथेनॉल का सोडियम से अभिक्रिया करने पर निकलती है—",
+    "options": [
+      "क्लोरीन",
+      "हाइड्रोजन गैस",
+      "ऑक्सीजन गैस",
+      "कार्बन मोनोऑक्साइड"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कार्बन के हीरे में प्रत्येक कार्बन परमाणु जुड़ा रहता है—",
+    "options": [
+      "तीन से",
+      "दो से",
+      "एक से",
+      "चार अन्य कार्बन परमाणुओं से"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्न में से सही उत्तर चुनें। कार्बन के हीरे में प्रत्येक कार्बन परमाणु जुड़ा रहता है—",
+    "options": [
+      "दो से",
+      "एक से",
+      "चार अन्य कार्बन परमाणुओं से",
+      "तीन से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? कार्बन के हीरे में प्रत्येक कार्बन परमाणु जुड़ा रहता है—",
+    "options": [
+      "एक से",
+      "चार अन्य कार्बन परमाणुओं से",
+      "तीन से",
+      "दो से"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा अभ्यास: कार्बन के हीरे में प्रत्येक कार्बन परमाणु जुड़ा रहता है—",
+    "options": [
+      "चार अन्य कार्बन परमाणुओं से",
+      "तीन से",
+      "दो से",
+      "एक से"
+    ],
+    "a": 0
+  },
+  {
+    "q": "ग्रेफाइट विद्युत का चालन करता है क्योंकि इसमें—",
+    "options": [
+      "जल होता है",
+      "धातु आयन होते हैं",
+      "मुक्त/विस्थानीकृत इलेक्ट्रॉन होते हैं",
+      "आयनिक बंध होते हैं"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्न में से सही उत्तर चुनें। ग्रेफाइट विद्युत का चालन करता है क्योंकि इसमें—",
+    "options": [
+      "धातु आयन होते हैं",
+      "मुक्त/विस्थानीकृत इलेक्ट्रॉन होते हैं",
+      "आयनिक बंध होते हैं",
+      "जल होता है"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? ग्रेफाइट विद्युत का चालन करता है क्योंकि इसमें—",
+    "options": [
+      "मुक्त/विस्थानीकृत इलेक्ट्रॉन होते हैं",
+      "आयनिक बंध होते हैं",
+      "जल होता है",
+      "धातु आयन होते हैं"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा अभ्यास: ग्रेफाइट विद्युत का चालन करता है क्योंकि इसमें—",
+    "options": [
+      "आयनिक बंध होते हैं",
+      "जल होता है",
+      "धातु आयन होते हैं",
+      "मुक्त/विस्थानीकृत इलेक्ट्रॉन होते हैं"
+    ],
+    "a": 3
+  },
+  {
+    "q": "कार्बन डाइऑक्साइड चूने के पानी को करती है—",
+    "options": [
+      "हरा",
+      "दूधिया",
+      "नीला",
+      "लाल"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्न में से सही उत्तर चुनें। कार्बन डाइऑक्साइड चूने के पानी को करती है—",
+    "options": [
+      "दूधिया",
+      "नीला",
+      "लाल",
+      "हरा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? कार्बन डाइऑक्साइड चूने के पानी को करती है—",
+    "options": [
+      "नीला",
+      "लाल",
+      "हरा",
+      "दूधिया"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा अभ्यास: कार्बन डाइऑक्साइड चूने के पानी को करती है—",
+    "options": [
+      "लाल",
+      "हरा",
+      "दूधिया",
+      "नीला"
+    ],
+    "a": 2
+  },
+  {
+    "q": "समान आणविक सूत्र पर अलग संरचना वाले यौगिक कहलाते हैं—",
+    "options": [
+      "समावयवी",
+      "समस्थानिक",
+      "समभारिक",
+      "मिश्रधातु"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्न में से सही उत्तर चुनें। समान आणविक सूत्र पर अलग संरचना वाले यौगिक कहलाते हैं—",
+    "options": [
+      "समस्थानिक",
+      "समभारिक",
+      "मिश्रधातु",
+      "समावयवी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? समान आणविक सूत्र पर अलग संरचना वाले यौगिक कहलाते हैं—",
+    "options": [
+      "समभारिक",
+      "मिश्रधातु",
+      "समावयवी",
+      "समस्थानिक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा अभ्यास: समान आणविक सूत्र पर अलग संरचना वाले यौगिक कहलाते हैं—",
+    "options": [
+      "मिश्रधातु",
+      "समावयवी",
+      "समस्थानिक",
+      "समभारिक"
+    ],
+    "a": 1
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

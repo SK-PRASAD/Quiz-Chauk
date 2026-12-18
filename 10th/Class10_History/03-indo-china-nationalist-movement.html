@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "हिन्द-चीन में फ्रांसीसी उपनिवेश का प्रमुख क्षेत्र कौन-सा था?",
+    "options": [
+      "भारत, नेपाल और भूटान",
+      "थाईलैंड, मलेशिया और सिंगापुर",
+      "वियतनाम, लाओस और कंबोडिया",
+      "चीन, जापान और कोरिया"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — हिन्द-चीन में फ्रांसीसी उपनिवेश का प्रमुख क्षेत्र कौन-सा था?",
+    "options": [
+      "भारत, नेपाल और भूटान",
+      "थाईलैंड, मलेशिया और सिंगापुर",
+      "वियतनाम, लाओस और कंबोडिया",
+      "चीन, जापान और कोरिया"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: हिन्द-चीन में फ्रांसीसी उपनिवेश का प्रमुख क्षेत्र कौन-सा था?",
+    "options": [
+      "भारत, नेपाल और भूटान",
+      "चीन, जापान और कोरिया",
+      "वियतनाम, लाओस और कंबोडिया",
+      "थाईलैंड, मलेशिया और सिंगापुर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: हिन्द-चीन में फ्रांसीसी उपनिवेश का प्रमुख क्षेत्र कौन-सा था?",
+    "options": [
+      "चीन, जापान और कोरिया",
+      "थाईलैंड, मलेशिया और सिंगापुर",
+      "वियतनाम, लाओस और कंबोडिया",
+      "भारत, नेपाल और भूटान"
+    ],
+    "a": 2
+  },
+  {
+    "q": "फ्रांसीसी उपनिवेशवाद के विरुद्ध वियतनामी संघर्ष का प्रमुख नेता कौन था?",
+    "options": [
+      "सुभाषचंद्र बोस",
+      "हो ची मिन्ह",
+      "सुन यात-सेन",
+      "महात्मा गांधी"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — फ्रांसीसी उपनिवेशवाद के विरुद्ध वियतनामी संघर्ष का प्रमुख नेता कौन था?",
+    "options": [
+      "महात्मा गांधी",
+      "सुन यात-सेन",
+      "हो ची मिन्ह",
+      "सुभाषचंद्र बोस"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: फ्रांसीसी उपनिवेशवाद के विरुद्ध वियतनामी संघर्ष का प्रमुख नेता कौन था?",
+    "options": [
+      "महात्मा गांधी",
+      "सुभाषचंद्र बोस",
+      "हो ची मिन्ह",
+      "सुन यात-सेन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: फ्रांसीसी उपनिवेशवाद के विरुद्ध वियतनामी संघर्ष का प्रमुख नेता कौन था?",
+    "options": [
+      "महात्मा गांधी",
+      "हो ची मिन्ह",
+      "सुन यात-सेन",
+      "सुभाषचंद्र बोस"
+    ],
+    "a": 1
+  },
+  {
+    "q": "वियतनाम में राष्ट्रवादी संगठन वियतमिन्ह की स्थापना कब हुई?",
+    "options": [
+      "1941",
+      "1920",
+      "1954",
+      "1911"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — वियतनाम में राष्ट्रवादी संगठन वियतमिन्ह की स्थापना कब हुई?",
+    "options": [
+      "1941",
+      "1954",
+      "1920",
+      "1911"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: वियतनाम में राष्ट्रवादी संगठन वियतमिन्ह की स्थापना कब हुई?",
+    "options": [
+      "1911",
+      "1954",
+      "1941",
+      "1920"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: वियतनाम में राष्ट्रवादी संगठन वियतमिन्ह की स्थापना कब हुई?",
+    "options": [
+      "1920",
+      "1941",
+      "1954",
+      "1911"
+    ],
+    "a": 1
+  },
+  {
+    "q": "वियतनाम की पुरानी राजकीय राजधानी कौन-सी थी?",
+    "options": [
+      "साइगॉन",
+      "नोम पेन्ह",
+      "ह्यू",
+      "हनोई"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — वियतनाम की पुरानी राजकीय राजधानी कौन-सी थी?",
+    "options": [
+      "नोम पेन्ह",
+      "साइगॉन",
+      "हनोई",
+      "ह्यू"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: वियतनाम की पुरानी राजकीय राजधानी कौन-सी थी?",
+    "options": [
+      "ह्यू",
+      "साइगॉन",
+      "हनोई",
+      "नोम पेन्ह"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: वियतनाम की पुरानी राजकीय राजधानी कौन-सी थी?",
+    "options": [
+      "ह्यू",
+      "हनोई",
+      "नोम पेन्ह",
+      "साइगॉन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "टोंकिन फ्री स्कूल की स्थापना किस उद्देश्य से हुई?",
+    "options": [
+      "कर वसूली",
+      "सैनिक प्रशिक्षण",
+      "पश्चिमी शिक्षा और आधुनिक विचारों का प्रसार",
+      "धार्मिक प्रचार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — टोंकिन फ्री स्कूल की स्थापना किस उद्देश्य से हुई?",
+    "options": [
+      "पश्चिमी शिक्षा और आधुनिक विचारों का प्रसार",
+      "सैनिक प्रशिक्षण",
+      "कर वसूली",
+      "धार्मिक प्रचार"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: टोंकिन फ्री स्कूल की स्थापना किस उद्देश्य से हुई?",
+    "options": [
+      "सैनिक प्रशिक्षण",
+      "धार्मिक प्रचार",
+      "कर वसूली",
+      "पश्चिमी शिक्षा और आधुनिक विचारों का प्रसार"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: टोंकिन फ्री स्कूल की स्थापना किस उद्देश्य से हुई?",
+    "options": [
+      "पश्चिमी शिक्षा और आधुनिक विचारों का प्रसार",
+      "कर वसूली",
+      "सैनिक प्रशिक्षण",
+      "धार्मिक प्रचार"
+    ],
+    "a": 0
+  },
+  {
+    "q": "फान बोई चाऊ किस आंदोलन से जुड़े थे?",
+    "options": [
+      "भारतीय स्वदेशी आंदोलन",
+      "रूसी क्रांति",
+      "वियतनामी राष्ट्रवादी आंदोलन",
+      "जर्मन एकीकरण"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — फान बोई चाऊ किस आंदोलन से जुड़े थे?",
+    "options": [
+      "भारतीय स्वदेशी आंदोलन",
+      "वियतनामी राष्ट्रवादी आंदोलन",
+      "जर्मन एकीकरण",
+      "रूसी क्रांति"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: फान बोई चाऊ किस आंदोलन से जुड़े थे?",
+    "options": [
+      "वियतनामी राष्ट्रवादी आंदोलन",
+      "जर्मन एकीकरण",
+      "भारतीय स्वदेशी आंदोलन",
+      "रूसी क्रांति"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: फान बोई चाऊ किस आंदोलन से जुड़े थे?",
+    "options": [
+      "जर्मन एकीकरण",
+      "रूसी क्रांति",
+      "भारतीय स्वदेशी आंदोलन",
+      "वियतनामी राष्ट्रवादी आंदोलन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "फान चू त्रिन्ह किस प्रकार के सुधार के समर्थक थे?",
+    "options": [
+      "निरंकुश राजतंत्र",
+      "लोकतांत्रिक और सामाजिक सुधार",
+      "सैन्य शासन",
+      "औपनिवेशिक विस्तार"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — फान चू त्रिन्ह किस प्रकार के सुधार के समर्थक थे?",
+    "options": [
+      "लोकतांत्रिक और सामाजिक सुधार",
+      "निरंकुश राजतंत्र",
+      "औपनिवेशिक विस्तार",
+      "सैन्य शासन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: फान चू त्रिन्ह किस प्रकार के सुधार के समर्थक थे?",
+    "options": [
+      "सैन्य शासन",
+      "औपनिवेशिक विस्तार",
+      "निरंकुश राजतंत्र",
+      "लोकतांत्रिक और सामाजिक सुधार"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: फान चू त्रिन्ह किस प्रकार के सुधार के समर्थक थे?",
+    "options": [
+      "औपनिवेशिक विस्तार",
+      "लोकतांत्रिक और सामाजिक सुधार",
+      "सैन्य शासन",
+      "निरंकुश राजतंत्र"
+    ],
+    "a": 1
+  },
+  {
+    "q": "वियतनाम में फ्रांसीसी शासन का मुख्य आर्थिक उद्देश्य क्या था?",
+    "options": [
+      "औपनिवेशिक संसाधनों का दोहन",
+      "भूमि का समान वितरण",
+      "स्थानीय उद्योगों का संरक्षण",
+      "सार्वभौमिक शिक्षा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — वियतनाम में फ्रांसीसी शासन का मुख्य आर्थिक उद्देश्य क्या था?",
+    "options": [
+      "स्थानीय उद्योगों का संरक्षण",
+      "औपनिवेशिक संसाधनों का दोहन",
+      "सार्वभौमिक शिक्षा",
+      "भूमि का समान वितरण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: वियतनाम में फ्रांसीसी शासन का मुख्य आर्थिक उद्देश्य क्या था?",
+    "options": [
+      "भूमि का समान वितरण",
+      "स्थानीय उद्योगों का संरक्षण",
+      "सार्वभौमिक शिक्षा",
+      "औपनिवेशिक संसाधनों का दोहन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: वियतनाम में फ्रांसीसी शासन का मुख्य आर्थिक उद्देश्य क्या था?",
+    "options": [
+      "भूमि का समान वितरण",
+      "औपनिवेशिक संसाधनों का दोहन",
+      "स्थानीय उद्योगों का संरक्षण",
+      "सार्वभौमिक शिक्षा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "वियतनाम में रबर के बागान किसका उदाहरण थे?",
+    "options": [
+      "औपनिवेशिक पूँजी निवेश और श्रम शोषण",
+      "स्वदेशी उद्योग",
+      "सहकारी खेती",
+      "सामुदायिक वन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — वियतनाम में रबर के बागान किसका उदाहरण थे?",
+    "options": [
+      "स्वदेशी उद्योग",
+      "सहकारी खेती",
+      "सामुदायिक वन",
+      "औपनिवेशिक पूँजी निवेश और श्रम शोषण"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: वियतनाम में रबर के बागान किसका उदाहरण थे?",
+    "options": [
+      "स्वदेशी उद्योग",
+      "औपनिवेशिक पूँजी निवेश और श्रम शोषण",
+      "सामुदायिक वन",
+      "सहकारी खेती"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: वियतनाम में रबर के बागान किसका उदाहरण थे?",
+    "options": [
+      "सामुदायिक वन",
+      "सहकारी खेती",
+      "स्वदेशी उद्योग",
+      "औपनिवेशिक पूँजी निवेश और श्रम शोषण"
+    ],
+    "a": 3
+  },
+  {
+    "q": "दिएन बिएन फू की निर्णायक लड़ाई कब हुई?",
+    "options": [
+      "1949",
+      "1945",
+      "1954",
+      "1960"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — दिएन बिएन फू की निर्णायक लड़ाई कब हुई?",
+    "options": [
+      "1945",
+      "1960",
+      "1954",
+      "1949"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: दिएन बिएन फू की निर्णायक लड़ाई कब हुई?",
+    "options": [
+      "1954",
+      "1945",
+      "1949",
+      "1960"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: दिएन बिएन फू की निर्णायक लड़ाई कब हुई?",
+    "options": [
+      "1954",
+      "1949",
+      "1945",
+      "1960"
+    ],
+    "a": 0
+  },
+  {
+    "q": "दिएन बिएन फू में किस देश की सेना पराजित हुई?",
+    "options": [
+      "अमेरिका",
+      "ब्रिटेन",
+      "जापान",
+      "फ्रांस"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — दिएन बिएन फू में किस देश की सेना पराजित हुई?",
+    "options": [
+      "ब्रिटेन",
+      "फ्रांस",
+      "जापान",
+      "अमेरिका"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: दिएन बिएन फू में किस देश की सेना पराजित हुई?",
+    "options": [
+      "फ्रांस",
+      "ब्रिटेन",
+      "जापान",
+      "अमेरिका"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: दिएन बिएन फू में किस देश की सेना पराजित हुई?",
+    "options": [
+      "जापान",
+      "फ्रांस",
+      "ब्रिटेन",
+      "अमेरिका"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जिनेवा समझौता किस वर्ष हुआ?",
+    "options": [
+      "1965",
+      "1945",
+      "1949",
+      "1954"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — जिनेवा समझौता किस वर्ष हुआ?",
+    "options": [
+      "1954",
+      "1945",
+      "1949",
+      "1965"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: जिनेवा समझौता किस वर्ष हुआ?",
+    "options": [
+      "1954",
+      "1945",
+      "1965",
+      "1949"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: जिनेवा समझौता किस वर्ष हुआ?",
+    "options": [
+      "1949",
+      "1954",
+      "1965",
+      "1945"
+    ],
+    "a": 1
+  },
+  {
+    "q": "जिनेवा समझौते के बाद वियतनाम अस्थायी रूप से किस रेखा पर विभाजित हुआ?",
+    "options": [
+      "38वीं समानांतर रेखा",
+      "17वीं समानांतर रेखा",
+      "13वीं समानांतर रेखा",
+      "डूरंड रेखा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — जिनेवा समझौते के बाद वियतनाम अस्थायी रूप से किस रेखा पर विभाजित हुआ?",
+    "options": [
+      "17वीं समानांतर रेखा",
+      "डूरंड रेखा",
+      "13वीं समानांतर रेखा",
+      "38वीं समानांतर रेखा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: जिनेवा समझौते के बाद वियतनाम अस्थायी रूप से किस रेखा पर विभाजित हुआ?",
+    "options": [
+      "13वीं समानांतर रेखा",
+      "डूरंड रेखा",
+      "38वीं समानांतर रेखा",
+      "17वीं समानांतर रेखा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: जिनेवा समझौते के बाद वियतनाम अस्थायी रूप से किस रेखा पर विभाजित हुआ?",
+    "options": [
+      "38वीं समानांतर रेखा",
+      "डूरंड रेखा",
+      "13वीं समानांतर रेखा",
+      "17वीं समानांतर रेखा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "वियतनाम के उत्तर में किसका शासन स्थापित हुआ?",
+    "options": [
+      "हो ची मिन्ह के नेतृत्व वाली कम्युनिस्ट सरकार",
+      "फ्रांसीसी राजतंत्र",
+      "अमेरिकी प्रशासन",
+      "ब्रिटिश शासन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — वियतनाम के उत्तर में किसका शासन स्थापित हुआ?",
+    "options": [
+      "हो ची मिन्ह के नेतृत्व वाली कम्युनिस्ट सरकार",
+      "फ्रांसीसी राजतंत्र",
+      "ब्रिटिश शासन",
+      "अमेरिकी प्रशासन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: वियतनाम के उत्तर में किसका शासन स्थापित हुआ?",
+    "options": [
+      "ब्रिटिश शासन",
+      "फ्रांसीसी राजतंत्र",
+      "हो ची मिन्ह के नेतृत्व वाली कम्युनिस्ट सरकार",
+      "अमेरिकी प्रशासन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: वियतनाम के उत्तर में किसका शासन स्थापित हुआ?",
+    "options": [
+      "फ्रांसीसी राजतंत्र",
+      "ब्रिटिश शासन",
+      "हो ची मिन्ह के नेतृत्व वाली कम्युनिस्ट सरकार",
+      "अमेरिकी प्रशासन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "वियतनाम युद्ध में अमेरिका ने किस पक्ष का समर्थन किया?",
+    "options": [
+      "कंबोडिया का फ्रांसीसी शासन",
+      "उत्तर वियतनाम",
+      "दक्षिण वियतनाम",
+      "लाओस की राजशाही"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — वियतनाम युद्ध में अमेरिका ने किस पक्ष का समर्थन किया?",
+    "options": [
+      "लाओस की राजशाही",
+      "उत्तर वियतनाम",
+      "कंबोडिया का फ्रांसीसी शासन",
+      "दक्षिण वियतनाम"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: वियतनाम युद्ध में अमेरिका ने किस पक्ष का समर्थन किया?",
+    "options": [
+      "दक्षिण वियतनाम",
+      "उत्तर वियतनाम",
+      "लाओस की राजशाही",
+      "कंबोडिया का फ्रांसीसी शासन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: वियतनाम युद्ध में अमेरिका ने किस पक्ष का समर्थन किया?",
+    "options": [
+      "कंबोडिया का फ्रांसीसी शासन",
+      "उत्तर वियतनाम",
+      "लाओस की राजशाही",
+      "दक्षिण वियतनाम"
+    ],
+    "a": 3
+  },
+  {
+    "q": "वियतनाम युद्ध में गुरिल्ला संघर्ष किस प्रकार की रणनीति थी?",
+    "options": [
+      "छापामार युद्ध",
+      "खाई युद्ध ही",
+      "नौसैनिक नाकाबंदी",
+      "केवल हवाई युद्ध"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — वियतनाम युद्ध में गुरिल्ला संघर्ष किस प्रकार की रणनीति थी?",
+    "options": [
+      "नौसैनिक नाकाबंदी",
+      "छापामार युद्ध",
+      "खाई युद्ध ही",
+      "केवल हवाई युद्ध"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: वियतनाम युद्ध में गुरिल्ला संघर्ष किस प्रकार की रणनीति थी?",
+    "options": [
+      "नौसैनिक नाकाबंदी",
+      "खाई युद्ध ही",
+      "केवल हवाई युद्ध",
+      "छापामार युद्ध"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: वियतनाम युद्ध में गुरिल्ला संघर्ष किस प्रकार की रणनीति थी?",
+    "options": [
+      "खाई युद्ध ही",
+      "छापामार युद्ध",
+      "नौसैनिक नाकाबंदी",
+      "केवल हवाई युद्ध"
+    ],
+    "a": 1
+  },
+  {
+    "q": "वियतनाम की स्वतंत्रता की घोषणा कब की गई?",
+    "options": [
+      "2 सितंबर 1945",
+      "1 जनवरी 1950",
+      "15 अगस्त 1947",
+      "4 जुलाई 1776"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — वियतनाम की स्वतंत्रता की घोषणा कब की गई?",
+    "options": [
+      "2 सितंबर 1945",
+      "4 जुलाई 1776",
+      "1 जनवरी 1950",
+      "15 अगस्त 1947"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: वियतनाम की स्वतंत्रता की घोषणा कब की गई?",
+    "options": [
+      "1 जनवरी 1950",
+      "4 जुलाई 1776",
+      "2 सितंबर 1945",
+      "15 अगस्त 1947"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: वियतनाम की स्वतंत्रता की घोषणा कब की गई?",
+    "options": [
+      "4 जुलाई 1776",
+      "2 सितंबर 1945",
+      "15 अगस्त 1947",
+      "1 जनवरी 1950"
+    ],
+    "a": 1
+  },
+  {
+    "q": "फ्रांसीसी इंडोचाइना की राजधानी कौन-सी थी?",
+    "options": [
+      "दिल्ली",
+      "बैंकॉक",
+      "हनोई",
+      "टोक्यो"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — फ्रांसीसी इंडोचाइना की राजधानी कौन-सी थी?",
+    "options": [
+      "बैंकॉक",
+      "हनोई",
+      "टोक्यो",
+      "दिल्ली"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: फ्रांसीसी इंडोचाइना की राजधानी कौन-सी थी?",
+    "options": [
+      "दिल्ली",
+      "हनोई",
+      "बैंकॉक",
+      "टोक्यो"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: फ्रांसीसी इंडोचाइना की राजधानी कौन-सी थी?",
+    "options": [
+      "टोक्यो",
+      "बैंकॉक",
+      "हनोई",
+      "दिल्ली"
+    ],
+    "a": 2
+  },
+  {
+    "q": "वियतनाम में राष्ट्रवादी आंदोलन का एक प्रमुख उद्देश्य क्या था?",
+    "options": [
+      "औपनिवेशिक शासन से स्वतंत्रता",
+      "राजशाही की बहाली मात्र",
+      "फ्रांसीसी शासन का विस्तार",
+      "नए उपनिवेश बनाना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — वियतनाम में राष्ट्रवादी आंदोलन का एक प्रमुख उद्देश्य क्या था?",
+    "options": [
+      "नए उपनिवेश बनाना",
+      "फ्रांसीसी शासन का विस्तार",
+      "औपनिवेशिक शासन से स्वतंत्रता",
+      "राजशाही की बहाली मात्र"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: वियतनाम में राष्ट्रवादी आंदोलन का एक प्रमुख उद्देश्य क्या था?",
+    "options": [
+      "फ्रांसीसी शासन का विस्तार",
+      "राजशाही की बहाली मात्र",
+      "नए उपनिवेश बनाना",
+      "औपनिवेशिक शासन से स्वतंत्रता"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: वियतनाम में राष्ट्रवादी आंदोलन का एक प्रमुख उद्देश्य क्या था?",
+    "options": [
+      "राजशाही की बहाली मात्र",
+      "फ्रांसीसी शासन का विस्तार",
+      "औपनिवेशिक शासन से स्वतंत्रता",
+      "नए उपनिवेश बनाना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "वियतनाम में शिक्षा पर फ्रांसीसी नियंत्रण का एक उद्देश्य क्या था?",
+    "options": [
+      "स्थानीय उद्योग चलाना",
+      "सभी को राजनीतिक सत्ता देना",
+      "सैन्य स्वतंत्रता देना",
+      "औपनिवेशिक प्रशासन के अनुकूल वर्ग तैयार करना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — वियतनाम में शिक्षा पर फ्रांसीसी नियंत्रण का एक उद्देश्य क्या था?",
+    "options": [
+      "सभी को राजनीतिक सत्ता देना",
+      "औपनिवेशिक प्रशासन के अनुकूल वर्ग तैयार करना",
+      "स्थानीय उद्योग चलाना",
+      "सैन्य स्वतंत्रता देना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: वियतनाम में शिक्षा पर फ्रांसीसी नियंत्रण का एक उद्देश्य क्या था?",
+    "options": [
+      "सभी को राजनीतिक सत्ता देना",
+      "सैन्य स्वतंत्रता देना",
+      "औपनिवेशिक प्रशासन के अनुकूल वर्ग तैयार करना",
+      "स्थानीय उद्योग चलाना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: वियतनाम में शिक्षा पर फ्रांसीसी नियंत्रण का एक उद्देश्य क्या था?",
+    "options": [
+      "सभी को राजनीतिक सत्ता देना",
+      "सैन्य स्वतंत्रता देना",
+      "औपनिवेशिक प्रशासन के अनुकूल वर्ग तैयार करना",
+      "स्थानीय उद्योग चलाना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "वियतनाम में राष्ट्रवादी विचारों के प्रसार में किसका योगदान था?",
+    "options": [
+      "केवल विदेशी व्यापार कंपनियाँ",
+      "केवल सामंती दरबार",
+      "प्रेस और शिक्षित वर्ग",
+      "केवल सेना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — वियतनाम में राष्ट्रवादी विचारों के प्रसार में किसका योगदान था?",
+    "options": [
+      "केवल विदेशी व्यापार कंपनियाँ",
+      "केवल सेना",
+      "केवल सामंती दरबार",
+      "प्रेस और शिक्षित वर्ग"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: वियतनाम में राष्ट्रवादी विचारों के प्रसार में किसका योगदान था?",
+    "options": [
+      "केवल सामंती दरबार",
+      "केवल सेना",
+      "केवल विदेशी व्यापार कंपनियाँ",
+      "प्रेस और शिक्षित वर्ग"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: वियतनाम में राष्ट्रवादी विचारों के प्रसार में किसका योगदान था?",
+    "options": [
+      "प्रेस और शिक्षित वर्ग",
+      "केवल विदेशी व्यापार कंपनियाँ",
+      "केवल सामंती दरबार",
+      "केवल सेना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "लाओस और कंबोडिया किस क्षेत्रीय उपनिवेश का हिस्सा थे?",
+    "options": [
+      "रूसी साम्राज्य",
+      "ब्रिटिश भारत",
+      "डच ईस्ट इंडीज",
+      "फ्रांसीसी इंडोचाइना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "सही विकल्प चुनिए — लाओस और कंबोडिया किस क्षेत्रीय उपनिवेश का हिस्सा थे?",
+    "options": [
+      "रूसी साम्राज्य",
+      "फ्रांसीसी इंडोचाइना",
+      "ब्रिटिश भारत",
+      "डच ईस्ट इंडीज"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: लाओस और कंबोडिया किस क्षेत्रीय उपनिवेश का हिस्सा थे?",
+    "options": [
+      "ब्रिटिश भारत",
+      "डच ईस्ट इंडीज",
+      "रूसी साम्राज्य",
+      "फ्रांसीसी इंडोचाइना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: लाओस और कंबोडिया किस क्षेत्रीय उपनिवेश का हिस्सा थे?",
+    "options": [
+      "फ्रांसीसी इंडोचाइना",
+      "डच ईस्ट इंडीज",
+      "रूसी साम्राज्य",
+      "ब्रिटिश भारत"
+    ],
+    "a": 0
+  },
+  {
+    "q": "वियतनाम में औपनिवेशिक शासन के विरुद्ध संघर्ष किस व्यापक विचार से जुड़ा था?",
+    "options": [
+      "दास व्यापार",
+      "निरंकुशता",
+      "राष्ट्रीय आत्मनिर्णय",
+      "साम्राज्य विस्तार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सही विकल्प चुनिए — वियतनाम में औपनिवेशिक शासन के विरुद्ध संघर्ष किस व्यापक विचार से जुड़ा था?",
+    "options": [
+      "दास व्यापार",
+      "साम्राज्य विस्तार",
+      "राष्ट्रीय आत्मनिर्णय",
+      "निरंकुशता"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: वियतनाम में औपनिवेशिक शासन के विरुद्ध संघर्ष किस व्यापक विचार से जुड़ा था?",
+    "options": [
+      "निरंकुशता",
+      "साम्राज्य विस्तार",
+      "दास व्यापार",
+      "राष्ट्रीय आत्मनिर्णय"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: वियतनाम में औपनिवेशिक शासन के विरुद्ध संघर्ष किस व्यापक विचार से जुड़ा था?",
+    "options": [
+      "निरंकुशता",
+      "साम्राज्य विस्तार",
+      "दास व्यापार",
+      "राष्ट्रीय आत्मनिर्णय"
+    ],
+    "a": 3
+  },
+  {
+    "q": "हो ची मिन्ह का संबंध किस राजनीतिक आंदोलन से था?",
+    "options": [
+      "वियतनामी कम्युनिस्ट और स्वतंत्रता आंदोलन",
+      "ब्रिटिश कंजरवेटिव आंदोलन",
+      "जर्मन राजतंत्र",
+      "इतालवी फासीवाद"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सही विकल्प चुनिए — हो ची मिन्ह का संबंध किस राजनीतिक आंदोलन से था?",
+    "options": [
+      "जर्मन राजतंत्र",
+      "इतालवी फासीवाद",
+      "वियतनामी कम्युनिस्ट और स्वतंत्रता आंदोलन",
+      "ब्रिटिश कंजरवेटिव आंदोलन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: हो ची मिन्ह का संबंध किस राजनीतिक आंदोलन से था?",
+    "options": [
+      "जर्मन राजतंत्र",
+      "ब्रिटिश कंजरवेटिव आंदोलन",
+      "वियतनामी कम्युनिस्ट और स्वतंत्रता आंदोलन",
+      "इतालवी फासीवाद"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: हो ची मिन्ह का संबंध किस राजनीतिक आंदोलन से था?",
+    "options": [
+      "जर्मन राजतंत्र",
+      "ब्रिटिश कंजरवेटिव आंदोलन",
+      "इतालवी फासीवाद",
+      "वियतनामी कम्युनिस्ट और स्वतंत्रता आंदोलन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "1954 की जिनेवा व्यवस्था का एक परिणाम क्या था?",
+    "options": [
+      "लाओस का जापान में विलय",
+      "वियतनाम का अस्थायी विभाजन",
+      "वियतनाम का फ्रांस में विलय",
+      "भारत का विभाजन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सही विकल्प चुनिए — 1954 की जिनेवा व्यवस्था का एक परिणाम क्या था?",
+    "options": [
+      "लाओस का जापान में विलय",
+      "वियतनाम का अस्थायी विभाजन",
+      "वियतनाम का फ्रांस में विलय",
+      "भारत का विभाजन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर बताइए: 1954 की जिनेवा व्यवस्था का एक परिणाम क्या था?",
+    "options": [
+      "वियतनाम का फ्रांस में विलय",
+      "लाओस का जापान में विलय",
+      "वियतनाम का अस्थायी विभाजन",
+      "भारत का विभाजन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इतिहास के इस तथ्य के आधार पर उत्तर दें: 1954 की जिनेवा व्यवस्था का एक परिणाम क्या था?",
+    "options": [
+      "वियतनाम का फ्रांस में विलय",
+      "वियतनाम का अस्थायी विभाजन",
+      "भारत का विभाजन",
+      "लाओस का जापान में विलय"
+    ],
+    "a": 1
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>

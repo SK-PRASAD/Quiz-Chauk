@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#e0e7ff">
+  <meta name="description" content="BSEB Class 10 study materials and quizzes on Quiz Chauk.">
+  <title>BSEB Class 10 | Quiz Chauk</title>
+  <link rel="icon" type="image/jpeg" href="../12th/assets/logo.jpg">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg-1: #e0e7ff;
+      --bg-2: #fce7f3;
+      --bg-3: #dbeafe;
+      --glass-bg: rgba(255, 255, 255, .35);
+      --glass-border: rgba(255, 255, 255, .6);
+      --text: #1e293b;
+      --text-soft: #475569;
+      --accent: #6366f1;
+      --accent-2: #ec4899;
+      --shadow: 0 20px 60px rgba(99, 102, 241, .25);
+      --blue-light: rgba(99, 102, 241, .12);
+      --selection: rgba(99, 102, 241, .13);
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg-1: #0f172a;
+      --bg-2: #1e1b4b;
+      --bg-3: #312e81;
+      --glass-bg: rgba(255, 255, 255, .06);
+      --glass-border: rgba(255, 255, 255, .12);
+      --text: #f1f5f9;
+      --text-soft: #cbd5e1;
+      --accent: #818cf8;
+      --accent-2: #f472b6;
+      --shadow: 0 20px 60px rgba(129, 140, 248, .3);
+      --blue-light: rgba(129, 140, 248, .16);
+      --selection: rgba(129, 140, 248, .2);
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; margin: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3));
+      background-size: 300% 300%;
+      animation: gradientShift 18s ease infinite;
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+    @keyframes gradientShift {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+    .blob {
+      position: fixed;
+      z-index: -1;
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      background: var(--accent);
+      filter: blur(65px);
+      opacity: .3;
+      pointer-events: none;
+    }
+    .blob.one { top: -110px; left: -100px; }
+    .blob.two { right: -120px; bottom: -100px; background: var(--accent-2); }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .topbar {
+      position: sticky;
+      z-index: 20;
+      top: 0;
+      border-bottom: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      box-shadow: 0 8px 28px rgba(30, 41, 59, .08);
+      backdrop-filter: blur(18px) saturate(160%);
+    }
+    .topbar-inner {
+      display: flex;
+      max-width: 1600px;
+      min-height: 76px;
+      align-items: center;
+      gap: 18px;
+      margin: 0 auto;
+      padding: 10px 24px;
+    }
+    .brand {
+      display: inline-flex;
+      flex: none;
+      align-items: center;
+      gap: 10px;
+      color: var(--accent);
+      font-size: 1.12rem;
+      font-weight: 850;
+      text-decoration: none;
+    }
+    .brand img {
+      width: 46px;
+      height: 46px;
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      background: #fff;
+      object-fit: cover;
+    }
+    .brand small {
+      display: block;
+      margin-top: 1px;
+      color: var(--text-soft);
+      font-size: .66rem;
+      letter-spacing: .08em;
+    }
+    .subject-nav {
+      display: flex;
+      min-width: 0;
+      flex: 1;
+      align-items: center;
+      gap: 5px;
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+    .subject-btn, .mobile-menu, .theme-toggle, .sidebar-close {
+      border: 1px solid var(--glass-border);
+      border-radius: 9px;
+      background: var(--glass-bg);
+      color: var(--text);
+    }
+    .subject-btn {
+      flex: none;
+      padding: 9px 11px;
+      font-size: .86rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .subject-btn:hover, .subject-btn.active {
+      background: var(--blue-light);
+      color: var(--accent);
+    }
+    .theme-toggle {
+      width: 48px;
+      height: 38px;
+      flex: none;
+      font-size: 1rem;
+    }
+    .mobile-menu { display: none; padding: 8px 10px; }
+    .page {
+      display: flex;
+      width: 100%;
+      flex: 1;
+      flex-direction: column;
+      max-width: 1600px;
+      min-height: 0;
+      margin: 0 auto;
+      padding: 14px 20px;
+    }
+    .workspace {
+      display: grid;
+      flex: 1;
+      min-height: 480px;
+      grid-template-columns: minmax(270px, 310px) minmax(0, 1fr);
+      gap: 17px;
+    }
+    .sidebar, .preview {
+      min-width: 0;
+      overflow: hidden;
+      border: 1px solid var(--glass-border);
+      border-radius: 15px;
+      background: var(--glass-bg);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px) saturate(160%);
+    }
+    .sidebar { display: flex; min-height: 0; flex-direction: column; }
+    .sidebar-head { padding: 18px 17px 14px; border-bottom: 1px solid var(--glass-border); }
+    .sidebar-title-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 11px; }
+    .sidebar-head h2 { margin: 0; color: var(--accent); font-size: 1rem; }
+    .sidebar-close { display: none; width: 34px; height: 34px; font-size: 1.35rem; }
+    .search {
+      width: 100%;
+      min-height: 42px;
+      padding: 9px 12px;
+      border: 1px solid var(--glass-border);
+      border-radius: 9px;
+      background: var(--glass-bg);
+      color: var(--text);
+    }
+    .search::placeholder { color: var(--text-soft); opacity: .8; }
+    .folder-list { flex: 1; min-height: 0; overflow: auto; padding: 12px; }
+    .folder { overflow: hidden; margin-bottom: 9px; border: 1px solid var(--glass-border); border-radius: 10px; }
+    .folder-toggle {
+      display: flex;
+      width: 100%;
+      min-height: 46px;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 12px;
+      border: 0;
+      background: var(--glass-bg);
+      color: var(--text);
+      text-align: left;
+    }
+    .folder-toggle:hover, .folder.open .folder-toggle { background: var(--blue-light); color: var(--accent); }
+    .folder-name { font-size: .9rem; font-weight: 780; }
+    .folder-count { flex: none; margin-left: auto; color: var(--text-soft); font-size: .74rem; white-space: nowrap; }
+    .folder-arrow { color: var(--text-soft); font-size: 1.15rem; transition: transform .18s ease; }
+    .folder.open .folder-arrow { transform: rotate(90deg); }
+    .quiz-items { display: none; padding: 5px; }
+    .folder.open .quiz-items { display: block; }
+    .quiz-item {
+      display: flex;
+      width: 100%;
+      min-height: 39px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-soft);
+      font-size: .87rem;
+      text-align: left;
+    }
+    .quiz-item::after { flex: none; color: var(--text-soft); content: "→"; }
+    .quiz-item:hover, .quiz-item.active { background: var(--selection); color: var(--accent); }
+    .quiz-item.active { font-weight: 750; }
+    .empty { padding: 23px 15px; color: var(--text-soft); font-size: .88rem; text-align: center; }
+    .preview { position: relative; display: flex; min-height: 0; flex-direction: column; }
+    .preview-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
+    .preview-placeholder {
+      display: grid;
+      min-height: 100%;
+      place-content: center;
+      padding: 24px;
+      color: var(--text-soft);
+      text-align: center;
+    }
+    .preview-placeholder h1 { margin: 0 0 8px; color: var(--accent); font-size: clamp(1.5rem, 3vw, 2.2rem); }
+    .backdrop { display: none; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    @media (max-width: 1080px) {
+      .topbar-inner { gap: 10px; padding-right: 16px; padding-left: 16px; }
+      .brand { font-size: 1rem; }
+      .brand img { width: 40px; height: 40px; }
+      .subject-btn { padding: 8px; font-size: .8rem; }
+      .workspace { grid-template-columns: minmax(245px, 285px) minmax(0, 1fr); }
+    }
+    @media (max-width: 760px) {
+      .topbar-inner { flex-wrap: wrap; min-height: 0; }
+      .brand { flex: 1; }
+      .mobile-menu { display: inline-flex; align-items: center; gap: 7px; }
+      .subject-nav { order: 4; width: 100%; flex-basis: 100%; }
+      .page { padding: 10px 14px; }
+      .workspace { display: flex; height: calc(100dvh - 160px); min-height: 400px; flex-direction: column; }
+      .sidebar {
+        position: fixed;
+        z-index: 40;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: min(88vw, 360px);
+        height: 100dvh;
+        border-radius: 0 16px 16px 0;
+        transform: translateX(-105%);
+        transition: transform .22s ease;
+      }
+      .sidebar.show { transform: translateX(0); }
+      .sidebar-close { display: inline-flex; align-items: center; justify-content: center; }
+      .backdrop.show { position: fixed; z-index: 35; inset: 0; display: block; background: rgba(13, 27, 48, .45); }
+      .preview { flex: 1; }
+    }
+    @media (max-width: 460px) {
+      .topbar-inner { gap: 8px; padding: 9px 12px; }
+      .brand img { width: 36px; height: 36px; }
+      .subject-btn { padding: 7px 8px; font-size: .76rem; }
+      .page { padding: 8px 10px; }
+      .workspace { height: calc(100dvh - 170px); min-height: 380px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="blob one" aria-hidden="true"></div>
+  <div class="blob two" aria-hidden="true"></div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="../index.html" aria-label="Quiz Chauk home">
+        <img src="../12th/assets/logo.jpg" alt="Quiz Chauk logo">
+        <span>Quiz Chauk<small>BSEB CLASS 10</small></span>
+      </a>
+      <button class="mobile-menu" id="menuBtn" type="button" aria-expanded="false" aria-controls="sidebar">
+        <span aria-hidden="true">☰</span> Subjects &amp; chapters
+      </button>
+      <nav class="subject-nav" id="subjectNav" aria-label="Class 10 subjects"></nav>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark theme" aria-pressed="false">🌙</button>
+    </div>
+  </header>
+  <main class="page">
+    <div class="workspace">
+      <aside class="sidebar" id="sidebar" aria-label="Class 10 subjects and chapters">
+        <div class="sidebar-head">
+          <div class="sidebar-title-row">
+            <h2 id="sidebarTitle">Select a subject</h2>
+            <button class="sidebar-close" id="closeSidebarBtn" type="button" aria-label="Close subject list">×</button>
+          </div>
+          <input class="search" id="quizSearch" type="search" placeholder="Search chapters..." autocomplete="off" aria-label="Search all chapters">
+        </div>
+        <div class="folder-list" id="folderList"></div>
+      </aside>
+      <div class="backdrop" id="backdrop"></div>
+      <section class="preview" aria-label="Selected chapter">
+        <div id="previewContent" class="preview-placeholder">
+          <div>
+            <h1>BSEB Class 10</h1>
+            <p>Choose a subject and chapter to open its study material.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script>
+    "use strict";
+
+    const sections = [
+      { subject: "English", heading: "Stories", path: "Class10_English/Story", files: [
+        "01-the-pace-for-living.html", "02-me-and-the-ecology-bit.html", "03-gillu.html",
+        "04-what-is-wrong-with-indian-films.html", "05-acceptance-speech.html",
+        "06-once-upon-a-time.html", "07-the-unity-of-indian-culture.html", "08-little-girls-wiser-than-men.html"
+      ]},
+      { subject: "English", heading: "Poems", path: "Class10_English/Poem", files: [
+        "09-god-made-the-country.html", "10-ode-on-solitude.html", "11-polythene-bag.html",
+        "12-thinner-than-a-crescent.html", "13-the-empty-heart.html", "14-koel.html",
+        "15-the-sleeping-porter.html", "16-martha.html"
+      ]},
+      { subject: "English", heading: "Supplementary", path: "Class10_English/Supplementary", files: [
+        "17-january-night.html", "18-allergy.html", "19-the-bet.html", "20-quality.html",
+        "21-sun-and-moon.html", "22-two-horizons.html", "23-love-defiled.html"
+      ]},
+      { subject: "Hindi", heading: "Gadh-Khand", path: "Class10_Hindi/Gadh-Khand", files: [
+        "01_shram_vibhajan_aur_jati_pratha.html", "02_vish_ke_dant.html",
+        "03_bharat_se_ham_kya_seekhen.html", "04_nakhun_kyon_badhte_hain.html",
+        "05_nagari_lipi.html", "06_bahadur.html", "07_parampara_ka_mulyankan.html",
+        "08_jit_jit_main_nirakhat_hoon.html", "09_avinyon.html", "10_machhli.html",
+        "11_naubatkhane_mein_ibadat.html", "12_shiksha_aur_sanskriti.html"
+      ]},
+      { subject: "Hindi", heading: "Kavya-Khand", path: "Class10_Hindi/Kavya-Khand", files: [
+        "13_ram_binu_birathe_jagi_janma.html", "14_prem_ayani_shri_radhika.html",
+        "15_ati_sudhe_saneh.html", "16_swadeshi.html", "17_bharatmata.html",
+        "18_jantantra_ka_janm.html", "19_hiroshima.html", "20_ek_vriksh_ki_hatya.html",
+        "21_hamari_neend.html", "22_akshar_gyan.html", "23_lautkar_aaunga_phir.html",
+        "24_mere_bina_tum_prabhu.html"
+      ]},
+      { subject: "Hindi", heading: "Varnika", path: "Class10_Hindi/Varnika", files: [
+        "25_dahi_wali_mangamma.html", "26_dahte_vishwas.html", "27_maa.html",
+        "28_nagar.html", "29_dharti_kab_tak_ghumegi.html"
+      ]},
+      { subject: "Geography", heading: "Chapters", path: "Class10_Geography", files: [
+        "01-bharat-sansadhan-evam-upyog.html", "02-krishi.html", "03-nirman-udyog.html",
+        "04-parivahan-sanchar-vyapar.html", "05-bihar-krishi-evam-van-sansadhan.html",
+        "06-manchitra-adhyayan-uchchavach-nirupan.html"
+      ]},
+      { subject: "History", heading: "Chapters", path: "Class10_History", files: [
+        "01-europe-nationalism.html", "02-socialism-communism.html",
+        "03-indo-china-nationalist-movement.html", "04-nationalism-india.html",
+        "05-economy-livelihood.html", "06-urbanisation-urban-life.html",
+        "07-trade-globalisation.html", "08-press-culture-nationalism.html"
+      ]},
+      { subject: "Political Science", heading: "Chapters", path: "Class10_PoliticalScience", files: [
+        "01-loktantra-mein-satta-ki-sajhedari.html", "02-satta-mein-sajhedari-ki-karyapranali.html",
+        "03-loktantra-mein-pratispardha-evam-sangharsh.html", "04-loktantra-ki-uplabdhiyan.html",
+        "05-loktantra-ki-chunautiyan.html"
+      ]},
+      { subject: "Economics", heading: "Chapters", path: "Class10_Economics", files: [
+        "01-01-अर्थव्यवस्था-विकास-का-इतिहास.html", "02-02-राज्य-एवं-राष्ट्र-की-आय.html",
+        "03-03-मुद्रा-बचत-एवं-साख.html", "04-04-हमारी-वित्तीय-संस्थाएँ.html",
+        "05-05-रोजगार-एवं-सेवाएँ.html", "06-06-वैश्वीकरण.html",
+        "07-07-उपभोक्ता-जागरण-एवं-संरक्षण.html"
+      ]},
+      { subject: "Biology", heading: "Chapters", path: "Class10_Biology", files: [
+        "01-01-जैव-प्रक्रम.html", "02-02-नियंत्रण-एवं-समन्वय.html",
+        "03-03-जीव-जनन.html", "04-04-आनुवंशिकता-जैव-विकास.html",
+        "05-05-हमारा-पर्यावरण.html", "06-06-प्राकृतिक-संसाधन-प्रबंधन.html"
+      ]},
+      { subject: "Chemistry", heading: "Chapters", path: "Class10_Chemistry", files: [
+        "01-rasayanik-abhikriyaen-samikaran.html", "02-amla-ksharak-lavan.html",
+        "03-dhatu-adhatu.html", "04-carbon-aur-uske-yaugik.html",
+        "05-tatvon-ka-aavart-vargikaran.html"
+      ]},
+      { subject: "Physics", heading: "Chapters", path: "Class10_Physics", files: [
+        "01-prakash-paravartan-apvartan.html", "02-manav-netra-rangbiranga-sansar.html",
+        "03-vidyut.html", "04-vidyut-dhara-chumbakiya-prabhav.html", "05-urja-ke-srot.html"
+      ]},
+      { subject: "Disaster Management", heading: "Objective Quiz", path: "Class10_Aapda_Prabandhan", files: [
+        "01-aapda-prabandhan-70-objective.html"
+      ]},
+      { subject: "Vyakaran", heading: "Hindi Grammar (Class 12)", path: "../12th/Vyakaran", files: [
+        "new_1.Varn.html", "new_2.Shabd.html", "new_3.Sangya.html", "new_4.Sarvanam.html",
+        "new_5.kriya.html", "new_6. Visheshy-Visheshan .html", "new_7. Kal.html",
+        "new_8.karak.html", "new_9. Vaky.html", "new_10.padbandh.html", "new_11.ling.html",
+        "new_12.Vachan.html", "new_13. Sandhi-Vichchhed .html", "new_14.Samas.html",
+        "new_15. Upsarg.html", "new_16.Pratyay.html", "new_20. Muhavare.html"
+      ]}
+    ];
+    const subjectOrder = [
+      "English", "Hindi", "Geography", "History", "Political Science", "Economics",
+      "Biology", "Chemistry", "Physics", "Disaster Management", "Vyakaran"
+    ];
+    const subjectNav = document.getElementById("subjectNav");
+    const folderList = document.getElementById("folderList");
+    const sidebar = document.getElementById("sidebar");
+    const closeSidebarButton = document.getElementById("closeSidebarBtn");
+    const backdrop = document.getElementById("backdrop");
+    const search = document.getElementById("quizSearch");
+    const menuButton = document.getElementById("menuBtn");
+    const themeToggle = document.getElementById("themeToggle");
+    let currentSubject = "";
+
+    themeToggle.addEventListener("click", () => {
+      const dark = document.documentElement.dataset.theme !== "dark";
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      themeToggle.setAttribute("aria-pressed", String(dark));
+      themeToggle.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+      themeToggle.textContent = dark ? "☀️" : "🌙";
+      document.querySelector('meta[name="theme-color"]').content = dark ? "#0f172a" : "#e0e7ff";
+    });
+
+    function closeSidebar() {
+      sidebar.classList.remove("show");
+      backdrop.classList.remove("show");
+      menuButton.setAttribute("aria-expanded", "false");
+    }
+
+    function selectSubject(subject) {
+      currentSubject = subject;
+      document.getElementById("sidebarTitle").textContent = subject + " chapters";
+      search.setAttribute("aria-label", "Search " + subject + " chapters");
+      search.placeholder = "Search " + subject + " chapters...";
+      search.value = "";
+      subjectNav.querySelectorAll(".subject-btn").forEach((button) => {
+        const selected = button.dataset.subject === subject;
+        button.classList.toggle("active", selected);
+        button.setAttribute("aria-pressed", String(selected));
+      });
+      renderFolders();
+      if (window.innerWidth <= 760) {
+        sidebar.classList.add("show");
+        backdrop.classList.add("show");
+        menuButton.setAttribute("aria-expanded", "true");
+      }
+    }
+
+    function chapterTitle(file) {
+      const name = file.replace(/\.html$/i, "");
+      if (name.startsWith("new_")) return name.replace(/^new_(\d+)\.\s*/, "$1. ").trim();
+      return name.replace(/^\d+[-_. ]*/, "").replace(/[-_]+/g, " ");
+    }
+
+    function renderFolders() {
+      const query = search.value.trim().toLocaleLowerCase();
+      const visibleSections = sections.filter((section) => !currentSubject || section.subject === currentSubject);
+      folderList.replaceChildren();
+      let totalMatches = 0;
+
+      visibleSections.forEach((section, index) => {
+        const links = section.files.map((file) => ({ file, title: chapterTitle(file) }));
+        const matches = links.filter((link) => {
+          const searchText = (section.subject + " " + section.heading + " " + link.title).toLocaleLowerCase();
+          return !query || searchText.includes(query);
+        });
+        if (!matches.length) return;
+        totalMatches += matches.length;
+
+        const folder = document.createElement("section");
+        folder.className = "folder";
+        const folderId = "chapter-items-" + index;
+        const toggle = document.createElement("button");
+        toggle.className = "folder-toggle";
+        toggle.type = "button";
+        toggle.setAttribute("aria-expanded", String(Boolean(query)));
+        toggle.setAttribute("aria-controls", folderId);
+        const name = document.createElement("span");
+        name.className = "folder-name";
+        name.textContent = section.heading;
+        const count = document.createElement("span");
+        count.className = "folder-count";
+        count.textContent = matches.length + (matches.length === 1 ? " chapter" : " chapters");
+        const arrow = document.createElement("span");
+        arrow.className = "folder-arrow";
+        arrow.setAttribute("aria-hidden", "true");
+        arrow.textContent = "›";
+        toggle.append(name, count, arrow);
+
+        const items = document.createElement("div");
+        items.className = "quiz-items";
+        items.id = folderId;
+        matches.forEach((link) => {
+          const button = document.createElement("button");
+          button.className = "quiz-item";
+          button.type = "button";
+          button.textContent = link.title;
+          button.addEventListener("click", () => openChapter(section, link, button));
+          items.appendChild(button);
+        });
+        toggle.addEventListener("click", () => {
+          const isOpen = folder.classList.toggle("open");
+          toggle.setAttribute("aria-expanded", String(isOpen));
+        });
+        if (query) folder.classList.add("open");
+        folder.append(toggle, items);
+        folderList.appendChild(folder);
+      });
+
+      if (!totalMatches) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "No chapters match that search. Try another subject or search term.";
+        folderList.appendChild(empty);
+      }
+    }
+
+    function openChapter(section, link, button) {
+      folderList.querySelectorAll(".quiz-item").forEach((item) => item.classList.remove("active"));
+      button.classList.add("active");
+      const frame = document.createElement("iframe");
+      frame.className = "preview-frame";
+      frame.title = section.subject + " " + link.title;
+      frame.src = section.path + "/" + link.file;
+      document.getElementById("previewContent").replaceWith(frame);
+      frame.id = "previewContent";
+      frame.classList.add("preview-frame");
+      if (window.innerWidth <= 760) closeSidebar();
+    }
+
+    subjectOrder.forEach((subject) => {
+      const button = document.createElement("button");
+      button.className = "subject-btn";
+      button.type = "button";
+      button.dataset.subject = subject;
+      button.textContent = subject;
+      button.setAttribute("aria-pressed", "false");
+      button.addEventListener("click", () => selectSubject(subject));
+      subjectNav.appendChild(button);
+    });
+    search.addEventListener("input", renderFolders);
+    menuButton.addEventListener("click", () => {
+      const isOpen = sidebar.classList.toggle("show");
+      backdrop.classList.toggle("show", isOpen);
+      menuButton.setAttribute("aria-expanded", String(isOpen));
+    });
+    closeSidebarButton.addEventListener("click", closeSidebar);
+    backdrop.addEventListener("click", closeSidebar);
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeSidebar();
+    });
+  </script>
+</body>
+</html>

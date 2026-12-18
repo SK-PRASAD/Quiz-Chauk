@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk - जीव जनन कैसे करते हैं?</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">प्रश्न 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "DNA की प्रतिकृति और कोशिका विभाजन",
+    "options": [
+      "जनन के दौरान आनुवंशिक सूचना अगली पीढ़ी तक कैसे पहुँचती है?",
+      "केवल भोजन से",
+      "केवल श्वसन से",
+      "केवल उत्सर्जन से"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: DNA की प्रतिकृति और कोशिका विभाजन",
+    "options": [
+      "केवल भोजन से",
+      "केवल श्वसन से",
+      "केवल उत्सर्जन से",
+      "जनन के दौरान आनुवंशिक सूचना अगली पीढ़ी तक कैसे पहुँचती है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? DNA की प्रतिकृति और कोशिका विभाजन",
+    "options": [
+      "केवल श्वसन से",
+      "केवल उत्सर्जन से",
+      "जनन के दौरान आनुवंशिक सूचना अगली पीढ़ी तक कैसे पहुँचती है?",
+      "केवल भोजन से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? DNA की प्रतिकृति और कोशिका विभाजन",
+    "options": [
+      "केवल उत्सर्जन से",
+      "जनन के दौरान आनुवंशिक सूचना अगली पीढ़ी तक कैसे पहुँचती है?",
+      "केवल भोजन से",
+      "केवल श्वसन से"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अलैंगिक जनन",
+    "options": [
+      "जिस जनन में सामान्यतः एक ही जनक भाग लेता है, वह क्या कहलाता है?",
+      "लैंगिक जनन",
+      "परागण",
+      "निषेचन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: अलैंगिक जनन",
+    "options": [
+      "लैंगिक जनन",
+      "परागण",
+      "निषेचन",
+      "जिस जनन में सामान्यतः एक ही जनक भाग लेता है, वह क्या कहलाता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? अलैंगिक जनन",
+    "options": [
+      "परागण",
+      "निषेचन",
+      "जिस जनन में सामान्यतः एक ही जनक भाग लेता है, वह क्या कहलाता है?",
+      "लैंगिक जनन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? अलैंगिक जनन",
+    "options": [
+      "निषेचन",
+      "जिस जनन में सामान्यतः एक ही जनक भाग लेता है, वह क्या कहलाता है?",
+      "लैंगिक जनन",
+      "परागण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "द्विखंडन",
+    "options": [
+      "अमीबा में सामान्य अलैंगिक जनन की विधि क्या है?",
+      "मुकुलन",
+      "बीजाणु निर्माण",
+      "खंडन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: द्विखंडन",
+    "options": [
+      "मुकुलन",
+      "बीजाणु निर्माण",
+      "खंडन",
+      "अमीबा में सामान्य अलैंगिक जनन की विधि क्या है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? द्विखंडन",
+    "options": [
+      "बीजाणु निर्माण",
+      "खंडन",
+      "अमीबा में सामान्य अलैंगिक जनन की विधि क्या है?",
+      "मुकुलन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? द्विखंडन",
+    "options": [
+      "खंडन",
+      "अमीबा में सामान्य अलैंगिक जनन की विधि क्या है?",
+      "मुकुलन",
+      "बीजाणु निर्माण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "मुकुलन",
+    "options": [
+      "यीस्ट में अलैंगिक जनन की सामान्य विधि कौन-सी है?",
+      "द्विखंडन",
+      "परागण",
+      "निषेचन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: मुकुलन",
+    "options": [
+      "द्विखंडन",
+      "परागण",
+      "निषेचन",
+      "यीस्ट में अलैंगिक जनन की सामान्य विधि कौन-सी है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? मुकुलन",
+    "options": [
+      "परागण",
+      "निषेचन",
+      "यीस्ट में अलैंगिक जनन की सामान्य विधि कौन-सी है?",
+      "द्विखंडन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? मुकुलन",
+    "options": [
+      "निषेचन",
+      "यीस्ट में अलैंगिक जनन की सामान्य विधि कौन-सी है?",
+      "द्विखंडन",
+      "परागण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "खंडन",
+    "options": [
+      "स्पाइरोगाइरा में जनन की सामान्य विधि क्या है?",
+      "मुकुलन",
+      "बीजाणु निर्माण",
+      "कलम लगाना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: खंडन",
+    "options": [
+      "मुकुलन",
+      "बीजाणु निर्माण",
+      "कलम लगाना",
+      "स्पाइरोगाइरा में जनन की सामान्य विधि क्या है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? खंडन",
+    "options": [
+      "बीजाणु निर्माण",
+      "कलम लगाना",
+      "स्पाइरोगाइरा में जनन की सामान्य विधि क्या है?",
+      "मुकुलन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? खंडन",
+    "options": [
+      "कलम लगाना",
+      "स्पाइरोगाइरा में जनन की सामान्य विधि क्या है?",
+      "मुकुलन",
+      "बीजाणु निर्माण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "बीजाणु निर्माण",
+    "options": [
+      "राइजोपस में अलैंगिक जनन किसके द्वारा होता है?",
+      "अंडाणु",
+      "परागकण",
+      "मुकुल"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: बीजाणु निर्माण",
+    "options": [
+      "अंडाणु",
+      "परागकण",
+      "मुकुल",
+      "राइजोपस में अलैंगिक जनन किसके द्वारा होता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? बीजाणु निर्माण",
+    "options": [
+      "परागकण",
+      "मुकुल",
+      "राइजोपस में अलैंगिक जनन किसके द्वारा होता है?",
+      "अंडाणु"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? बीजाणु निर्माण",
+    "options": [
+      "मुकुल",
+      "राइजोपस में अलैंगिक जनन किसके द्वारा होता है?",
+      "अंडाणु",
+      "परागकण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पुनर्जनन",
+    "options": [
+      "प्लैनaria में शरीर के टुकड़े से नया जीव बनने की क्षमता क्या कहलाती है?",
+      "परागण",
+      "निषेचन",
+      "वाष्पोत्सर्जन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: पुनर्जनन",
+    "options": [
+      "परागण",
+      "निषेचन",
+      "वाष्पोत्सर्जन",
+      "प्लैनaria में शरीर के टुकड़े से नया जीव बनने की क्षमता क्या कहलाती है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? पुनर्जनन",
+    "options": [
+      "निषेचन",
+      "वाष्पोत्सर्जन",
+      "प्लैनaria में शरीर के टुकड़े से नया जीव बनने की क्षमता क्या कहलाती है?",
+      "परागण"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? पुनर्जनन",
+    "options": [
+      "वाष्पोत्सर्जन",
+      "प्लैनaria में शरीर के टुकड़े से नया जीव बनने की क्षमता क्या कहलाती है?",
+      "परागण",
+      "निषेचन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "वनस्पतिक प्रवर्धन",
+    "options": [
+      "आलू में नया पौधा सामान्यतः किस विधि से उगाया जाता है?",
+      "बीजाणु निर्माण",
+      "द्विखंडन",
+      "निषेचन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: वनस्पतिक प्रवर्धन",
+    "options": [
+      "बीजाणु निर्माण",
+      "द्विखंडन",
+      "निषेचन",
+      "आलू में नया पौधा सामान्यतः किस विधि से उगाया जाता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? वनस्पतिक प्रवर्धन",
+    "options": [
+      "द्विखंडन",
+      "निषेचन",
+      "आलू में नया पौधा सामान्यतः किस विधि से उगाया जाता है?",
+      "बीजाणु निर्माण"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? वनस्पतिक प्रवर्धन",
+    "options": [
+      "निषेचन",
+      "आलू में नया पौधा सामान्यतः किस विधि से उगाया जाता है?",
+      "बीजाणु निर्माण",
+      "द्विखंडन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कंद",
+    "options": [
+      "आलू का कौन-सा भाग वनस्पतिक प्रवर्धन में सहायक होता है?",
+      "जड़ का रोम",
+      "पत्ती का रंध्र",
+      "फूल का परागकोष"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: कंद",
+    "options": [
+      "जड़ का रोम",
+      "पत्ती का रंध्र",
+      "फूल का परागकोष",
+      "आलू का कौन-सा भाग वनस्पतिक प्रवर्धन में सहायक होता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? कंद",
+    "options": [
+      "पत्ती का रंध्र",
+      "फूल का परागकोष",
+      "आलू का कौन-सा भाग वनस्पतिक प्रवर्धन में सहायक होता है?",
+      "जड़ का रोम"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? कंद",
+    "options": [
+      "फूल का परागकोष",
+      "आलू का कौन-सा भाग वनस्पतिक प्रवर्धन में सहायक होता है?",
+      "जड़ का रोम",
+      "पत्ती का रंध्र"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कलम",
+    "options": [
+      "गुलाब के पौधे का कृत्रिम वनस्पतिक प्रवर्धन किससे किया जा सकता है?",
+      "बीजाणु",
+      "द्विखंडन",
+      "परागण"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: कलम",
+    "options": [
+      "बीजाणु",
+      "द्विखंडन",
+      "परागण",
+      "गुलाब के पौधे का कृत्रिम वनस्पतिक प्रवर्धन किससे किया जा सकता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? कलम",
+    "options": [
+      "द्विखंडन",
+      "परागण",
+      "गुलाब के पौधे का कृत्रिम वनस्पतिक प्रवर्धन किससे किया जा सकता है?",
+      "बीजाणु"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? कलम",
+    "options": [
+      "परागण",
+      "गुलाब के पौधे का कृत्रिम वनस्पतिक प्रवर्धन किससे किया जा सकता है?",
+      "बीजाणु",
+      "द्विखंडन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "लैंगिक जनन",
+    "options": [
+      "नर और मादा युग्मकों के संलयन वाला जनन क्या कहलाता है?",
+      "अलैंगिक जनन",
+      "खंडन",
+      "मुकुलन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: लैंगिक जनन",
+    "options": [
+      "अलैंगिक जनन",
+      "खंडन",
+      "मुकुलन",
+      "नर और मादा युग्मकों के संलयन वाला जनन क्या कहलाता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? लैंगिक जनन",
+    "options": [
+      "खंडन",
+      "मुकुलन",
+      "नर और मादा युग्मकों के संलयन वाला जनन क्या कहलाता है?",
+      "अलैंगिक जनन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? लैंगिक जनन",
+    "options": [
+      "मुकुलन",
+      "नर और मादा युग्मकों के संलयन वाला जनन क्या कहलाता है?",
+      "अलैंगिक जनन",
+      "खंडन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परागण",
+    "options": [
+      "परागकण का परागकोष से वर्तिकाग्र तक पहुँचना क्या कहलाता है?",
+      "निषेचन",
+      "अंकुरण",
+      "बीजाणु निर्माण"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: परागण",
+    "options": [
+      "निषेचन",
+      "अंकुरण",
+      "बीजाणु निर्माण",
+      "परागकण का परागकोष से वर्तिकाग्र तक पहुँचना क्या कहलाता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? परागण",
+    "options": [
+      "अंकुरण",
+      "बीजाणु निर्माण",
+      "परागकण का परागकोष से वर्तिकाग्र तक पहुँचना क्या कहलाता है?",
+      "निषेचन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? परागण",
+    "options": [
+      "बीजाणु निर्माण",
+      "परागकण का परागकोष से वर्तिकाग्र तक पहुँचना क्या कहलाता है?",
+      "निषेचन",
+      "अंकुरण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "वर्तिकाग्र",
+    "options": [
+      "फूल का वह भाग जहाँ परागकण पहुँचते हैं, क्या कहलाता है?",
+      "अंडाशय",
+      "पुंकेसर",
+      "दल"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: वर्तिकाग्र",
+    "options": [
+      "अंडाशय",
+      "पुंकेसर",
+      "दल",
+      "फूल का वह भाग जहाँ परागकण पहुँचते हैं, क्या कहलाता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? वर्तिकाग्र",
+    "options": [
+      "पुंकेसर",
+      "दल",
+      "फूल का वह भाग जहाँ परागकण पहुँचते हैं, क्या कहलाता है?",
+      "अंडाशय"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? वर्तिकाग्र",
+    "options": [
+      "दल",
+      "फूल का वह भाग जहाँ परागकण पहुँचते हैं, क्या कहलाता है?",
+      "अंडाशय",
+      "पुंकेसर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परागनलिका",
+    "options": [
+      "परागकण से नर युग्मक को बीजांड तक पहुँचाने वाली संरचना क्या है?",
+      "जाइलम",
+      "फ्लोएम",
+      "मूलांकुर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: परागनलिका",
+    "options": [
+      "जाइलम",
+      "फ्लोएम",
+      "मूलांकुर",
+      "परागकण से नर युग्मक को बीजांड तक पहुँचाने वाली संरचना क्या है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? परागनलिका",
+    "options": [
+      "फ्लोएम",
+      "मूलांकुर",
+      "परागकण से नर युग्मक को बीजांड तक पहुँचाने वाली संरचना क्या है?",
+      "जाइलम"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? परागनलिका",
+    "options": [
+      "मूलांकुर",
+      "परागकण से नर युग्मक को बीजांड तक पहुँचाने वाली संरचना क्या है?",
+      "जाइलम",
+      "फ्लोएम"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निषेचन",
+    "options": [
+      "नर और मादा युग्मकों के संलयन की प्रक्रिया क्या है?",
+      "परागण",
+      "अंकुरण",
+      "वाष्पोत्सर्जन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: निषेचन",
+    "options": [
+      "परागण",
+      "अंकुरण",
+      "वाष्पोत्सर्जन",
+      "नर और मादा युग्मकों के संलयन की प्रक्रिया क्या है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? निषेचन",
+    "options": [
+      "अंकुरण",
+      "वाष्पोत्सर्जन",
+      "नर और मादा युग्मकों के संलयन की प्रक्रिया क्या है?",
+      "परागण"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? निषेचन",
+    "options": [
+      "वाष्पोत्सर्जन",
+      "नर और मादा युग्मकों के संलयन की प्रक्रिया क्या है?",
+      "परागण",
+      "अंकुरण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "युग्मनज",
+    "options": [
+      "निषेचन के बाद बनने वाली पहली कोशिका क्या कहलाती है?",
+      "बीजाणु",
+      "परागकण",
+      "भ्रूणपोष"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: युग्मनज",
+    "options": [
+      "बीजाणु",
+      "परागकण",
+      "भ्रूणपोष",
+      "निषेचन के बाद बनने वाली पहली कोशिका क्या कहलाती है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? युग्मनज",
+    "options": [
+      "परागकण",
+      "भ्रूणपोष",
+      "निषेचन के बाद बनने वाली पहली कोशिका क्या कहलाती है?",
+      "बीजाणु"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? युग्मनज",
+    "options": [
+      "भ्रूणपोष",
+      "निषेचन के बाद बनने वाली पहली कोशिका क्या कहलाती है?",
+      "बीजाणु",
+      "परागकण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "बीजांड",
+    "options": [
+      "फूल के अंडाशय में कौन-सी संरचना होती है जिसमें मादा युग्मक होता है?",
+      "परागकोष",
+      "वर्तिकाग्र",
+      "दल"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: बीजांड",
+    "options": [
+      "परागकोष",
+      "वर्तिकाग्र",
+      "दल",
+      "फूल के अंडाशय में कौन-सी संरचना होती है जिसमें मादा युग्मक होता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? बीजांड",
+    "options": [
+      "वर्तिकाग्र",
+      "दल",
+      "फूल के अंडाशय में कौन-सी संरचना होती है जिसमें मादा युग्मक होता है?",
+      "परागकोष"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? बीजांड",
+    "options": [
+      "दल",
+      "फूल के अंडाशय में कौन-सी संरचना होती है जिसमें मादा युग्मक होता है?",
+      "परागकोष",
+      "वर्तिकाग्र"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अंडाशय",
+    "options": [
+      "निषेचन के बाद फूल का कौन-सा भाग फल में विकसित होता है?",
+      "वर्तिकाग्र",
+      "परागकोष",
+      "पुंकेसर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: अंडाशय",
+    "options": [
+      "वर्तिकाग्र",
+      "परागकोष",
+      "पुंकेसर",
+      "निषेचन के बाद फूल का कौन-सा भाग फल में विकसित होता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? अंडाशय",
+    "options": [
+      "परागकोष",
+      "पुंकेसर",
+      "निषेचन के बाद फूल का कौन-सा भाग फल में विकसित होता है?",
+      "वर्तिकाग्र"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? अंडाशय",
+    "options": [
+      "पुंकेसर",
+      "निषेचन के बाद फूल का कौन-सा भाग फल में विकसित होता है?",
+      "वर्तिकाग्र",
+      "परागकोष"
+    ],
+    "a": 1
+  },
+  {
+    "q": "बीजांड से बीज",
+    "options": [
+      "निषेचन के बाद बीजांड सामान्यतः किसमें बदलता है?",
+      "फल",
+      "पत्ती",
+      "जड़"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: बीजांड से बीज",
+    "options": [
+      "फल",
+      "पत्ती",
+      "जड़",
+      "निषेचन के बाद बीजांड सामान्यतः किसमें बदलता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? बीजांड से बीज",
+    "options": [
+      "पत्ती",
+      "जड़",
+      "निषेचन के बाद बीजांड सामान्यतः किसमें बदलता है?",
+      "फल"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? बीजांड से बीज",
+    "options": [
+      "जड़",
+      "निषेचन के बाद बीजांड सामान्यतः किसमें बदलता है?",
+      "फल",
+      "पत्ती"
+    ],
+    "a": 1
+  },
+  {
+    "q": "वृषण",
+    "options": [
+      "मानव पुरुष में शुक्राणु कहाँ बनते हैं?",
+      "अंडाशय",
+      "गर्भाशय",
+      "प्रोस्टेट"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: वृषण",
+    "options": [
+      "अंडाशय",
+      "गर्भाशय",
+      "प्रोस्टेट",
+      "मानव पुरुष में शुक्राणु कहाँ बनते हैं?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? वृषण",
+    "options": [
+      "गर्भाशय",
+      "प्रोस्टेट",
+      "मानव पुरुष में शुक्राणु कहाँ बनते हैं?",
+      "अंडाशय"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? वृषण",
+    "options": [
+      "प्रोस्टेट",
+      "मानव पुरुष में शुक्राणु कहाँ बनते हैं?",
+      "अंडाशय",
+      "गर्भाशय"
+    ],
+    "a": 1
+  },
+  {
+    "q": "शुक्राणु",
+    "options": [
+      "पुरुष जनन कोशिका क्या कहलाती है?",
+      "अंडाणु",
+      "युग्मनज",
+      "भ्रूण"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: शुक्राणु",
+    "options": [
+      "अंडाणु",
+      "युग्मनज",
+      "भ्रूण",
+      "पुरुष जनन कोशिका क्या कहलाती है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? शुक्राणु",
+    "options": [
+      "युग्मनज",
+      "भ्रूण",
+      "पुरुष जनन कोशिका क्या कहलाती है?",
+      "अंडाणु"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? शुक्राणु",
+    "options": [
+      "भ्रूण",
+      "पुरुष जनन कोशिका क्या कहलाती है?",
+      "अंडाणु",
+      "युग्मनज"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अंडाशय",
+    "options": [
+      "मानव स्त्री में अंडाणु का निर्माण कहाँ होता है?",
+      "गर्भाशय",
+      "योनि",
+      "अंडवाहिनी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: अंडाशय",
+    "options": [
+      "गर्भाशय",
+      "योनि",
+      "अंडवाहिनी",
+      "मानव स्त्री में अंडाणु का निर्माण कहाँ होता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? अंडाशय",
+    "options": [
+      "योनि",
+      "अंडवाहिनी",
+      "मानव स्त्री में अंडाणु का निर्माण कहाँ होता है?",
+      "गर्भाशय"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? अंडाशय",
+    "options": [
+      "अंडवाहिनी",
+      "मानव स्त्री में अंडाणु का निर्माण कहाँ होता है?",
+      "गर्भाशय",
+      "योनि"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अंडवाहिनी",
+    "options": [
+      "मानव स्त्री में निषेचन सामान्यतः कहाँ होता है?",
+      "गर्भाशय",
+      "योनि",
+      "अंडाशय"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: अंडवाहिनी",
+    "options": [
+      "गर्भाशय",
+      "योनि",
+      "अंडाशय",
+      "मानव स्त्री में निषेचन सामान्यतः कहाँ होता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? अंडवाहिनी",
+    "options": [
+      "योनि",
+      "अंडाशय",
+      "मानव स्त्री में निषेचन सामान्यतः कहाँ होता है?",
+      "गर्भाशय"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? अंडवाहिनी",
+    "options": [
+      "अंडाशय",
+      "मानव स्त्री में निषेचन सामान्यतः कहाँ होता है?",
+      "गर्भाशय",
+      "योनि"
+    ],
+    "a": 1
+  },
+  {
+    "q": "गर्भाशय",
+    "options": [
+      "भ्रूण का विकास सामान्यतः किस अंग में होता है?",
+      "अंडवाहिनी",
+      "अंडाशय",
+      "मूत्राशय"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: गर्भाशय",
+    "options": [
+      "अंडवाहिनी",
+      "अंडाशय",
+      "मूत्राशय",
+      "भ्रूण का विकास सामान्यतः किस अंग में होता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? गर्भाशय",
+    "options": [
+      "अंडाशय",
+      "मूत्राशय",
+      "भ्रूण का विकास सामान्यतः किस अंग में होता है?",
+      "अंडवाहिनी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? गर्भाशय",
+    "options": [
+      "मूत्राशय",
+      "भ्रूण का विकास सामान्यतः किस अंग में होता है?",
+      "अंडवाहिनी",
+      "अंडाशय"
+    ],
+    "a": 1
+  },
+  {
+    "q": "प्लेसेंटा",
+    "options": [
+      "माता और भ्रूण के बीच पोषक पदार्थों तथा गैसों का आदान-प्रदान किससे होता है?",
+      "अग्न्याशय",
+      "यकृत",
+      "फेफड़ा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही उत्तर चुनिए: प्लेसेंटा",
+    "options": [
+      "अग्न्याशय",
+      "यकृत",
+      "फेफड़ा",
+      "माता और भ्रूण के बीच पोषक पदार्थों तथा गैसों का आदान-प्रदान किससे होता है?"
+    ],
+    "a": 3
+  },
+  {
+    "q": "किस विकल्प से संबंधित यह तथ्य सही है? प्लेसेंटा",
+    "options": [
+      "यकृत",
+      "फेफड़ा",
+      "माता और भ्रूण के बीच पोषक पदार्थों तथा गैसों का आदान-प्रदान किससे होता है?",
+      "अग्न्याशय"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस प्रश्न का सही विकल्प कौन-सा है? प्लेसेंटा",
+    "options": [
+      "फेफड़ा",
+      "माता और भ्रूण के बीच पोषक पदार्थों तथा गैसों का आदान-प्रदान किससे होता है?",
+      "अग्न्याशय",
+      "यकृत"
+    ],
+    "a": 1
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+</body>
+</html>
