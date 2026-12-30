@@ -189,6 +189,8 @@
     .search::placeholder { color: var(--text-soft); opacity: .8; }
     .folder-list { flex: 1; min-height: 0; overflow: auto; padding: 12px; }
     .folder { overflow: hidden; margin-bottom: 9px; border: 1px solid var(--glass-border); border-radius: 10px; }
+    .folder { background: linear-gradient(145deg, rgba(255, 255, 255, .16), transparent 70%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 5px 14px rgba(30, 41, 59, .05); transition: border-color .18s ease, box-shadow .18s ease; }
+    .folder.open { border-color: var(--accent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 7px 18px rgba(30, 41, 59, .09); }
     .folder-toggle {
       display: flex;
       width: 100%;
@@ -200,6 +202,7 @@
       background: var(--glass-bg);
       color: var(--text);
       text-align: left;
+      font-weight: 700;
     }
     .folder-toggle:hover, .folder.open .folder-toggle { background: var(--blue-light); color: var(--accent); }
     .folder-name { font-size: .9rem; font-weight: 780; }
@@ -226,6 +229,7 @@
     .quiz-item::after { flex: none; color: var(--text-soft); content: "→"; }
     .quiz-item:hover, .quiz-item.active { background: var(--selection); color: var(--accent); }
     .quiz-item.active { font-weight: 750; }
+    .quiz-item.active { box-shadow: inset 3px 0 var(--accent); }
     .empty { padding: 23px 15px; color: var(--text-soft); font-size: .88rem; text-align: center; }
     .preview { position: relative; display: flex; min-height: 0; flex-direction: column; }
     .preview-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
@@ -281,6 +285,95 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
     }
+    .subject-nav-shell {
+      display: flex;
+      min-width: 0;
+      flex: 1;
+      align-items: center;
+      gap: 7px;
+    }
+    .subject-nav {
+      min-width: 0;
+      padding: 5px 3px 8px;
+      border: 1px solid var(--glass-border);
+      border-radius: 13px;
+      background: linear-gradient(120deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, .08));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .34), 0 5px 18px rgba(30, 41, 59, .08);
+      cursor: grab;
+      scroll-behavior: smooth;
+      scrollbar-color: var(--accent) rgba(99, 102, 241, .1);
+      scrollbar-width: thin;
+      touch-action: pan-x;
+      -webkit-overflow-scrolling: touch;
+    }
+    .subject-nav.dragging { cursor: grabbing; user-select: none; scroll-behavior: auto; }
+    .subject-nav::-webkit-scrollbar { height: 6px; }
+    .subject-nav::-webkit-scrollbar-track { border-radius: 10px; background: rgba(99, 102, 241, .1); }
+    .subject-nav::-webkit-scrollbar-thumb { border: 1px solid rgba(255, 255, 255, .55); border-radius: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+    .subject-nav::-webkit-scrollbar-thumb:hover { background: linear-gradient(90deg, var(--accent-2), var(--accent)); }
+    .subject-btn { border: 1px solid transparent; border-radius: 9px; transition: background .18s ease, color .18s ease, border-color .18s ease, box-shadow .18s ease; }
+    .subject-btn:hover { border-color: var(--glass-border); }
+    .subject-btn.active { border-color: rgba(255, 255, 255, .48); background: linear-gradient(120deg, var(--blue-light), rgba(236, 72, 153, .13)); box-shadow: 0 4px 12px rgba(99, 102, 241, .15), inset 0 1px 0 rgba(255, 255, 255, .38); }
+    .nav-arrow {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      flex: none;
+      place-items: center;
+      border: 1px solid var(--glass-border);
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(255, 255, 255, .62), rgba(255, 255, 255, .16));
+      box-shadow: 0 4px 12px rgba(30, 41, 59, .1);
+      color: var(--accent);
+      font-size: 1.25rem;
+      line-height: 1;
+      backdrop-filter: blur(12px);
+      transition: transform .18s ease, opacity .18s ease, box-shadow .18s ease;
+    }
+    .nav-arrow:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(99, 102, 241, .2); }
+    .nav-arrow:disabled { cursor: default; opacity: .38; }
+    @media (max-width: 760px) {
+      .subject-nav-shell { order: 4; width: 100%; flex-basis: 100%; gap: 5px; }
+      .subject-nav { flex: 1; }
+    }
+    @media (max-width: 460px) {
+      .nav-arrow { width: 30px; height: 30px; }
+      .subject-nav-shell { gap: 4px; }
+    }
+    .brand { order: 1; }
+    .mobile-menu { order: 3; }
+    .theme-toggle { order: 4; }
+    .subject-nav-shell { order: 2; }
+    #subjectPrev { order: 1; }
+    .subject-nav { order: 2; }
+    #subjectNext { order: 3; }
+    .sidebar-head { background: linear-gradient(135deg, var(--selection), transparent 75%); }
+    .sidebar-head h2 { color: var(--accent); font-size: 1rem; font-weight: 800; }
+    .sidebar-close { align-items: center; justify-content: center; border: 1px solid var(--glass-border); background: var(--glass-bg); color: var(--text); line-height: 1; }
+    .search { border: 1px solid var(--glass-border); background: var(--glass-bg); color: var(--text); outline: none; box-shadow: inset 0 1px 2px rgba(30, 41, 59, .04); }
+    .search::placeholder { color: var(--text-soft); opacity: .8; }
+    .search:focus { border-color: var(--accent); background: var(--glass-bg); box-shadow: 0 0 0 3px var(--blue-light); }
+    .folder-list { overscroll-behavior: contain; }
+    .folder { background: linear-gradient(145deg, rgba(255, 255, 255, .16), transparent 70%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 5px 14px rgba(30, 41, 59, .05); }
+    .folder.open { border-color: var(--accent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 7px 18px rgba(30, 41, 59, .09); }
+    .folder-toggle { background: var(--glass-bg); color: var(--text); transition: background .16s ease, color .16s ease; }
+    .folder-toggle:hover, .folder.open .folder-toggle { background: var(--blue-light); color: var(--accent); }
+    .folder-count, .folder-arrow { color: var(--text-soft); }
+    .quiz-item { background: transparent; color: var(--text-soft); transition: background .15s ease, color .15s ease; }
+    .quiz-item:hover { background: var(--blue-light); color: var(--accent-2); }
+    .quiz-item.active { background: var(--selection); color: var(--accent); }
+    .empty { border: 1px dashed var(--glass-border); border-radius: 10px; color: var(--text-soft); line-height: 1.6; }
+    @media (max-width: 760px) {
+      .mobile-menu { order: 2; }
+      .theme-toggle { order: 3; }
+      .subject-nav-shell { order: 4; width: 100%; flex-basis: 100%; gap: 5px; }
+      .subject-nav { flex: 1; order: 2; }
+      .sidebar { box-shadow: 16px 0 40px rgba(13, 27, 48, .16); }
+      .workspace { height: calc(100dvh - 160px); min-height: 400px; }
+    }
+    @media (max-width: 460px) {
+      .workspace { height: calc(100dvh - 170px); min-height: 380px; }
+    }
   </style>
 </head>
 <body>
@@ -295,8 +388,12 @@
       <button class="mobile-menu" id="menuBtn" type="button" aria-expanded="false" aria-controls="sidebar">
         <span aria-hidden="true">☰</span> Subjects &amp; chapters
       </button>
-      <nav class="subject-nav" id="subjectNav" aria-label="Class 10 subjects"></nav>
       <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark theme" aria-pressed="false">🌙</button>
+      <div class="subject-nav-shell">
+        <button class="nav-arrow" id="subjectPrev" type="button" aria-label="Scroll subjects left">‹</button>
+        <nav class="subject-nav" id="subjectNav" aria-label="Class 10 subjects"></nav>
+        <button class="nav-arrow" id="subjectNext" type="button" aria-label="Scroll subjects right">›</button>
+      </div>
     </div>
   </header>
   <main class="page">
@@ -397,6 +494,14 @@
       { subject: "Disaster Management", heading: "Objective Quiz", path: "Class10_Aapda_Prabandhan", files: [
         "01-aapda-prabandhan-70-objective.html"
       ]},
+      { subject: "Model Paper", heading: "Class 10 Model Papers", path: "Official Model Paper", files: [
+        "101_HINDI(MT).pdf", "105_Sanskrit(SIL).pdf", "110_Mathematics.pdf",
+        "111_Social Science.pdf", "112_Science.pdf", "113_English.pdf"
+      ]},
+      { subject: "Official Model Paper", heading: "Official Model Papers", path: "Official Model Paper", files: [
+        "101_HINDI(MT).pdf", "105_Sanskrit(SIL).pdf", "110_Mathematics.pdf",
+        "111_Social Science.pdf", "112_Science.pdf", "113_English.pdf"
+      ]},
       { subject: "Vyakaran", heading: "Hindi Grammar (Class 12)", path: "../12th/Vyakaran", files: [
         "new_1.Varn.html", "new_2.Shabd.html", "new_3.Sangya.html", "new_4.Sarvanam.html",
         "new_5.kriya.html", "new_6. Visheshy-Visheshan .html", "new_7. Kal.html",
@@ -406,10 +511,12 @@
       ]}
     ];
     const subjectOrder = [
-      "English", "Hindi", "Geography", "History", "Political Science", "Economics",
-      "Biology", "Chemistry", "Physics", "Disaster Management", "Vyakaran"
+      "Official Model Paper", "Model Paper", "English", "Hindi", "Geography", "History",
+      "Political Science", "Economics", "Biology", "Chemistry", "Physics", "Disaster Management", "Vyakaran"
     ];
     const subjectNav = document.getElementById("subjectNav");
+    const subjectPrev = document.getElementById("subjectPrev");
+    const subjectNext = document.getElementById("subjectNext");
     const folderList = document.getElementById("folderList");
     const sidebar = document.getElementById("sidebar");
     const closeSidebarButton = document.getElementById("closeSidebarBtn");
@@ -418,6 +525,52 @@
     const menuButton = document.getElementById("menuBtn");
     const themeToggle = document.getElementById("themeToggle");
     let currentSubject = "";
+
+    function updateSubjectNavControls() {
+      const maxScroll = subjectNav.scrollWidth - subjectNav.clientWidth;
+      subjectPrev.disabled = maxScroll <= 1 || subjectNav.scrollLeft <= 1;
+      subjectNext.disabled = maxScroll <= 1 || subjectNav.scrollLeft >= maxScroll - 1;
+    }
+
+    function scrollSubjects(direction) {
+      subjectNav.scrollBy({ left: direction * Math.max(180, subjectNav.clientWidth * 0.72), behavior: "smooth" });
+    }
+
+    subjectPrev.addEventListener("click", () => scrollSubjects(-1));
+    subjectNext.addEventListener("click", () => scrollSubjects(1));
+    subjectNav.addEventListener("scroll", updateSubjectNavControls, { passive: true });
+    window.addEventListener("resize", updateSubjectNavControls);
+    let subjectDragStart = 0;
+    let subjectScrollStart = 0;
+    let subjectDragging = false;
+    let subjectDragMoved = false;
+    subjectNav.addEventListener("pointerdown", (event) => {
+      if (event.pointerType !== "mouse" || event.button !== 0) return;
+      subjectDragging = true;
+      subjectDragMoved = false;
+      subjectDragStart = event.clientX;
+      subjectScrollStart = subjectNav.scrollLeft;
+      subjectNav.classList.add("dragging");
+    });
+    window.addEventListener("pointermove", (event) => {
+      if (!subjectDragging) return;
+      const delta = event.clientX - subjectDragStart;
+      if (Math.abs(delta) > 4) subjectDragMoved = true;
+      subjectNav.scrollLeft = subjectScrollStart - delta;
+    });
+    const stopSubjectDrag = () => {
+      subjectDragging = false;
+      subjectNav.classList.remove("dragging");
+      setTimeout(() => { subjectDragMoved = false; }, 0);
+    };
+    window.addEventListener("pointerup", stopSubjectDrag);
+    window.addEventListener("pointercancel", stopSubjectDrag);
+    subjectNav.addEventListener("click", (event) => {
+      if (!subjectDragMoved) return;
+      event.preventDefault();
+      event.stopPropagation();
+      subjectDragMoved = false;
+    }, true);
 
     themeToggle.addEventListener("click", () => {
       const dark = document.documentElement.dataset.theme !== "dark";
@@ -436,15 +589,18 @@
 
     function selectSubject(subject) {
       currentSubject = subject;
-      document.getElementById("sidebarTitle").textContent = subject + " chapters";
-      search.setAttribute("aria-label", "Search " + subject + " chapters");
-      search.placeholder = "Search " + subject + " chapters...";
+      const itemType = subject.includes("Paper") ? "papers" : "chapters";
+      document.getElementById("sidebarTitle").textContent = subject + " " + itemType;
+      search.setAttribute("aria-label", "Search " + subject + " " + itemType);
+      search.placeholder = "Search " + subject + " " + itemType + "...";
       search.value = "";
       subjectNav.querySelectorAll(".subject-btn").forEach((button) => {
         const selected = button.dataset.subject === subject;
         button.classList.toggle("active", selected);
         button.setAttribute("aria-pressed", String(selected));
       });
+      const selectedButton = subjectNav.querySelector('.subject-btn[data-subject="' + CSS.escape(subject) + '"]');
+      selectedButton?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
       renderFolders();
       if (window.innerWidth <= 760) {
         sidebar.classList.add("show");
@@ -454,7 +610,7 @@
     }
 
     function chapterTitle(file) {
-      const name = file.replace(/\.html$/i, "");
+      const name = file.replace(/\.(html|pdf)$/i, "");
       if (name.startsWith("new_")) return name.replace(/^new_(\d+)\.\s*/, "$1. ").trim();
       return name.replace(/^\d+[-_. ]*/, "").replace(/[-_]+/g, " ");
     }
@@ -487,7 +643,8 @@
         name.textContent = section.heading;
         const count = document.createElement("span");
         count.className = "folder-count";
-        count.textContent = matches.length + (matches.length === 1 ? " chapter" : " chapters");
+        const itemType = section.subject === "Official Model Paper" ? "paper" : "chapter";
+        count.textContent = matches.length + " " + itemType + (matches.length === 1 ? "" : "s");
         const arrow = document.createElement("span");
         arrow.className = "folder-arrow";
         arrow.setAttribute("aria-hidden", "true");
@@ -528,7 +685,8 @@
       const frame = document.createElement("iframe");
       frame.className = "preview-frame";
       frame.title = section.subject + " " + link.title;
-      frame.src = section.path + "/" + link.file;
+      const fileUrl = section.path + "/" + link.file;
+      frame.src = /\.pdf$/i.test(link.file) ? fileUrl + "#toolbar=0&navpanes=0&scrollbar=0&view=FitH" : fileUrl;
       document.getElementById("previewContent").replaceWith(frame);
       frame.id = "previewContent";
       frame.classList.add("preview-frame");
@@ -545,6 +703,7 @@
       button.addEventListener("click", () => selectSubject(subject));
       subjectNav.appendChild(button);
     });
+    requestAnimationFrame(updateSubjectNavControls);
     search.addEventListener("input", renderFolders);
     menuButton.addEventListener("click", () => {
       const isOpen = sidebar.classList.toggle("show");
