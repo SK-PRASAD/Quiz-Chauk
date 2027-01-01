@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+  <meta name="quiz-class" content="12th">
+  <meta name="quiz-subject" content="Chemistry">
+  <meta name="quiz-chapter-number" content="6">
+  <meta name="quiz-chapter-name" content="तत्वों के निष्कर्षण के सिद्धांत एवं प्रक्रम (General Principles and Processes of Isolation of Elements)">
+  <meta name="quiz-part" content="Part I">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "अयस्क किसे कहते हैं?",
+    "options": [
+      "निकेल टेट्राकार्बोनिल",
+      "ZnO का कार्बन से अपचयन",
+      "वह खनिज जिससे धातु लाभप्रद रूप से निकाली जाए",
+      "मॉन्ड प्रक्रिया"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: अयस्क ?",
+    "options": [
+      "अति उच्च शुद्धता की धातु",
+      "वह खनिज जिससे धातु लाभप्रद रूप से निकाली जाए",
+      "निकेल टेट्राकार्बोनिल",
+      "एलुमिना के गलित मिश्रण का"
+    ],
+    "a": 1
+  },
+  {
+    "q": "गैंग किसे कहते हैं?",
+    "options": [
+      "कार्बोनेट या जलयोजित अयस्क",
+      "टाइटेनियम",
+      "अयस्क की अवांछित अशुद्धियाँ",
+      "वह खनिज जिससे धातु लाभप्रद रूप से निकाली जाए"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: गैंग ?",
+    "options": [
+      "घनत्व के अंतर पर",
+      "फ्लक्स और गैंग से",
+      "अयस्क की अवांछित अशुद्धियाँ",
+      "वह खनिज जिससे धातु लाभप्रद रूप से निकाली जाए"
+    ],
+    "a": 2
+  },
+  {
+    "q": "फेन-प्लवन विधि किस अयस्क के लिए उपयोगी है?",
+    "options": [
+      "एलुमिनियम",
+      "विद्युत अपघटनी शोधन",
+      "सल्फाइड अयस्क",
+      "धातु ऑक्साइड का अपचयन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: फेन-प्लवन विधि किस अयस्क के लिए उपयोगी है??",
+    "options": [
+      "धातु ऑक्साइड का अपचयन",
+      "विद्युत अपघटनी शोधन",
+      "सल्फाइड अयस्क",
+      "टाइटेनियम"
+    ],
+    "a": 2
+  },
+  {
+    "q": "गुरुत्व पृथक्करण किस गुण पर आधारित है?",
+    "options": [
+      "एनोड",
+      "ZnO का कार्बन से अपचयन",
+      "घनत्व के अंतर पर",
+      "सल्फाइड अयस्क"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: गुरुत्व पृथक्करण किस गुण पर आधारित है??",
+    "options": [
+      "घनत्व के अंतर पर",
+      "सल्फाइड अयस्क",
+      "फ्लक्स और गैंग से",
+      "निकेल टेट्राकार्बोनिल"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भर्जन किस प्रकार के अयस्क के लिए होता है?",
+    "options": [
+      "ZnO का कार्बन से अपचयन",
+      "सल्फाइड अयस्क",
+      "निकेल टेट्राकार्बोनिल",
+      "अति उच्च शुद्धता की धातु"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: भर्जन किस प्रकार के अयस्क के लिए होता है??",
+    "options": [
+      "सल्फाइड अयस्क",
+      "ZnO का कार्बन से अपचयन",
+      "एनोड",
+      "अति उच्च शुद्धता की धातु"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निस्तापन किस प्रकार के अयस्क के लिए होता है?",
+    "options": [
+      "एलुमिनियम",
+      "एनोड",
+      "कार्बोनेट या जलयोजित अयस्क",
+      "अयस्क की अवांछित अशुद्धियाँ"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: निस्तापन किस प्रकार के अयस्क के लिए होता है??",
+    "options": [
+      "कार्बोनेट या जलयोजित अयस्क",
+      "अयस्क की अवांछित अशुद्धियाँ",
+      "टाइटेनियम",
+      "मॉन्ड प्रक्रिया"
+    ],
+    "a": 0
+  },
+  {
+    "q": "अपचायक का कार्य क्या है?",
+    "options": [
+      "सल्फाइड अयस्क",
+      "कार्बोनेट या जलयोजित अयस्क",
+      "गैंग से मिलकर धातुमल बनाना",
+      "धातु ऑक्साइड का अपचयन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: अपचायक का कार्य ?",
+    "options": [
+      "कार्बोनेट या जलयोजित अयस्क",
+      "धातु ऑक्साइड का अपचयन",
+      "वह खनिज जिससे धातु लाभप्रद रूप से निकाली जाए",
+      "अयस्क की अवांछित अशुद्धियाँ"
+    ],
+    "a": 1
+  },
+  {
+    "q": "एलुमिनियम निष्कर्षण में विद्युत अपघटन किसका होता है?",
+    "options": [
+      "गलनांक घटाना और चालकता बढ़ाना",
+      "एलुमिना के गलित मिश्रण का",
+      "एलुमिनियम",
+      "विद्युत अपघटनी शोधन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: एलुमिनियम निष्कर्षण में विद्युत अपघटन किसका होता है??",
+    "options": [
+      "कार्बोनेट या जलयोजित अयस्क",
+      "एलुमिना के गलित मिश्रण का",
+      "निकेल टेट्राकार्बोनिल",
+      "मॉन्ड प्रक्रिया"
+    ],
+    "a": 1
+  },
+  {
+    "q": "क्रायोलाइट का कार्य क्या है?",
+    "options": [
+      "एनोड",
+      "गलनांक घटाना और चालकता बढ़ाना",
+      "अति उच्च शुद्धता की धातु",
+      "धातु ऑक्साइड का अपचयन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: क्रायोलाइट का कार्य ?",
+    "options": [
+      "गैंग से मिलकर धातुमल बनाना",
+      "गलनांक घटाना और चालकता बढ़ाना",
+      "ZnO का कार्बन से अपचयन",
+      "अयस्क की अवांछित अशुद्धियाँ"
+    ],
+    "a": 1
+  },
+  {
+    "q": "थर्माइट अभिक्रिया में अपचायक कौन है?",
+    "options": [
+      "एलुमिनियम",
+      "अयस्क की अवांछित अशुद्धियाँ",
+      "वह खनिज जिससे धातु लाभप्रद रूप से निकाली जाए",
+      "विद्युत अपघटनी शोधन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: थर्माइट अभिक्रिया में अपचायक कौन है??",
+    "options": [
+      "सल्फाइड अयस्क",
+      "अयस्क की अवांछित अशुद्धियाँ",
+      "टाइटेनियम",
+      "एलुमिनियम"
+    ],
+    "a": 3
+  },
+  {
+    "q": "जस्ता का निष्कर्षण सामान्यतः किससे किया जाता है?",
+    "options": [
+      "ZnO का कार्बन से अपचयन",
+      "मॉन्ड प्रक्रिया",
+      "वह खनिज जिससे धातु लाभप्रद रूप से निकाली जाए",
+      "फ्लक्स और गैंग से"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: जस्ता का निष्कर्षण सामान्यतः किससे किया जाता है??",
+    "options": [
+      "ZnO का कार्बन से अपचयन",
+      "कार्बोनेट या जलयोजित अयस्क",
+      "विद्युत अपघटनी शोधन",
+      "वह खनिज जिससे धातु लाभप्रद रूप से निकाली जाए"
+    ],
+    "a": 0
+  },
+  {
+    "q": "ताँबे के शोधन में कौन-सी विधि प्रयुक्त होती है?",
+    "options": [
+      "एलुमिनियम",
+      "विद्युत अपघटनी शोधन",
+      "कार्बोनेट या जलयोजित अयस्क",
+      "एलुमिना के गलित मिश्रण का"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: ताँबे के शोधन में कौन-सी विधि प्रयुक्त होती है??",
+    "options": [
+      "एलुमिनियम",
+      "वह खनिज जिससे धातु लाभप्रद रूप से निकाली जाए",
+      "विद्युत अपघटनी शोधन",
+      "अयस्क की अवांछित अशुद्धियाँ"
+    ],
+    "a": 2
+  },
+  {
+    "q": "अशुद्ध ताँबा किस इलेक्ट्रोड पर लगाया जाता है?",
+    "options": [
+      "एनोड",
+      "एलुमिनियम",
+      "फ्लक्स और गैंग से",
+      "कार्बोनेट या जलयोजित अयस्क"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: अशुद्ध ताँबा किस इलेक्ट्रोड पर लगाया जाता है??",
+    "options": [
+      "अयस्क की अवांछित अशुद्धियाँ",
+      "एनोड",
+      "गलनांक घटाना और चालकता बढ़ाना",
+      "गैंग से मिलकर धातुमल बनाना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "क्षेत्रीय परिष्करण किसके लिए उपयोगी है?",
+    "options": [
+      "अति उच्च शुद्धता की धातु",
+      "सल्फाइड अयस्क",
+      "घनत्व के अंतर पर",
+      "एलुमिना के गलित मिश्रण का"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: क्षेत्रीय परिष्करण किसके लिए उपयोगी है??",
+    "options": [
+      "वह खनिज जिससे धातु लाभप्रद रूप से निकाली जाए",
+      "विद्युत अपघटनी शोधन",
+      "मॉन्ड प्रक्रिया",
+      "अति उच्च शुद्धता की धातु"
+    ],
+    "a": 3
+  },
+  {
+    "q": "वाष्प अवस्था परिष्करण का उदाहरण क्या है?",
+    "options": [
+      "मॉन्ड प्रक्रिया",
+      "विद्युत अपघटनी शोधन",
+      "टाइटेनियम",
+      "ऑक्साइड निर्माण की मुक्त ऊर्जा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: वाष्प अवस्था परिष्करण का उदाहरण ?",
+    "options": [
+      "सल्फाइड अयस्क",
+      "धातु ऑक्साइड का अपचयन",
+      "निकेल टेट्राकार्बोनिल",
+      "मॉन्ड प्रक्रिया"
+    ],
+    "a": 3
+  },
+  {
+    "q": "मॉन्ड प्रक्रिया में कौन-सा यौगिक बनता है?",
+    "options": [
+      "वह खनिज जिससे धातु लाभप्रद रूप से निकाली जाए",
+      "मॉन्ड प्रक्रिया",
+      "फ्लक्स और गैंग से",
+      "निकेल टेट्राकार्बोनिल"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: मॉन्ड प्रक्रिया में कौन-सा यौगिक बनता है??",
+    "options": [
+      "निकेल टेट्राकार्बोनिल",
+      "टाइटेनियम",
+      "एनोड",
+      "ZnO का कार्बन से अपचयन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "वैन आर्केल विधि किस धातु के शोधन में प्रयुक्त होती है?",
+    "options": [
+      "ऑक्साइड निर्माण की मुक्त ऊर्जा",
+      "वह खनिज जिससे धातु लाभप्रद रूप से निकाली जाए",
+      "टाइटेनियम",
+      "गलनांक घटाना और चालकता बढ़ाना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: वैन आर्केल विधि किस धातु के शोधन में प्रयुक्त होती है??",
+    "options": [
+      "गैंग से मिलकर धातुमल बनाना",
+      "एनोड",
+      "टाइटेनियम",
+      "गलनांक घटाना और चालकता बढ़ाना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "Ellingham आरेख किसका अध्ययन करता है?",
+    "options": [
+      "घनत्व के अंतर पर",
+      "धातु ऑक्साइड का अपचयन",
+      "वह खनिज जिससे धातु लाभप्रद रूप से निकाली जाए",
+      "ऑक्साइड निर्माण की मुक्त ऊर्जा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: Ellingham आरेख किसका अध्ययन करता है??",
+    "options": [
+      "वह खनिज जिससे धातु लाभप्रद रूप से निकाली जाए",
+      "ऑक्साइड निर्माण की मुक्त ऊर्जा",
+      "फ्लक्स और गैंग से",
+      "एलुमिनियम"
+    ],
+    "a": 1
+  },
+  {
+    "q": "फ्लक्स का कार्य क्या है?",
+    "options": [
+      "गैंग से मिलकर धातुमल बनाना",
+      "फ्लक्स और गैंग से",
+      "मॉन्ड प्रक्रिया",
+      "एलुमिनियम"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: फ्लक्स का कार्य ?",
+    "options": [
+      "फ्लक्स और गैंग से",
+      "धातु ऑक्साइड का अपचयन",
+      "गैंग से मिलकर धातुमल बनाना",
+      "वह खनिज जिससे धातु लाभप्रद रूप से निकाली जाए"
+    ],
+    "a": 2
+  },
+  {
+    "q": "धातुमल मुख्यतः किससे बनता है?",
+    "options": [
+      "फ्लक्स और गैंग से",
+      "धातु ऑक्साइड का अपचयन",
+      "वह खनिज जिससे धातु लाभप्रद रूप से निकाली जाए",
+      "विद्युत अपघटनी शोधन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: धातुमल मुख्यतः किससे बनता है??",
+    "options": [
+      "गलनांक घटाना और चालकता बढ़ाना",
+      "टाइटेनियम",
+      "फ्लक्स और गैंग से",
+      "सल्फाइड अयस्क"
+    ],
+    "a": 2
+  },
+  {
+    "q": "अध्याय 6 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: अयस्क किसे कहते हैं?",
+    "options": [
+      "फ्लक्स और गैंग से",
+      "वह खनिज जिससे धातु लाभप्रद रूप से निकाली जाए",
+      "गैंग से मिलकर धातुमल बनाना",
+      "टाइटेनियम"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अध्याय 6 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: गैंग किसे कहते हैं?",
+    "options": [
+      "टाइटेनियम",
+      "सल्फाइड अयस्क",
+      "घनत्व के अंतर पर",
+      "अयस्क की अवांछित अशुद्धियाँ"
+    ],
+    "a": 3
+  },
+  {
+    "q": "अध्याय 6 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: फेन-प्लवन विधि किस अयस्क के लिए उपयोगी है?",
+    "options": [
+      "टाइटेनियम",
+      "सल्फाइड अयस्क",
+      "अति उच्च शुद्धता की धातु",
+      "अयस्क की अवांछित अशुद्धियाँ"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अध्याय 6 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: गुरुत्व पृथक्करण किस गुण पर आधारित है?",
+    "options": [
+      "घनत्व के अंतर पर",
+      "विद्युत अपघटनी शोधन",
+      "एनोड",
+      "मॉन्ड प्रक्रिया"
+    ],
+    "a": 0
+  },
+  {
+    "q": "अध्याय 6 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: भर्जन किस प्रकार के अयस्क के लिए होता है?",
+    "options": [
+      "ZnO का कार्बन से अपचयन",
+      "मॉन्ड प्रक्रिया",
+      "धातु ऑक्साइड का अपचयन",
+      "सल्फाइड अयस्क"
+    ],
+    "a": 3
+  },
+  {
+    "q": "अध्याय 6 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: निस्तापन किस प्रकार के अयस्क के लिए होता है?",
+    "options": [
+      "कार्बोनेट या जलयोजित अयस्क",
+      "एलुमिनियम",
+      "ZnO का कार्बन से अपचयन",
+      "गलनांक घटाना और चालकता बढ़ाना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "अध्याय 6 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: अपचायक का कार्य क्या है?",
+    "options": [
+      "कार्बोनेट या जलयोजित अयस्क",
+      "गलनांक घटाना और चालकता बढ़ाना",
+      "वह खनिज जिससे धातु लाभप्रद रूप से निकाली जाए",
+      "धातु ऑक्साइड का अपचयन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "अध्याय 6 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: एलुमिनियम निष्कर्षण में विद्युत अपघटन किसका होता है?",
+    "options": [
+      "एलुमिना के गलित मिश्रण का",
+      "सल्फाइड अयस्क",
+      "एनोड",
+      "वह खनिज जिससे धातु लाभप्रद रूप से निकाली जाए"
+    ],
+    "a": 0
+  },
+  {
+    "q": "अध्याय 6 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: क्रायोलाइट का कार्य क्या है?",
+    "options": [
+      "अयस्क की अवांछित अशुद्धियाँ",
+      "मॉन्ड प्रक्रिया",
+      "गलनांक घटाना और चालकता बढ़ाना",
+      "निकेल टेट्राकार्बोनिल"
+    ],
+    "a": 2
+  },
+  {
+    "q": "अध्याय 6 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: थर्माइट अभिक्रिया में अपचायक कौन है?",
+    "options": [
+      "सल्फाइड अयस्क",
+      "एलुमिनियम",
+      "वह खनिज जिससे धातु लाभप्रद रूप से निकाली जाए",
+      "एलुमिना के गलित मिश्रण का"
+    ],
+    "a": 1
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+  <script src="../../../report.js" defer></script>
+</body>
+</html>

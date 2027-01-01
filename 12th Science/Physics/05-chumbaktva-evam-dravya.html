@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+  <meta name="quiz-class" content="12th">
+  <meta name="quiz-subject" content="Science">
+  <meta name="quiz-chapter-number" content="5">
+  <meta name="quiz-chapter-name" content="चुंबकत्व एवं द्रव्य">
+  <meta name="quiz-part" content="Part I">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "चुंबकीय पारगम्यता का SI मात्रक क्या है?",
+    "options": [
+      "A/m",
+      "T/m",
+      "Wb·m",
+      "H/m"
+    ],
+    "a": 3
+  },
+  {
+    "q": "चुंबकीय क्षेत्र तीव्रता H का SI मात्रक क्या है?",
+    "options": [
+      "A m",
+      "वेबर",
+      "टेस्ला",
+      "A/m"
+    ],
+    "a": 3
+  },
+  {
+    "q": "हिस्टैरिसिस लूप का क्षेत्रफल क्या दर्शाता है?",
+    "options": [
+      "प्रति चक्र ऊर्जा हानि प्रति इकाई आयतन",
+      "धारिता",
+      "प्रतिरोध",
+      "चुंबकीय क्षेत्र की दिशा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "अवधारणा की जाँच के लिए सही उत्तर चुनिए: पृथ्वी के चुंबकीय क्षेत्र का क्षैतिज घटक किससे जुड़ा है?",
+    "options": [
+      "विद्युत विभव से",
+      "केवल ताप से",
+      "नति कोण और कुल क्षेत्र से",
+      "गुरुत्व से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही वैज्ञानिक कथन चुनिए: चुंबकीय क्षेत्र तीव्रता H का SI मात्रक क्या है?",
+    "options": [
+      "A/m",
+      "वेबर",
+      "A m",
+      "टेस्ला"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विद्युत चुंबक के क्रोड के लिए सामान्यतः क्या चुना जाता है?",
+    "options": [
+      "तांबा",
+      "इस्पात",
+      "नरम लोहा",
+      "ऐलुमिनियम"
+    ],
+    "a": 2
+  },
+  {
+    "q": "लौहचुंबकीय पदार्थ का उदाहरण कौन है?",
+    "options": [
+      "जल",
+      "लोहा",
+      "बिस्मथ",
+      "तांबा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "चुंबकीय ध्रुवों पर नति कोण का परिमाण कितना होता है?",
+    "options": [
+      "60°",
+      "30°",
+      "0°",
+      "90°"
+    ],
+    "a": 3
+  },
+  {
+    "q": "अवधारणा की जाँच के लिए सही उत्तर चुनिए: क्यूरी ताप से ऊपर लौहचुंबकीय पदार्थ सामान्यतः क्या बनता है?",
+    "options": [
+      "अनुचुंबकीय",
+      "अतिचालक",
+      "विद्युतरोधी",
+      "प्रतिचुंबकीय"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस अध्याय की मूल अवधारणा के अनुसार सही विकल्प कौन-सा है? क्यूरी ताप से ऊपर लौहचुंबकीय पदार्थ सामान्यतः क्या बनता है?",
+    "options": [
+      "अतिचालक",
+      "विद्युतरोधी",
+      "प्रतिचुंबकीय",
+      "अनुचुंबकीय"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा की दृष्टि से सही उत्तर चुनिए: चुंबकीय ध्रुवों पर नति कोण का परिमाण कितना होता है?",
+    "options": [
+      "30°",
+      "0°",
+      "90°",
+      "60°"
+    ],
+    "a": 2
+  },
+  {
+    "q": "स्थायी चुंबक के लिए कौन-सा गुण वांछनीय है?",
+    "options": [
+      "शून्य पारगम्यता",
+      "कम निग्राहिता",
+      "कम अवशिष्ट चुंबकत्व",
+      "उच्च अवशिष्ट चुंबकत्व और उच्च निग्राहिता"
+    ],
+    "a": 3
+  },
+  {
+    "q": "दिए गए प्रश्न के लिए सर्वाधिक उपयुक्त उत्तर पहचानिए: चुंबकीय क्षेत्र में पदार्थ का चुंबकीकरण M क्या है?",
+    "options": [
+      "प्रति इकाई द्रव्यमान बल",
+      "प्रति इकाई क्षेत्रफल धारा",
+      "प्रति इकाई आवेश फ्लक्स",
+      "प्रति इकाई आयतन चुंबकीय द्विध्रुव आघूर्ण"
+    ],
+    "a": 3
+  },
+  {
+    "q": "चुंबकीय क्षेत्र में पदार्थ का चुंबकीकरण M क्या है?",
+    "options": [
+      "प्रति इकाई द्रव्यमान बल",
+      "प्रति इकाई क्षेत्रफल धारा",
+      "प्रति इकाई आवेश फ्लक्स",
+      "प्रति इकाई आयतन चुंबकीय द्विध्रुव आघूर्ण"
+    ],
+    "a": 3
+  },
+  {
+    "q": "दिए गए प्रश्न के लिए सर्वाधिक उपयुक्त उत्तर पहचानिए: स्थायी चुंबक के लिए कौन-सा गुण वांछनीय है?",
+    "options": [
+      "कम अवशिष्ट चुंबकत्व",
+      "शून्य पारगम्यता",
+      "उच्च अवशिष्ट चुंबकत्व और उच्च निग्राहिता",
+      "कम निग्राहिता"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही वैज्ञानिक कथन चुनिए: चुंबकीय द्विध्रुव आघूर्ण का SI मात्रक क्या है?",
+    "options": [
+      "A/m²",
+      "Wb/m",
+      "A m²",
+      "T m"
+    ],
+    "a": 2
+  },
+  {
+    "q": "प्रतिचुंबकीय पदार्थ चुंबकीय क्षेत्र से क्या करते हैं?",
+    "options": [
+      "प्रबल आकर्षित होते हैं",
+      "कमजोर प्रतिकर्षित होते हैं",
+      "स्थायी चुंबक बनते हैं",
+      "अप्रभावित रहते हैं"
+    ],
+    "a": 1
+  },
+  {
+    "q": "चुंबकीय नति कोण कहाँ मापा जाता है?",
+    "options": [
+      "भूमध्य रेखा के साथ",
+      "क्षैतिज तल और पृथ्वी के कुल चुंबकीय क्षेत्र के बीच",
+      "दो क्षेत्र रेखाओं के बीच",
+      "भौगोलिक और चुंबकीय ध्रुवों के बीच दूरी"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस अध्याय की मूल अवधारणा के अनुसार सही विकल्प कौन-सा है? पृथ्वी के चुंबकीय क्षेत्र का क्षैतिज घटक किससे जुड़ा है?",
+    "options": [
+      "विद्युत विभव से",
+      "गुरुत्व से",
+      "केवल ताप से",
+      "नति कोण और कुल क्षेत्र से"
+    ],
+    "a": 3
+  },
+  {
+    "q": "अनुचुंबकीय पदार्थ की चुंबकीय प्रवृत्ति χ कैसी होती है?",
+    "options": [
+      "छोटी धनात्मक",
+      "बहुत बड़ी ऋणात्मक",
+      "शून्य अनिवार्य",
+      "ऋणात्मक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा की दृष्टि से सही उत्तर चुनिए: चुंबकीय नति कोण कहाँ मापा जाता है?",
+    "options": [
+      "दो क्षेत्र रेखाओं के बीच",
+      "भूमध्य रेखा के साथ",
+      "क्षैतिज तल और पृथ्वी के कुल चुंबकीय क्षेत्र के बीच",
+      "भौगोलिक और चुंबकीय ध्रुवों के बीच दूरी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "अवधारणा की जाँच के लिए सही उत्तर चुनिए: चुंबकीय पारगम्यता का SI मात्रक क्या है?",
+    "options": [
+      "Wb·m",
+      "H/m",
+      "A/m",
+      "T/m"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही वैज्ञानिक कथन चुनिए: चुंबकीय पदार्थों के तीन प्रमुख वर्ग कौन हैं?",
+    "options": [
+      "ठोस, द्रव, गैस",
+      "प्रतिचुंबकीय, अनुचुंबकीय, लौहचुंबकीय",
+      "अम्ल, क्षार, लवण",
+      "चालक, कुचालक, अर्धचालक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पृथ्वी के चुंबकीय क्षेत्र का क्षैतिज घटक किससे जुड़ा है?",
+    "options": [
+      "नति कोण और कुल क्षेत्र से",
+      "विद्युत विभव से",
+      "गुरुत्व से",
+      "केवल ताप से"
+    ],
+    "a": 0
+  },
+  {
+    "q": "चुंबकीय विषुवत रेखा पर नति कोण कितना होता है?",
+    "options": [
+      "180°",
+      "90°",
+      "0°",
+      "45°"
+    ],
+    "a": 2
+  },
+  {
+    "q": "चुंबकीय द्विध्रुव आघूर्ण का SI मात्रक क्या है?",
+    "options": [
+      "Wb/m",
+      "A/m²",
+      "A m²",
+      "T m"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही वैज्ञानिक कथन चुनिए: प्रतिचुंबकीय पदार्थ चुंबकीय क्षेत्र से क्या करते हैं?",
+    "options": [
+      "स्थायी चुंबक बनते हैं",
+      "अप्रभावित रहते हैं",
+      "प्रबल आकर्षित होते हैं",
+      "कमजोर प्रतिकर्षित होते हैं"
+    ],
+    "a": 3
+  },
+  {
+    "q": "चुंबकीय एकध्रुव का अस्तित्व कैसा है?",
+    "options": [
+      "केवल निर्वात में मिलता है",
+      "अलग चुंबकीय एकध्रुव नहीं पाया गया",
+      "सामान्यतः मिलता है",
+      "केवल द्रव में मिलता है"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अवधारणा की जाँच के लिए सही उत्तर चुनिए: लौहचुंबकीय पदार्थ का उदाहरण कौन है?",
+    "options": [
+      "जल",
+      "बिस्मथ",
+      "लोहा",
+      "तांबा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा की दृष्टि से सही उत्तर चुनिए: चुंबकीय क्षेत्र रेखाएँ कैसी होती हैं?",
+    "options": [
+      "बंद वक्र",
+      "एक-दूसरे को काटती हैं",
+      "केवल सीधी",
+      "खुले वक्र"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भौतिकी के सिद्धांत के अनुसार सही विकल्प चुनिए: प्रतिचुंबकीय पदार्थ चुंबकीय क्षेत्र से क्या करते हैं?",
+    "options": [
+      "कमजोर प्रतिकर्षित होते हैं",
+      "स्थायी चुंबक बनते हैं",
+      "अप्रभावित रहते हैं",
+      "प्रबल आकर्षित होते हैं"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भौतिकी के सिद्धांत के अनुसार सही विकल्प चुनिए: चुंबकीय क्षेत्र तीव्रता H का SI मात्रक क्या है?",
+    "options": [
+      "टेस्ला",
+      "A/m",
+      "A m",
+      "वेबर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा की दृष्टि से सही उत्तर चुनिए: चुंबकीय एकध्रुव का अस्तित्व कैसा है?",
+    "options": [
+      "केवल द्रव में मिलता है",
+      "अलग चुंबकीय एकध्रुव नहीं पाया गया",
+      "केवल निर्वात में मिलता है",
+      "सामान्यतः मिलता है"
+    ],
+    "a": 1
+  },
+  {
+    "q": "चुंबकीय पदार्थों के तीन प्रमुख वर्ग कौन हैं?",
+    "options": [
+      "ठोस, द्रव, गैस",
+      "चालक, कुचालक, अर्धचालक",
+      "अम्ल, क्षार, लवण",
+      "प्रतिचुंबकीय, अनुचुंबकीय, लौहचुंबकीय"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही वैज्ञानिक कथन चुनिए: अनुचुंबकीय पदार्थ की चुंबकीय प्रवृत्ति χ कैसी होती है?",
+    "options": [
+      "ऋणात्मक",
+      "शून्य अनिवार्य",
+      "बहुत बड़ी ऋणात्मक",
+      "छोटी धनात्मक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भौतिकी के सिद्धांत के अनुसार सही विकल्प चुनिए: चुंबकीय द्विध्रुव आघूर्ण का SI मात्रक क्या है?",
+    "options": [
+      "T m",
+      "Wb/m",
+      "A/m²",
+      "A m²"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस अध्याय की मूल अवधारणा के अनुसार सही विकल्प कौन-सा है? चुंबकीय पारगम्यता का SI मात्रक क्या है?",
+    "options": [
+      "H/m",
+      "Wb·m",
+      "A/m",
+      "T/m"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस अध्याय की मूल अवधारणा के अनुसार सही विकल्प कौन-सा है? चुंबकीय क्षेत्र B और H का संबंध क्या है?",
+    "options": [
+      "B = μ₀M/H",
+      "B = μ₀(H+M)",
+      "B = H/μ₀",
+      "B = μ₀H/M"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भौतिकी के सिद्धांत के अनुसार सही विकल्प चुनिए: चुंबकीय पदार्थों के तीन प्रमुख वर्ग कौन हैं?",
+    "options": [
+      "ठोस, द्रव, गैस",
+      "चालक, कुचालक, अर्धचालक",
+      "प्रतिचुंबकीय, अनुचुंबकीय, लौहचुंबकीय",
+      "अम्ल, क्षार, लवण"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा की दृष्टि से सही उत्तर चुनिए: चुंबकीय विषुवत रेखा पर नति कोण कितना होता है?",
+    "options": [
+      "180°",
+      "90°",
+      "0°",
+      "45°"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस अध्याय की मूल अवधारणा के अनुसार सही विकल्प कौन-सा है? लौहचुंबकीय पदार्थ का उदाहरण कौन है?",
+    "options": [
+      "लोहा",
+      "तांबा",
+      "जल",
+      "बिस्मथ"
+    ],
+    "a": 0
+  },
+  {
+    "q": "दिए गए प्रश्न के लिए सर्वाधिक उपयुक्त उत्तर पहचानिए: हिस्टैरिसिस लूप का क्षेत्रफल क्या दर्शाता है?",
+    "options": [
+      "चुंबकीय क्षेत्र की दिशा",
+      "प्रतिरोध",
+      "प्रति चक्र ऊर्जा हानि प्रति इकाई आयतन",
+      "धारिता"
+    ],
+    "a": 2
+  },
+  {
+    "q": "चुंबकीय क्षेत्र B और H का संबंध क्या है?",
+    "options": [
+      "B = μ₀(H+M)",
+      "B = H/μ₀",
+      "B = μ₀H/M",
+      "B = μ₀M/H"
+    ],
+    "a": 0
+  },
+  {
+    "q": "चुंबकीय क्षेत्र रेखाएँ कैसी होती हैं?",
+    "options": [
+      "एक-दूसरे को काटती हैं",
+      "खुले वक्र",
+      "बंद वक्र",
+      "केवल सीधी"
+    ],
+    "a": 2
+  },
+  {
+    "q": "अवधारणा की जाँच के लिए सही उत्तर चुनिए: चुंबकीय क्षेत्र B और H का संबंध क्या है?",
+    "options": [
+      "B = μ₀(H+M)",
+      "B = μ₀H/M",
+      "B = H/μ₀",
+      "B = μ₀M/H"
+    ],
+    "a": 0
+  },
+  {
+    "q": "क्यूरी ताप से ऊपर लौहचुंबकीय पदार्थ सामान्यतः क्या बनता है?",
+    "options": [
+      "अतिचालक",
+      "विद्युतरोधी",
+      "प्रतिचुंबकीय",
+      "अनुचुंबकीय"
+    ],
+    "a": 3
+  },
+  {
+    "q": "दिए गए प्रश्न के लिए सर्वाधिक उपयुक्त उत्तर पहचानिए: विद्युत चुंबक के क्रोड के लिए सामान्यतः क्या चुना जाता है?",
+    "options": [
+      "इस्पात",
+      "ऐलुमिनियम",
+      "नरम लोहा",
+      "तांबा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भौतिकी के सिद्धांत के अनुसार सही विकल्प चुनिए: अनुचुंबकीय पदार्थ की चुंबकीय प्रवृत्ति χ कैसी होती है?",
+    "options": [
+      "छोटी धनात्मक",
+      "बहुत बड़ी ऋणात्मक",
+      "ऋणात्मक",
+      "शून्य अनिवार्य"
+    ],
+    "a": 0
+  },
+  {
+    "q": "दिए गए प्रश्न के लिए सर्वाधिक उपयुक्त उत्तर पहचानिए: पृथ्वी के चुंबकीय क्षेत्र का उद्गम मुख्यतः किससे माना जाता है?",
+    "options": [
+      "बाह्य क्रोड में द्रव धातु की गतियों से",
+      "समुद्री ज्वार से",
+      "चंद्रमा के प्रकाश से",
+      "वायुमंडलीय घर्षण से"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पृथ्वी के चुंबकीय क्षेत्र का उद्गम मुख्यतः किससे माना जाता है?",
+    "options": [
+      "समुद्री ज्वार से",
+      "चंद्रमा के प्रकाश से",
+      "बाह्य क्रोड में द्रव धातु की गतियों से",
+      "वायुमंडलीय घर्षण से"
+    ],
+    "a": 2
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+  <script src="../../../report.js" defer></script>
+</body>
+</html>

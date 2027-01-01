@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+  <meta name="quiz-class" content="12th">
+  <meta name="quiz-subject" content="Science">
+  <meta name="quiz-chapter-number" content="1">
+  <meta name="quiz-chapter-name" content="पुष्पी पादपों में लैंगिक जनन">
+  <meta name="quiz-part" content="Part I">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "आवृतबीजी पौधों में नर युग्मकोद्भिद किससे बनता है?",
+    "options": [
+      "बीजांड",
+      "अंडाशय",
+      "बीज",
+      "परागकण"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परागकण की बाहरी भित्ति किस पदार्थ की बनी होती है?",
+    "options": [
+      "लिग्निन",
+      "काइटिन",
+      "स्पोरोपोलिनिन",
+      "सेल्यूलोज"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परागकण की भीतरी भित्ति कहलाती है—",
+    "options": [
+      "न्यूसेलस",
+      "इन्टाइन",
+      "एक्साइन",
+      "टेपेटम"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परागकोश सामान्यतः कितने लघुबीजाणुधानियों वाला होता है?",
+    "options": [
+      "दो",
+      "तीन",
+      "आठ",
+      "चार"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परागकणों का निर्माण किस प्रक्रिया से होता है?",
+    "options": [
+      "महाबीजाणुजनन",
+      "निषेचन",
+      "अंकुरण",
+      "लघुबीजाणुजनन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "पराग मातृ कोशिका में अर्धसूत्री विभाजन से कितने लघुबीजाणु बनते हैं?",
+    "options": [
+      "चार",
+      "दो",
+      "आठ",
+      "सोलह"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परागकोश की सबसे भीतरी पोषक परत कौन-सी है?",
+    "options": [
+      "मध्य परत",
+      "टेपेटम",
+      "एपिडर्मिस",
+      "एन्डोथीसियम"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परागकण का अंकुरण सामान्यतः किससे होता है?",
+    "options": [
+      "वर्तिकाग्र",
+      "अंडाशय",
+      "बीजांड",
+      "परागकोश"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पराग नलिका किस संरचना से होकर भ्रूणकोष तक पहुँचती है?",
+    "options": [
+      "चालाजा",
+      "फ्यूनिकल",
+      "न्यूसेलस का बाहरी भाग",
+      "बीजांडद्वार"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परिपक्व भ्रूणकोष सामान्यतः कितने कोशिकीय और केंद्रकीय होता है?",
+    "options": [
+      "8 कोशिकीय, 8 केंद्रकीय",
+      "7 कोशिकीय, 8 केंद्रकीय",
+      "8 कोशिकीय, 7 केंद्रकीय",
+      "7 कोशिकीय, 7 केंद्रकीय"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अंड उपकरण में कितनी कोशिकाएँ होती हैं?",
+    "options": [
+      "तीन",
+      "दो",
+      "चार",
+      "पाँच"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सहायक कोशिकाओं में विशेष संरचना क्या होती है?",
+    "options": [
+      "फिलिफॉर्म उपकरण",
+      "जर्म छिद्र",
+      "क्लोरोप्लास्ट",
+      "सिलिया"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भ्रूणकोष के मध्य में स्थित ध्रुवीय केंद्रक सामान्यतः कितने होते हैं?",
+    "options": [
+      "दो",
+      "एक",
+      "तीन",
+      "चार"
+    ],
+    "a": 0
+  },
+  {
+    "q": "महाबीजाणु मातृ कोशिका कहाँ पाई जाती है?",
+    "options": [
+      "न्यूसेलस में",
+      "अंडाशय भित्ति में",
+      "परागकोश में",
+      "वर्तिकाग्र में"
+    ],
+    "a": 0
+  },
+  {
+    "q": "महाबीजाणुजनन में सामान्यतः कितने महाबीजाणु बनते हैं?",
+    "options": [
+      "तीन",
+      "आठ",
+      "चार",
+      "दो"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सामान्यतः भ्रूणकोष किस महाबीजाणु से विकसित होता है?",
+    "options": [
+      "माइक्रोपाइल छोर के दो से",
+      "किसी भी दो से",
+      "चालाजल छोर के एक महाबीजाणु से",
+      "सभी चार से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परागण का अर्थ है—",
+    "options": [
+      "युग्मकों का संलयन",
+      "बीज का अंकुरण",
+      "फल का बनना",
+      "परागकणों का परागकोश से वर्तिकाग्र तक पहुँचना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "एक ही पुष्प के परागकण उसी पुष्प के वर्तिकाग्र पर पहुँचें तो कहलाता है—",
+    "options": [
+      "अपोमिक्सिस",
+      "स्वयुग्मन",
+      "परयुग्मन",
+      "जेनोगैमी"
+    ],
+    "a": 1
+  },
+  {
+    "q": "एक ही पौधे के अलग पुष्पों के बीच परागण कहलाता है—",
+    "options": [
+      "क्लोनिंग",
+      "सजातपुष्पी परागण",
+      "स्वयुग्मन",
+      "परपरागण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भिन्न पौधों के पुष्पों के बीच परागण कहलाता है—",
+    "options": [
+      "स्वयुग्मन",
+      "सजातपुष्पी परागण",
+      "क्लीस्टोगैमी",
+      "परपरागण"
+    ],
+    "a": 3
+  },
+  {
+    "q": "वायु द्वारा परागण कहलाता है—",
+    "options": [
+      "वायुपरागण",
+      "जलपरागण",
+      "कीटपरागण",
+      "पक्षीपरागण"
+    ],
+    "a": 0
+  },
+  {
+    "q": "जल द्वारा परागण का उदाहरण है—",
+    "options": [
+      "मटर",
+      "मक्का",
+      "वैलिसनेरिया",
+      "साल्विया"
+    ],
+    "a": 2
+  },
+  {
+    "q": "कीट परागण में पुष्प सामान्यतः कैसे होते हैं?",
+    "options": [
+      "केवल जलमग्न",
+      "बिना पराग के",
+      "रंगीन और मकरंदयुक्त",
+      "छोटे और गंधहीन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परागण के बाद परागकण में कौन-सी कोशिका पराग नलिका बनाती है?",
+    "options": [
+      "जनन कोशिका",
+      "अंड कोशिका",
+      "सहायक कोशिका",
+      "कायिक कोशिका"
+    ],
+    "a": 3
+  },
+  {
+    "q": "जनन कोशिका विभाजित होकर बनाती है—",
+    "options": [
+      "दो अंड कोशिकाएँ",
+      "चार बीजाणु",
+      "एक ध्रुवीय केंद्रक",
+      "दो नर युग्मक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "आवृतबीजियों की विशिष्ट घटना है—",
+    "options": [
+      "द्विनिषेचन",
+      "एकल निषेचन",
+      "बाह्य निषेचन",
+      "खंडन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "द्विनिषेचन में एक नर युग्मक किससे संलयित होता है?",
+    "options": [
+      "न्यूसेलस",
+      "अंड कोशिका",
+      "सहायक कोशिका",
+      "प्रतिमुख कोशिका"
+    ],
+    "a": 1
+  },
+  {
+    "q": "त्रिसंलयन में दूसरा नर युग्मक किससे संलयित होता है?",
+    "options": [
+      "सहायक कोशिका से",
+      "प्रतिमुख कोशिका से",
+      "दो ध्रुवीय केंद्रकों/द्वितीयक केंद्रक से",
+      "अंड कोशिका से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "प्राथमिक भ्रूणपोष केंद्रक सामान्यतः कितने गुणसूत्रीय होता है?",
+    "options": [
+      "अगुणित",
+      "द्विगुणित",
+      "चतुर्गुणित",
+      "त्रिगुणित"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निषेचन के बाद बीजांड विकसित होता है—",
+    "options": [
+      "फल में",
+      "परागकण में",
+      "पुष्पदल में",
+      "बीज में"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निषेचन के बाद अंडाशय विकसित होता है—",
+    "options": [
+      "भ्रूण में",
+      "भ्रूणपोष में",
+      "फल में",
+      "बीज में"
+    ],
+    "a": 2
+  },
+  {
+    "q": "बीजावरण किससे बनता है?",
+    "options": [
+      "न्यूसेलस से",
+      "अंडाशय भित्ति से",
+      "पराग नलिका से",
+      "बीजांड के अध्यावरणों से"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भ्रूणपोष का प्रमुख कार्य है—",
+    "options": [
+      "विकसित भ्रूण को पोषण देना",
+      "परागण कराना",
+      "बीजावरण बनाना",
+      "फल का रंग बनाना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निषेचन के बिना बीज बनने की प्रक्रिया कहलाती है—",
+    "options": [
+      "अपोमिक्सिस",
+      "बहुभ्रूणता",
+      "परागण",
+      "त्रिसंलयन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "एक बीज में एक से अधिक भ्रूण पाए जाना कहलाता है—",
+    "options": [
+      "अपोमिक्सिस",
+      "स्वयुग्मन",
+      "असंगजनन",
+      "बहुभ्रूणता"
+    ],
+    "a": 3
+  },
+  {
+    "q": "बाह्यदल और पंखुड़ियों के बिना पुष्प सामान्यतः किस प्रकार के परागण को बढ़ावा देते हैं?",
+    "options": [
+      "वायु परागण",
+      "कीट परागण",
+      "पक्षी परागण",
+      "चमगादड़ परागण"
+    ],
+    "a": 0
+  },
+  {
+    "q": "मक्का में परागण का प्रमुख माध्यम है—",
+    "options": [
+      "वायु",
+      "जल",
+      "कीट",
+      "पक्षी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परागकणों की जीवनक्षमता किस पर निर्भर करती है?",
+    "options": [
+      "केवल मिट्टी पर",
+      "केवल फल के आकार पर",
+      "प्रजाति और पर्यावरणीय दशाओं पर",
+      "केवल पुष्प के रंग पर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परागकणों को लंबे समय तक सुरक्षित रखने में किसका उपयोग होता है?",
+    "options": [
+      "द्रव नाइट्रोजन",
+      "गर्म जल",
+      "ऑक्सीजन",
+      "साधारण धूप"
+    ],
+    "a": 0
+  },
+  {
+    "q": "वर्तिकाग्र पर परागकण का स्वीकार या अस्वीकार होना कहलाता है—",
+    "options": [
+      "बीज प्रसुप्ति",
+      "अंकुरण",
+      "पराग-स्त्रीकेसर अंतःक्रिया",
+      "द्विनिषेचन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "स्व-असंगति का कार्य है—",
+    "options": [
+      "बीजावरण हटाना",
+      "स्वपरागण द्वारा निषेचन रोकना",
+      "पराग उत्पादन रोकना",
+      "फल पकाना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "एकलिंगी पुष्पों में स्वयुग्मन संभव नहीं होता क्योंकि—",
+    "options": [
+      "बीजांड नहीं बनते",
+      "वर्तिकाग्र नहीं होता",
+      "नर और मादा जनन अंग अलग पुष्पों में होते हैं",
+      "परागकण नहीं बनते"
+    ],
+    "a": 2
+  },
+  {
+    "q": "द्विलिंगी पुष्प का उदाहरण है—",
+    "options": [
+      "खीरे का नर पुष्प",
+      "सरसों",
+      "पपीता",
+      "मक्का का मादा पुष्प"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परागण से पहले पुष्प की कली न खुलना कहलाता है—",
+    "options": [
+      "क्लीस्टोगैमी",
+      "कैस्मोगैमी",
+      "जेनोगैमी",
+      "अपोमिक्सिस"
+    ],
+    "a": 0
+  },
+  {
+    "q": "क्लीस्टोगैमस पुष्पों में परागण सामान्यतः होता है—",
+    "options": [
+      "परपरागण",
+      "जलपरागण",
+      "वायुपरागण",
+      "स्वपरागण"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भ्रूणकोष की प्रतिमुख कोशिकाएँ सामान्यतः कहाँ स्थित होती हैं?",
+    "options": [
+      "माइक्रोपाइल छोर पर",
+      "परागकोश में",
+      "वर्तिकाग्र पर",
+      "चालाजा छोर पर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "बीजांड में भ्रूणकोष किसके भीतर स्थित होता है?",
+    "options": [
+      "परागकोश में",
+      "न्यूसेलस",
+      "अध्यावरण के बाहर",
+      "अंडाशय गुहा में स्वतंत्र"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पुष्पी पौधों में नर युग्मक भ्रूणकोष तक पहुँचते हैं—",
+    "options": [
+      "फ्लोएम द्वारा",
+      "वायुकोष द्वारा",
+      "पराग नलिका द्वारा",
+      "जाइलम द्वारा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भ्रूण का विकास किससे होता है?",
+    "options": [
+      "प्राथमिक भ्रूणपोष केंद्रक",
+      "परागकण",
+      "ध्रुवीय केंद्रक",
+      "युग्मनज"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परागकण की बाहरी भित्ति का प्रमुख गुण क्या है?",
+    "options": [
+      "अत्यधिक प्रतिरोधी होना",
+      "जल में तुरंत घुलना",
+      "प्रोटीन से बनी होना",
+      "जीवित कोशिकाओं से बनी होना"
+    ],
+    "a": 0
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+  <script src="../../../report.js" defer></script>
+</body>
+</html>

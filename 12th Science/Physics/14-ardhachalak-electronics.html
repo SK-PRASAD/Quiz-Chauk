@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+  <meta name="quiz-class" content="12th">
+  <meta name="quiz-subject" content="Science">
+  <meta name="quiz-chapter-number" content="14">
+  <meta name="quiz-chapter-name" content="अर्धचालक इलेक्ट्रॉनिकी: पदार्थ, युक्तियाँ तथा सरल परिपथ">
+  <meta name="quiz-part" content="Part I">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "कॉमन एमिटर विन्यास में धारा लाभ β क्या है?",
+    "options": [
+      "IB/IC",
+      "IE/IC",
+      "IC/IE",
+      "IC/IB"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा की दृष्टि से सही उत्तर चुनिए: जेनर डायोड का उपयोग किसलिए होता है?",
+    "options": [
+      "धारा प्रवर्धन",
+      "आवृत्ति उत्पादन",
+      "प्रकाश उत्सर्जन",
+      "वोल्टता नियमन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "दिए गए प्रश्न के लिए सर्वाधिक उपयुक्त उत्तर पहचानिए: NOT गेट क्या करता है?",
+    "options": [
+      "इनपुट का पूरक देता है",
+      "इनपुट गुणा करता है",
+      "इनपुट जोड़ता है",
+      "सिग्नल संग्रहित करता है"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस अध्याय की मूल अवधारणा के अनुसार सही विकल्प कौन-सा है? डायोड पश्च अभिनति में अवरोध विभव/क्षेत्र का क्या होता है?",
+    "options": [
+      "बढ़ता है",
+      "घटता है",
+      "शून्य होता है",
+      "अपरिवर्तित"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पंचसंयोजी अशुद्धि मिलाने पर कौन-सा अर्धचालक बनता है?",
+    "options": [
+      "n-प्रकार",
+      "p-प्रकार",
+      "कुचालक",
+      "आंतरिक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सौर सेल किस ऊर्जा को विद्युत ऊर्जा में बदलता है?",
+    "options": [
+      "ध्वनि ऊर्जा",
+      "रासायनिक ऊर्जा",
+      "प्रकाश ऊर्जा",
+      "नाभिकीय ऊर्जा"
+    ],
+    "a": 2
+  },
+  {
+    "q": "अवधारणा की जाँच के लिए सही उत्तर चुनिए: p-n संधि के रिक्तीकरण क्षेत्र में क्या होता है?",
+    "options": [
+      "केवल होल",
+      "मुक्त वाहकों की अधिकता",
+      "गतिशील मुक्त वाहकों की कमी",
+      "केवल इलेक्ट्रॉन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "फोटोडायोड सामान्यतः किस अभिनति में चलाया जाता है?",
+    "options": [
+      "अग्र अभिनति",
+      "दोनों टर्मिनल खुले",
+      "शून्य अभिनति ही",
+      "पश्च अभिनति"
+    ],
+    "a": 3
+  },
+  {
+    "q": "अर्धतरंग दिष्टकारी का आउटपुट कैसा होता है?",
+    "options": [
+      "स्थिर शून्य",
+      "स्पंदित DC",
+      "उच्च आवृत्ति रेडियो",
+      "शुद्ध AC"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भौतिकी के सिद्धांत के अनुसार सही विकल्प चुनिए: त्रिसंयोजी अशुद्धि मिलाने पर कौन-सा अर्धचालक बनता है?",
+    "options": [
+      "n-प्रकार",
+      "धातु",
+      "आंतरिक",
+      "p-प्रकार"
+    ],
+    "a": 3
+  },
+  {
+    "q": "n-प्रकार अर्धचालक में बहुसंख्यक वाहक कौन हैं?",
+    "options": [
+      "होल",
+      "न्यूट्रॉन",
+      "इलेक्ट्रॉन",
+      "प्रोटॉन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "अवधारणा की जाँच के लिए सही उत्तर चुनिए: डायोड अग्र अभिनति में कैसे जोड़ा जाता है?",
+    "options": [
+      "दोनों को धन",
+      "दोनों को ऋण",
+      "p को ऋण और n को धन",
+      "p को धन और n को ऋण"
+    ],
+    "a": 3
+  },
+  {
+    "q": "जेनर डायोड का उपयोग किसलिए होता है?",
+    "options": [
+      "वोल्टता नियमन",
+      "प्रकाश उत्सर्जन",
+      "आवृत्ति उत्पादन",
+      "धारा प्रवर्धन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भौतिकी के सिद्धांत के अनुसार सही विकल्प चुनिए: n-प्रकार अर्धचालक में बहुसंख्यक वाहक कौन हैं?",
+    "options": [
+      "होल",
+      "न्यूट्रॉन",
+      "प्रोटॉन",
+      "इलेक्ट्रॉन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "ट्रांजिस्टर के तीन क्षेत्र कौन हैं?",
+    "options": [
+      "एनोड, कैथोड, ग्रिड",
+      "p, n, i",
+      "उत्सर्जक, आधार, संग्राहक",
+      "गेट, ड्रेन, स्रोत"
+    ],
+    "a": 2
+  },
+  {
+    "q": "लॉजिक गेट AND का आउटपुट 1 कब होता है?",
+    "options": [
+      "इनपुट असमान हों",
+      "जब सभी इनपुट 1 हों",
+      "जब सभी इनपुट 0 हों",
+      "जब कोई एक इनपुट 1 हो"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही वैज्ञानिक कथन चुनिए: n-प्रकार अर्धचालक में बहुसंख्यक वाहक कौन हैं?",
+    "options": [
+      "प्रोटॉन",
+      "होल",
+      "न्यूट्रॉन",
+      "इलेक्ट्रॉन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस अध्याय की मूल अवधारणा के अनुसार सही विकल्प कौन-सा है? अर्धतरंग दिष्टकारी का आउटपुट कैसा होता है?",
+    "options": [
+      "उच्च आवृत्ति रेडियो",
+      "शुद्ध AC",
+      "स्पंदित DC",
+      "स्थिर शून्य"
+    ],
+    "a": 2
+  },
+  {
+    "q": "दिए गए प्रश्न के लिए सर्वाधिक उपयुक्त उत्तर पहचानिए: OR गेट का आउटपुट 0 कब होता है?",
+    "options": [
+      "जब एक इनपुट 1 हो",
+      "जब सभी 1 हों",
+      "जब सभी इनपुट 0 हों",
+      "कभी नहीं"
+    ],
+    "a": 2
+  },
+  {
+    "q": "NOT गेट क्या करता है?",
+    "options": [
+      "इनपुट जोड़ता है",
+      "इनपुट गुणा करता है",
+      "इनपुट का पूरक देता है",
+      "सिग्नल संग्रहित करता है"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में से सही वैज्ञानिक कथन चुनिए: सिलिकॉन की संयोजकता कितनी है?",
+    "options": [
+      "2",
+      "5",
+      "3",
+      "4"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही वैज्ञानिक कथन चुनिए: शुद्ध सिलिकॉन किस प्रकार का अर्धचालक है?",
+    "options": [
+      "p-प्रकार",
+      "आंतरिक",
+      "n-प्रकार",
+      "बाह्य"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अवधारणा की जाँच के लिए सही उत्तर चुनिए: अर्धतरंग दिष्टकारी का आउटपुट कैसा होता है?",
+    "options": [
+      "स्थिर शून्य",
+      "उच्च आवृत्ति रेडियो",
+      "स्पंदित DC",
+      "शुद्ध AC"
+    ],
+    "a": 2
+  },
+  {
+    "q": "त्रिसंयोजी अशुद्धि मिलाने पर कौन-सा अर्धचालक बनता है?",
+    "options": [
+      "n-प्रकार",
+      "p-प्रकार",
+      "धातु",
+      "आंतरिक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अवधारणा की जाँच के लिए सही उत्तर चुनिए: p-प्रकार अर्धचालक में बहुसंख्यक वाहक कौन हैं?",
+    "options": [
+      "इलेक्ट्रॉन",
+      "होल",
+      "आयन",
+      "न्यूट्रॉन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सिलिकॉन की संयोजकता कितनी है?",
+    "options": [
+      "3",
+      "4",
+      "2",
+      "5"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा की दृष्टि से सही उत्तर चुनिए: LED किस प्रभाव पर आधारित है?",
+    "options": [
+      "चुंबकीय प्रेरण",
+      "विद्युतदीप्ति",
+      "ऊष्मीय प्रभाव",
+      "प्रकाश विद्युत उत्सर्जन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "दिए गए प्रश्न के लिए सर्वाधिक उपयुक्त उत्तर पहचानिए: लॉजिक गेट AND का आउटपुट 1 कब होता है?",
+    "options": [
+      "जब कोई एक इनपुट 1 हो",
+      "जब सभी इनपुट 1 हों",
+      "जब सभी इनपुट 0 हों",
+      "इनपुट असमान हों"
+    ],
+    "a": 1
+  },
+  {
+    "q": "ट्रांजिस्टर में आधार परत कैसी होती है?",
+    "options": [
+      "बहुत पतली और कम डोपित",
+      "अचालक",
+      "धातु की",
+      "मोटी और अधिक डोपित"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस अध्याय की मूल अवधारणा के अनुसार सही विकल्प कौन-सा है? डायोड अग्र अभिनति में कैसे जोड़ा जाता है?",
+    "options": [
+      "दोनों को ऋण",
+      "p को ऋण और n को धन",
+      "p को धन और n को ऋण",
+      "दोनों को धन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "डायोड पश्च अभिनति में अवरोध विभव/क्षेत्र का क्या होता है?",
+    "options": [
+      "घटता है",
+      "शून्य होता है",
+      "अपरिवर्तित",
+      "बढ़ता है"
+    ],
+    "a": 3
+  },
+  {
+    "q": "LED किस प्रभाव पर आधारित है?",
+    "options": [
+      "प्रकाश विद्युत उत्सर्जन",
+      "ऊष्मीय प्रभाव",
+      "विद्युतदीप्ति",
+      "चुंबकीय प्रेरण"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा की दृष्टि से सही उत्तर चुनिए: ट्रांजिस्टर के तीन क्षेत्र कौन हैं?",
+    "options": [
+      "गेट, ड्रेन, स्रोत",
+      "उत्सर्जक, आधार, संग्राहक",
+      "एनोड, कैथोड, ग्रिड",
+      "p, n, i"
+    ],
+    "a": 1
+  },
+  {
+    "q": "शुद्ध सिलिकॉन किस प्रकार का अर्धचालक है?",
+    "options": [
+      "आंतरिक",
+      "p-प्रकार",
+      "n-प्रकार",
+      "बाह्य"
+    ],
+    "a": 0
+  },
+  {
+    "q": "डायोड अग्र अभिनति में कैसे जोड़ा जाता है?",
+    "options": [
+      "दोनों को ऋण",
+      "p को धन और n को ऋण",
+      "p को ऋण और n को धन",
+      "दोनों को धन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही वैज्ञानिक कथन चुनिए: पंचसंयोजी अशुद्धि मिलाने पर कौन-सा अर्धचालक बनता है?",
+    "options": [
+      "n-प्रकार",
+      "कुचालक",
+      "आंतरिक",
+      "p-प्रकार"
+    ],
+    "a": 0
+  },
+  {
+    "q": "p-प्रकार अर्धचालक में बहुसंख्यक वाहक कौन हैं?",
+    "options": [
+      "इलेक्ट्रॉन",
+      "आयन",
+      "होल",
+      "न्यूट्रॉन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस अध्याय की मूल अवधारणा के अनुसार सही विकल्प कौन-सा है? p-प्रकार अर्धचालक में बहुसंख्यक वाहक कौन हैं?",
+    "options": [
+      "आयन",
+      "इलेक्ट्रॉन",
+      "होल",
+      "न्यूट्रॉन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "भौतिकी के सिद्धांत के अनुसार सही विकल्प चुनिए: पंचसंयोजी अशुद्धि मिलाने पर कौन-सा अर्धचालक बनता है?",
+    "options": [
+      "p-प्रकार",
+      "n-प्रकार",
+      "आंतरिक",
+      "कुचालक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "परीक्षा की दृष्टि से सही उत्तर चुनिए: फोटोडायोड सामान्यतः किस अभिनति में चलाया जाता है?",
+    "options": [
+      "पश्च अभिनति",
+      "दोनों टर्मिनल खुले",
+      "शून्य अभिनति ही",
+      "अग्र अभिनति"
+    ],
+    "a": 0
+  },
+  {
+    "q": "OR गेट का आउटपुट 0 कब होता है?",
+    "options": [
+      "जब सभी 1 हों",
+      "कभी नहीं",
+      "जब सभी इनपुट 0 हों",
+      "जब एक इनपुट 1 हो"
+    ],
+    "a": 2
+  },
+  {
+    "q": "p-n संधि के रिक्तीकरण क्षेत्र में क्या होता है?",
+    "options": [
+      "मुक्त वाहकों की अधिकता",
+      "केवल इलेक्ट्रॉन",
+      "गतिशील मुक्त वाहकों की कमी",
+      "केवल होल"
+    ],
+    "a": 2
+  },
+  {
+    "q": "इस अध्याय की मूल अवधारणा के अनुसार सही विकल्प कौन-सा है? p-n संधि के रिक्तीकरण क्षेत्र में क्या होता है?",
+    "options": [
+      "गतिशील मुक्त वाहकों की कमी",
+      "मुक्त वाहकों की अधिकता",
+      "केवल इलेक्ट्रॉन",
+      "केवल होल"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही वैज्ञानिक कथन चुनिए: त्रिसंयोजी अशुद्धि मिलाने पर कौन-सा अर्धचालक बनता है?",
+    "options": [
+      "आंतरिक",
+      "p-प्रकार",
+      "n-प्रकार",
+      "धातु"
+    ],
+    "a": 1
+  },
+  {
+    "q": "दिए गए प्रश्न के लिए सर्वाधिक उपयुक्त उत्तर पहचानिए: कॉमन एमिटर विन्यास में धारा लाभ β क्या है?",
+    "options": [
+      "IC/IE",
+      "IE/IC",
+      "IC/IB",
+      "IB/IC"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा की दृष्टि से सही उत्तर चुनिए: सौर सेल किस ऊर्जा को विद्युत ऊर्जा में बदलता है?",
+    "options": [
+      "रासायनिक ऊर्जा",
+      "ध्वनि ऊर्जा",
+      "नाभिकीय ऊर्जा",
+      "प्रकाश ऊर्जा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भौतिकी के सिद्धांत के अनुसार सही विकल्प चुनिए: शुद्ध सिलिकॉन किस प्रकार का अर्धचालक है?",
+    "options": [
+      "n-प्रकार",
+      "आंतरिक",
+      "p-प्रकार",
+      "बाह्य"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अवधारणा की जाँच के लिए सही उत्तर चुनिए: डायोड पश्च अभिनति में अवरोध विभव/क्षेत्र का क्या होता है?",
+    "options": [
+      "बढ़ता है",
+      "शून्य होता है",
+      "घटता है",
+      "अपरिवर्तित"
+    ],
+    "a": 0
+  },
+  {
+    "q": "दिए गए प्रश्न के लिए सर्वाधिक उपयुक्त उत्तर पहचानिए: ट्रांजिस्टर में आधार परत कैसी होती है?",
+    "options": [
+      "बहुत पतली और कम डोपित",
+      "धातु की",
+      "मोटी और अधिक डोपित",
+      "अचालक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भौतिकी के सिद्धांत के अनुसार सही विकल्प चुनिए: सिलिकॉन की संयोजकता कितनी है?",
+    "options": [
+      "2",
+      "4",
+      "3",
+      "5"
+    ],
+    "a": 1
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+  <script src="../../../report.js" defer></script>
+</body>
+</html>

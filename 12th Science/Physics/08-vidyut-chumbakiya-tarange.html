@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+  <meta name="quiz-class" content="12th">
+  <meta name="quiz-subject" content="Science">
+  <meta name="quiz-chapter-number" content="8">
+  <meta name="quiz-chapter-name" content="विद्युतचुंबकीय तरंगें">
+  <meta name="quiz-part" content="Part I">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "परीक्षा की दृष्टि से सही उत्तर चुनिए: EM तरंगों में ऊर्जा और संवेग किसके द्वारा वहन होते हैं?",
+    "options": [
+      "माध्यम के कणों से ही",
+      "केवल इलेक्ट्रॉनों से",
+      "केवल आयनों से",
+      "विद्युत और चुंबकीय क्षेत्र"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भौतिकी के सिद्धांत के अनुसार सही विकल्प चुनिए: विद्युतचुंबकीय तरंगें किस प्रकार की होती हैं?",
+    "options": [
+      "अनुदैर्ध्य",
+      "अनुप्रस्थ",
+      "केवल यांत्रिक",
+      "स्थिर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अवरक्त विकिरण मुख्यतः किससे संबंधित है?",
+    "options": [
+      "ऊष्मीय विकिरण",
+      "ध्वनि",
+      "नाभिकीय क्षय",
+      "आयनकारी गामा"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही वैज्ञानिक कथन चुनिए: निर्वात में E₀/B₀ का मान क्या है?",
+    "options": [
+      "शून्य",
+      "1/c",
+      "c²",
+      "c"
+    ],
+    "a": 3
+  },
+  {
+    "q": "EM तरंगों में ऊर्जा और संवेग किसके द्वारा वहन होते हैं?",
+    "options": [
+      "विद्युत और चुंबकीय क्षेत्र",
+      "माध्यम के कणों से ही",
+      "केवल आयनों से",
+      "केवल इलेक्ट्रॉनों से"
+    ],
+    "a": 0
+  },
+  {
+    "q": "EM स्पेक्ट्रम में दृश्य प्रकाश की तरंगदैर्घ्य लगभग किस सीमा में है?",
+    "options": [
+      "400–700 nm",
+      "1–10 km",
+      "1–10 cm",
+      "1–10 m"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भौतिकी के सिद्धांत के अनुसार सही विकल्प चुनिए: निर्वात में E₀/B₀ का मान क्या है?",
+    "options": [
+      "c",
+      "1/c",
+      "शून्य",
+      "c²"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निर्वात में EM तरंगों की चाल क्या है?",
+    "options": [
+      "3×10⁵ m/s",
+      "3×10⁶ m/s",
+      "3×10¹⁰ m/s",
+      "3×10⁸ m/s"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही वैज्ञानिक कथन चुनिए: EM तरंगों में E और B क्षेत्र किस दिशा में होते हैं?",
+    "options": [
+      "सभी एक ही दिशा में",
+      "एक-दूसरे तथा संचरण दिशा के लंबवत",
+      "संचरण दिशा के समानांतर",
+      "एक-दूसरे के समानांतर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "दिए गए प्रश्न के लिए सर्वाधिक उपयुक्त उत्तर पहचानिए: हर्ट्ज ने किसका प्रायोगिक सत्यापन किया?",
+    "options": [
+      "न्यूट्रॉन की खोज",
+      "विद्युतचुंबकीय तरंगों का अस्तित्व",
+      "परमाणु नाभिक",
+      "इलेक्ट्रॉन की खोज"
+    ],
+    "a": 1
+  },
+  {
+    "q": "विद्युतचुंबकीय तरंगें किस प्रकार की होती हैं?",
+    "options": [
+      "अनुप्रस्थ",
+      "स्थिर",
+      "अनुदैर्ध्य",
+      "केवल यांत्रिक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस अध्याय की मूल अवधारणा के अनुसार सही विकल्प कौन-सा है? अवरक्त विकिरण मुख्यतः किससे संबंधित है?",
+    "options": [
+      "ऊष्मीय विकिरण",
+      "नाभिकीय क्षय",
+      "आयनकारी गामा",
+      "ध्वनि"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा की दृष्टि से सही उत्तर चुनिए: विस्थापन धारा की संकल्पना किसने दी?",
+    "options": [
+      "हर्ट्ज",
+      "मैक्सवेल",
+      "ओम",
+      "फैराडे"
+    ],
+    "a": 1
+  },
+  {
+    "q": "भौतिकी के सिद्धांत के अनुसार सही विकल्प चुनिए: निर्वात में EM तरंगों की चाल क्या है?",
+    "options": [
+      "3×10¹⁰ m/s",
+      "3×10⁸ m/s",
+      "3×10⁶ m/s",
+      "3×10⁵ m/s"
+    ],
+    "a": 1
+  },
+  {
+    "q": "EM तरंगों का ध्रुवण किस प्रकृति को सिद्ध करता है?",
+    "options": [
+      "अनुप्रस्थ",
+      "अनुदैर्ध्य",
+      "स्थिर",
+      "कणात्मक मात्र"
+    ],
+    "a": 0
+  },
+  {
+    "q": "अवधारणा की जाँच के लिए सही उत्तर चुनिए: अवरक्त विकिरण मुख्यतः किससे संबंधित है?",
+    "options": [
+      "आयनकारी गामा",
+      "नाभिकीय क्षय",
+      "ध्वनि",
+      "ऊष्मीय विकिरण"
+    ],
+    "a": 3
+  },
+  {
+    "q": "गामा किरणों की आवृत्ति रेडियो तरंगों की तुलना में कैसी होती है?",
+    "options": [
+      "कम",
+      "बहुत अधिक",
+      "समान",
+      "शून्य"
+    ],
+    "a": 1
+  },
+  {
+    "q": "तरंग की आवृत्ति और तरंगदैर्घ्य का संबंध क्या है?",
+    "options": [
+      "c = λ/ν",
+      "c = νλ²",
+      "c = ν/λ",
+      "c = νλ"
+    ],
+    "a": 3
+  },
+  {
+    "q": "परीक्षा की दृष्टि से सही उत्तर चुनिए: EM स्पेक्ट्रम में दृश्य प्रकाश की तरंगदैर्घ्य लगभग किस सीमा में है?",
+    "options": [
+      "400–700 nm",
+      "1–10 km",
+      "1–10 m",
+      "1–10 cm"
+    ],
+    "a": 0
+  },
+  {
+    "q": "अवधारणा की जाँच के लिए सही उत्तर चुनिए: एक्स-किरणों का उपयोग किसमें होता है?",
+    "options": [
+      "सामान्य प्रकाश बल्ब",
+      "रसोई पकाने",
+      "FM प्रसारण",
+      "चिकित्सकीय रेडियोग्राफी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "EM तरंगें किस स्रोत से उत्पन्न होती हैं?",
+    "options": [
+      "त्वरित आवेश",
+      "स्थिर चुंबक मात्र",
+      "न्यूट्रॉन मात्र",
+      "स्थिर आवेश मात्र"
+    ],
+    "a": 0
+  },
+  {
+    "q": "रेडियो तरंगों की तरंगदैर्घ्य सामान्यतः कैसी होती है?",
+    "options": [
+      "शून्य",
+      "सबसे छोटी",
+      "दृश्य से कम",
+      "सबसे बड़ी"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में से सही वैज्ञानिक कथन चुनिए: निर्वात में EM तरंगों की चाल क्या है?",
+    "options": [
+      "3×10¹⁰ m/s",
+      "3×10⁸ m/s",
+      "3×10⁵ m/s",
+      "3×10⁶ m/s"
+    ],
+    "a": 1
+  },
+  {
+    "q": "इस अध्याय की मूल अवधारणा के अनुसार सही विकल्प कौन-सा है? एक्स-किरणों का उपयोग किसमें होता है?",
+    "options": [
+      "सामान्य प्रकाश बल्ब",
+      "FM प्रसारण",
+      "चिकित्सकीय रेडियोग्राफी",
+      "रसोई पकाने"
+    ],
+    "a": 2
+  },
+  {
+    "q": "दिए गए प्रश्न के लिए सर्वाधिक उपयुक्त उत्तर पहचानिए: पराबैंगनी किरणों का अधिक संपर्क किसे नुकसान पहुँचा सकता है?",
+    "options": [
+      "त्वचा और आँखों को",
+      "गुरुत्व क्षेत्र को",
+      "केवल ध्वनि तंत्र को",
+      "चुंबकीय ध्रुव को"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में से सही वैज्ञानिक कथन चुनिए: विद्युतचुंबकीय तरंगें किस प्रकार की होती हैं?",
+    "options": [
+      "अनुदैर्ध्य",
+      "केवल यांत्रिक",
+      "अनुप्रस्थ",
+      "स्थिर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "परीक्षा की दृष्टि से सही उत्तर चुनिए: गामा किरणों की आवृत्ति रेडियो तरंगों की तुलना में कैसी होती है?",
+    "options": [
+      "समान",
+      "बहुत अधिक",
+      "शून्य",
+      "कम"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में से सही वैज्ञानिक कथन चुनिए: EM तरंगों के संचरण के लिए माध्यम आवश्यक है?",
+    "options": [
+      "हाँ, केवल ठोस",
+      "केवल द्रव",
+      "हाँ, केवल गैस",
+      "नहीं"
+    ],
+    "a": 3
+  },
+  {
+    "q": "भौतिकी के सिद्धांत के अनुसार सही विकल्प चुनिए: EM तरंगों के संचरण के लिए माध्यम आवश्यक है?",
+    "options": [
+      "हाँ, केवल गैस",
+      "हाँ, केवल ठोस",
+      "केवल द्रव",
+      "नहीं"
+    ],
+    "a": 3
+  },
+  {
+    "q": "अवधारणा की जाँच के लिए सही उत्तर चुनिए: सूक्ष्म तरंगों का उपयोग किसमें होता है?",
+    "options": [
+      "रडार और माइक्रोवेव ओवन",
+      "रेडियोधर्मिता मापन",
+      "हड्डी की एक्स-रे छवि",
+      "कीटाणु नाशक UV"
+    ],
+    "a": 0
+  },
+  {
+    "q": "दिए गए प्रश्न के लिए सर्वाधिक उपयुक्त उत्तर पहचानिए: EM तरंगें किस स्रोत से उत्पन्न होती हैं?",
+    "options": [
+      "त्वरित आवेश",
+      "न्यूट्रॉन मात्र",
+      "स्थिर चुंबक मात्र",
+      "स्थिर आवेश मात्र"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पराबैंगनी किरणों का अधिक संपर्क किसे नुकसान पहुँचा सकता है?",
+    "options": [
+      "केवल ध्वनि तंत्र को",
+      "गुरुत्व क्षेत्र को",
+      "चुंबकीय ध्रुव को",
+      "त्वचा और आँखों को"
+    ],
+    "a": 3
+  },
+  {
+    "q": "अवधारणा की जाँच के लिए सही उत्तर चुनिए: रेडियो तरंगों का सामान्य उपयोग क्या है?",
+    "options": [
+      "कैंसर उपचार ही",
+      "रात्रि दृष्टि",
+      "हड्डी की जाँच",
+      "संचार"
+    ],
+    "a": 3
+  },
+  {
+    "q": "हर्ट्ज ने किसका प्रायोगिक सत्यापन किया?",
+    "options": [
+      "न्यूट्रॉन की खोज",
+      "विद्युतचुंबकीय तरंगों का अस्तित्व",
+      "इलेक्ट्रॉन की खोज",
+      "परमाणु नाभिक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "पराबैंगनी किरणों का एक उपयोग क्या है?",
+    "options": [
+      "जीवाणुनाशन",
+      "दृश्य रंग मापन",
+      "रेडियो प्रसारण",
+      "दूरसंचार केबल का धातु भाग"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस अध्याय की मूल अवधारणा के अनुसार सही विकल्प कौन-सा है? सूक्ष्म तरंगों का उपयोग किसमें होता है?",
+    "options": [
+      "रडार और माइक्रोवेव ओवन",
+      "हड्डी की एक्स-रे छवि",
+      "कीटाणु नाशक UV",
+      "रेडियोधर्मिता मापन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परीक्षा की दृष्टि से सही उत्तर चुनिए: तरंग की आवृत्ति और तरंगदैर्घ्य का संबंध क्या है?",
+    "options": [
+      "c = νλ",
+      "c = ν/λ",
+      "c = νλ²",
+      "c = λ/ν"
+    ],
+    "a": 0
+  },
+  {
+    "q": "भौतिकी के सिद्धांत के अनुसार सही विकल्प चुनिए: EM तरंगों में E और B क्षेत्र किस दिशा में होते हैं?",
+    "options": [
+      "सभी एक ही दिशा में",
+      "संचरण दिशा के समानांतर",
+      "एक-दूसरे तथा संचरण दिशा के लंबवत",
+      "एक-दूसरे के समानांतर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "अवधारणा की जाँच के लिए सही उत्तर चुनिए: पराबैंगनी किरणों का एक उपयोग क्या है?",
+    "options": [
+      "जीवाणुनाशन",
+      "दूरसंचार केबल का धातु भाग",
+      "रेडियो प्रसारण",
+      "दृश्य रंग मापन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इस अध्याय की मूल अवधारणा के अनुसार सही विकल्प कौन-सा है? पराबैंगनी किरणों का एक उपयोग क्या है?",
+    "options": [
+      "दूरसंचार केबल का धातु भाग",
+      "रेडियो प्रसारण",
+      "दृश्य रंग मापन",
+      "जीवाणुनाशन"
+    ],
+    "a": 3
+  },
+  {
+    "q": "दिए गए प्रश्न के लिए सर्वाधिक उपयुक्त उत्तर पहचानिए: रेडियो तरंगों की तरंगदैर्घ्य सामान्यतः कैसी होती है?",
+    "options": [
+      "सबसे बड़ी",
+      "दृश्य से कम",
+      "शून्य",
+      "सबसे छोटी"
+    ],
+    "a": 0
+  },
+  {
+    "q": "EM तरंगों में E और B क्षेत्र किस दिशा में होते हैं?",
+    "options": [
+      "एक-दूसरे तथा संचरण दिशा के लंबवत",
+      "संचरण दिशा के समानांतर",
+      "सभी एक ही दिशा में",
+      "एक-दूसरे के समानांतर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "एक्स-किरणों का उपयोग किसमें होता है?",
+    "options": [
+      "रसोई पकाने",
+      "चिकित्सकीय रेडियोग्राफी",
+      "सामान्य प्रकाश बल्ब",
+      "FM प्रसारण"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निर्वात में E₀/B₀ का मान क्या है?",
+    "options": [
+      "शून्य",
+      "c",
+      "1/c",
+      "c²"
+    ],
+    "a": 1
+  },
+  {
+    "q": "EM तरंगों के संचरण के लिए माध्यम आवश्यक है?",
+    "options": [
+      "हाँ, केवल गैस",
+      "केवल द्रव",
+      "हाँ, केवल ठोस",
+      "नहीं"
+    ],
+    "a": 3
+  },
+  {
+    "q": "इस अध्याय की मूल अवधारणा के अनुसार सही विकल्प कौन-सा है? रेडियो तरंगों का सामान्य उपयोग क्या है?",
+    "options": [
+      "संचार",
+      "रात्रि दृष्टि",
+      "कैंसर उपचार ही",
+      "हड्डी की जाँच"
+    ],
+    "a": 0
+  },
+  {
+    "q": "दिए गए प्रश्न के लिए सर्वाधिक उपयुक्त उत्तर पहचानिए: EM तरंगों का ध्रुवण किस प्रकृति को सिद्ध करता है?",
+    "options": [
+      "कणात्मक मात्र",
+      "स्थिर",
+      "अनुदैर्ध्य",
+      "अनुप्रस्थ"
+    ],
+    "a": 3
+  },
+  {
+    "q": "विस्थापन धारा की संकल्पना किसने दी?",
+    "options": [
+      "फैराडे",
+      "हर्ट्ज",
+      "मैक्सवेल",
+      "ओम"
+    ],
+    "a": 2
+  },
+  {
+    "q": "रेडियो तरंगों का सामान्य उपयोग क्या है?",
+    "options": [
+      "संचार",
+      "हड्डी की जाँच",
+      "कैंसर उपचार ही",
+      "रात्रि दृष्टि"
+    ],
+    "a": 0
+  },
+  {
+    "q": "सूक्ष्म तरंगों का उपयोग किसमें होता है?",
+    "options": [
+      "रेडियोधर्मिता मापन",
+      "कीटाणु नाशक UV",
+      "रडार और माइक्रोवेव ओवन",
+      "हड्डी की एक्स-रे छवि"
+    ],
+    "a": 2
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+  <script src="../../../report.js" defer></script>
+</body>
+</html>

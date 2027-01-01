@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+  <meta name="quiz-class" content="12th">
+  <meta name="quiz-subject" content="Chemistry">
+  <meta name="quiz-chapter-number" content="16">
+  <meta name="quiz-chapter-name" content="दैनिक जीवन में रसायन (Chemistry in Everyday Life)">
+  <meta name="quiz-part" content="Part I">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "एनाल्जेसिक औषधियाँ किसके लिए प्रयुक्त होती हैं?",
+    "options": [
+      "दर्द कम करने के लिए",
+      "खाद्य परिरक्षक",
+      "सूक्ष्मजीव",
+      "जीवित ऊतकों पर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: एनाल्जेसिक औषधियाँ किसके लिए प्रयुक्त होती हैं??",
+    "options": [
+      "बुखार",
+      "कई प्रकार के जीवाणुओं पर",
+      "दर्द कम करने के लिए",
+      "Ca/Mg के साथ कम अविलेय लवण बनाते हैं"
+    ],
+    "a": 2
+  },
+  {
+    "q": "एंटीपायरेटिक किसे कम करते हैं?",
+    "options": [
+      "दीर्घ शृंखला वसीय अम्लों के Na/K लवण",
+      "ऑक्सीकरण",
+      "Ca²⁺/Mg²⁺ के साथ अवक्षेप बनाता है",
+      "बुखार"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: एंटीपायरेटिक किसे कम करते हैं??",
+    "options": [
+      "Ca²⁺/Mg²⁺ के साथ अवक्षेप बनाता है",
+      "बुखार",
+      "निर्जीव सतहों पर",
+      "एंटीबायोटिक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "एंटीबायोटिक किसके विरुद्ध कार्य करते हैं?",
+    "options": [
+      "अम्लता",
+      "बुखार",
+      "सूक्ष्मजीव",
+      "ऑक्सीकरण"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: एंटीबायोटिक किसके विरुद्ध कार्य करते हैं??",
+    "options": [
+      "निर्जीव सतहों पर",
+      "सूक्ष्मजीव",
+      "बुखार",
+      "सैकरीन"
+    ],
+    "a": 1
+  },
+  {
+    "q": "एंटासिड किसका उपचार करते हैं?",
+    "options": [
+      "बुखार",
+      "दीर्घ शृंखला वसीय अम्लों के Na/K लवण",
+      "अलेक्जेंडर फ्लेमिंग",
+      "अम्लता"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: एंटासिड किसका उपचार करते हैं??",
+    "options": [
+      "अम्लता",
+      "सूक्ष्मजीव",
+      "खाद्य पदार्थों को खराब होने से बचाना",
+      "अलेक्जेंडर फ्लेमिंग"
+    ],
+    "a": 0
+  },
+  {
+    "q": "एंटीहिस्टामिन किस प्रभाव को रोकते हैं?",
+    "options": [
+      "Ca/Mg के साथ कम अविलेय लवण बनाते हैं",
+      "निर्जीव सतहों पर",
+      "बुखार",
+      "हिस्टामिन का प्रभाव"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: एंटीहिस्टामिन किस प्रभाव को रोकते हैं??",
+    "options": [
+      "Ca/Mg के साथ कम अविलेय लवण बनाते हैं",
+      "कई प्रकार के जीवाणुओं पर",
+      "अम्लता",
+      "हिस्टामिन का प्रभाव"
+    ],
+    "a": 3
+  },
+  {
+    "q": "ट्रैंक्विलाइजर किसमें उपयोगी हैं?",
+    "options": [
+      "तनाव और चिंता कम करने में",
+      "जीवित ऊतकों पर",
+      "अम्लता",
+      "खाद्य परिरक्षक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: ट्रैंक्विलाइजर किसमें उपयोगी हैं??",
+    "options": [
+      "खाद्य पदार्थों को खराब होने से बचाना",
+      "Ca²⁺/Mg²⁺ के साथ अवक्षेप बनाता है",
+      "निर्जीव सतहों पर",
+      "तनाव और चिंता कम करने में"
+    ],
+    "a": 3
+  },
+  {
+    "q": "एंटीसेप्टिक कहाँ लगाए जाते हैं?",
+    "options": [
+      "एंटीसेप्टिक",
+      "कृत्रिम मधुरक",
+      "जीवित ऊतकों पर",
+      "हिस्टामिन का प्रभाव"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: एंटीसेप्टिक कहाँ लगाए जाते हैं??",
+    "options": [
+      "Ca/Mg के साथ कम अविलेय लवण बनाते हैं",
+      "Ca²⁺/Mg²⁺ के साथ अवक्षेप बनाता है",
+      "खाद्य पदार्थों को खराब होने से बचाना",
+      "जीवित ऊतकों पर"
+    ],
+    "a": 3
+  },
+  {
+    "q": "डिसइन्फेक्टेंट कहाँ प्रयुक्त होते हैं?",
+    "options": [
+      "एंटीबायोटिक",
+      "जीवित ऊतकों पर",
+      "निर्जीव सतहों पर",
+      "सैकरीन"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: डिसइन्फेक्टेंट कहाँ प्रयुक्त होते हैं??",
+    "options": [
+      "कृत्रिम मधुरक",
+      "अलेक्जेंडर फ्लेमिंग",
+      "निर्जीव सतहों पर",
+      "एंटीसेप्टिक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "साबुन किस प्रकार के लवण हैं?",
+    "options": [
+      "अम्लता",
+      "खाद्य परिरक्षक",
+      "दीर्घ शृंखला वसीय अम्लों के Na/K लवण",
+      "खाद्य पदार्थों को खराब होने से बचाना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: साबुन किस प्रकार के लवण हैं??",
+    "options": [
+      "एंटीबायोटिक",
+      "खाद्य परिरक्षक",
+      "दीर्घ शृंखला वसीय अम्लों के Na/K लवण",
+      "खाद्य पदार्थों को खराब होने से बचाना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "कठोर जल में साबुन कम प्रभावी क्यों है?",
+    "options": [
+      "Ca²⁺/Mg²⁺ के साथ अवक्षेप बनाता है",
+      "ऑक्सीकरण",
+      "कई प्रकार के जीवाणुओं पर",
+      "कृत्रिम मधुरक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: कठोर जल में साबुन कम प्रभावी क्यों है??",
+    "options": [
+      "Ca²⁺/Mg²⁺ के साथ अवक्षेप बनाता है",
+      "खाद्य पदार्थों को खराब होने से बचाना",
+      "हिस्टामिन का प्रभाव",
+      "सैकरीन"
+    ],
+    "a": 0
+  },
+  {
+    "q": "डिटर्जेंट कठोर जल में प्रभावी क्यों हैं?",
+    "options": [
+      "हिस्टामिन का प्रभाव",
+      "ऑक्सीकरण",
+      "एंटीसेप्टिक",
+      "Ca/Mg के साथ कम अविलेय लवण बनाते हैं"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: डिटर्जेंट कठोर जल में प्रभावी क्यों हैं??",
+    "options": [
+      "ऑक्सीकरण",
+      "Ca/Mg के साथ कम अविलेय लवण बनाते हैं",
+      "खाद्य पदार्थों को खराब होने से बचाना",
+      "कई प्रकार के जीवाणुओं पर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "कृत्रिम मिठास का उदाहरण क्या है?",
+    "options": [
+      "ऑक्सीकरण",
+      "सैकरीन",
+      "खाद्य पदार्थों को खराब होने से बचाना",
+      "Ca/Mg के साथ कम अविलेय लवण बनाते हैं"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: कृत्रिम मिठास का उदाहरण ?",
+    "options": [
+      "कृत्रिम मधुरक",
+      "अम्लता",
+      "सैकरीन",
+      "दर्द कम करने के लिए"
+    ],
+    "a": 2
+  },
+  {
+    "q": "एस्पार्टेम किस रूप में उपयोग होता है?",
+    "options": [
+      "दीर्घ शृंखला वसीय अम्लों के Na/K लवण",
+      "कृत्रिम मधुरक",
+      "खाद्य पदार्थों को खराब होने से बचाना",
+      "जीवित ऊतकों पर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: एस्पार्टेम किस रूप में उपयोग होता है??",
+    "options": [
+      "कृत्रिम मधुरक",
+      "तनाव और चिंता कम करने में",
+      "एंटीसेप्टिक",
+      "खाद्य परिरक्षक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "परिरक्षक का कार्य क्या है?",
+    "options": [
+      "अलेक्जेंडर फ्लेमिंग",
+      "अम्लता",
+      "ऑक्सीकरण",
+      "खाद्य पदार्थों को खराब होने से बचाना"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: परिरक्षक का कार्य ?",
+    "options": [
+      "कृत्रिम मधुरक",
+      "खाद्य पदार्थों को खराब होने से बचाना",
+      "एंटीसेप्टिक",
+      "तनाव और चिंता कम करने में"
+    ],
+    "a": 1
+  },
+  {
+    "q": "सोडियम बेंजोएट किस रूप में उपयोग होता है?",
+    "options": [
+      "सैकरीन",
+      "ऑक्सीकरण",
+      "खाद्य परिरक्षक",
+      "खाद्य पदार्थों को खराब होने से बचाना"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: सोडियम बेंजोएट किस रूप में उपयोग होता है??",
+    "options": [
+      "खाद्य परिरक्षक",
+      "ऑक्सीकरण",
+      "एंटीसेप्टिक",
+      "सूक्ष्मजीव"
+    ],
+    "a": 0
+  },
+  {
+    "q": "एंटीऑक्सिडेंट खाद्य में क्या रोकते हैं?",
+    "options": [
+      "ऑक्सीकरण",
+      "एंटीसेप्टिक",
+      "जीवित ऊतकों पर",
+      "खाद्य परिरक्षक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: एंटीऑक्सिडेंट खाद्य में क्या रोकते हैं??",
+    "options": [
+      "दर्द कम करने के लिए",
+      "कई प्रकार के जीवाणुओं पर",
+      "अलेक्जेंडर फ्लेमिंग",
+      "ऑक्सीकरण"
+    ],
+    "a": 3
+  },
+  {
+    "q": "ब्रॉड-स्पेक्ट्रम एंटीबायोटिक किस पर प्रभावी है?",
+    "options": [
+      "Ca/Mg के साथ कम अविलेय लवण बनाते हैं",
+      "निर्जीव सतहों पर",
+      "कई प्रकार के जीवाणुओं पर",
+      "अलेक्जेंडर फ्लेमिंग"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: ब्रॉड-स्पेक्ट्रम एंटीबायोटिक किस पर प्रभावी है??",
+    "options": [
+      "कई प्रकार के जीवाणुओं पर",
+      "बुखार",
+      "Ca²⁺/Mg²⁺ के साथ अवक्षेप बनाता है",
+      "जीवित ऊतकों पर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "पेनिसिलिन की खोज किसने की?",
+    "options": [
+      "खाद्य परिरक्षक",
+      "Ca/Mg के साथ कम अविलेय लवण बनाते हैं",
+      "हिस्टामिन का प्रभाव",
+      "अलेक्जेंडर फ्लेमिंग"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: पेनिसिलिन की खोज किसने की??",
+    "options": [
+      "अलेक्जेंडर फ्लेमिंग",
+      "एंटीसेप्टिक",
+      "सूक्ष्मजीव",
+      "खाद्य परिरक्षक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "आयोडीन टिंचर किस प्रकार का पदार्थ है?",
+    "options": [
+      "एंटीसेप्टिक",
+      "सैकरीन",
+      "तनाव और चिंता कम करने में",
+      "एंटीबायोटिक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: आयोडीन टिंचर किस प्रकार का पदार्थ है??",
+    "options": [
+      "Ca²⁺/Mg²⁺ के साथ अवक्षेप बनाता है",
+      "खाद्य परिरक्षक",
+      "एंटीसेप्टिक",
+      "दीर्घ शृंखला वसीय अम्लों के Na/K लवण"
+    ],
+    "a": 2
+  },
+  {
+    "q": "क्लोरैमफेनिकॉल किस वर्ग की औषधि है?",
+    "options": [
+      "निर्जीव सतहों पर",
+      "अम्लता",
+      "सैकरीन",
+      "एंटीबायोटिक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: क्लोरैमफेनिकॉल किस वर्ग की औषधि है??",
+    "options": [
+      "तनाव और चिंता कम करने में",
+      "Ca²⁺/Mg²⁺ के साथ अवक्षेप बनाता है",
+      "जीवित ऊतकों पर",
+      "एंटीबायोटिक"
+    ],
+    "a": 3
+  },
+  {
+    "q": "अध्याय 16 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: एनाल्जेसिक औषधियाँ किसके लिए प्रयुक्त होती हैं?",
+    "options": [
+      "दर्द कम करने के लिए",
+      "कई प्रकार के जीवाणुओं पर",
+      "एंटीसेप्टिक",
+      "बुखार"
+    ],
+    "a": 0
+  },
+  {
+    "q": "अध्याय 16 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: एंटीपायरेटिक किसे कम करते हैं?",
+    "options": [
+      "दीर्घ शृंखला वसीय अम्लों के Na/K लवण",
+      "बुखार",
+      "एंटीसेप्टिक",
+      "कई प्रकार के जीवाणुओं पर"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अध्याय 16 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: एंटीबायोटिक किसके विरुद्ध कार्य करते हैं?",
+    "options": [
+      "अम्लता",
+      "सैकरीन",
+      "सूक्ष्मजीव",
+      "Ca/Mg के साथ कम अविलेय लवण बनाते हैं"
+    ],
+    "a": 2
+  },
+  {
+    "q": "अध्याय 16 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: एंटासिड किसका उपचार करते हैं?",
+    "options": [
+      "अम्लता",
+      "दर्द कम करने के लिए",
+      "खाद्य पदार्थों को खराब होने से बचाना",
+      "कई प्रकार के जीवाणुओं पर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "अध्याय 16 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: एंटीहिस्टामिन किस प्रभाव को रोकते हैं?",
+    "options": [
+      "निर्जीव सतहों पर",
+      "हिस्टामिन का प्रभाव",
+      "एंटीबायोटिक",
+      "खाद्य परिरक्षक"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अध्याय 16 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: ट्रैंक्विलाइजर किसमें उपयोगी हैं?",
+    "options": [
+      "हिस्टामिन का प्रभाव",
+      "अम्लता",
+      "तनाव और चिंता कम करने में",
+      "जीवित ऊतकों पर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "अध्याय 16 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: एंटीसेप्टिक कहाँ लगाए जाते हैं?",
+    "options": [
+      "जीवित ऊतकों पर",
+      "Ca/Mg के साथ कम अविलेय लवण बनाते हैं",
+      "सैकरीन",
+      "हिस्टामिन का प्रभाव"
+    ],
+    "a": 0
+  },
+  {
+    "q": "अध्याय 16 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: डिसइन्फेक्टेंट कहाँ प्रयुक्त होते हैं?",
+    "options": [
+      "निर्जीव सतहों पर",
+      "अलेक्जेंडर फ्लेमिंग",
+      "खाद्य परिरक्षक",
+      "एंटीबायोटिक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "अध्याय 16 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: साबुन किस प्रकार के लवण हैं?",
+    "options": [
+      "Ca/Mg के साथ कम अविलेय लवण बनाते हैं",
+      "हिस्टामिन का प्रभाव",
+      "दीर्घ शृंखला वसीय अम्लों के Na/K लवण",
+      "तनाव और चिंता कम करने में"
+    ],
+    "a": 2
+  },
+  {
+    "q": "अध्याय 16 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: कठोर जल में साबुन कम प्रभावी क्यों है?",
+    "options": [
+      "Ca²⁺/Mg²⁺ के साथ अवक्षेप बनाता है",
+      "एंटीबायोटिक",
+      "अम्लता",
+      "Ca/Mg के साथ कम अविलेय लवण बनाते हैं"
+    ],
+    "a": 0
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+  <script src="../../../report.js" defer></script>
+</body>
+</html>

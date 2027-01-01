@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="hi" data-theme="light">
+<head>
+  <meta name="quiz-class" content="12th">
+  <meta name="quiz-subject" content="Chemistry">
+  <meta name="quiz-chapter-number" content="3">
+  <meta name="quiz-chapter-name" content="वैद्युत रसायन (Electrochemistry)">
+  <meta name="quiz-part" content="Part I">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Chauk</title>
+<style>
+  :root { --bg-1: #e0e7ff; --bg-2: #fce7f3; --bg-3: #dbeafe; --glass-bg: rgba(255, 255, 255, 0.35); --glass-border: rgba(255, 255, 255, 0.6); --text: #1e293b; --text-soft: #475569; --accent: #6366f1; --accent-2: #ec4899; --success: #10b981; --danger: #ef4444; --shadow: 0 20px 60px rgba(99, 102, 241, 0.25); }
+  [data-theme="dark"] { --bg-1: #0f172a; --bg-2: #1e1b4b; --bg-3: #312e81; --glass-bg: rgba(255, 255, 255, 0.06); --glass-border: rgba(255, 255, 255, 0.12); --text: #f1f5f9; --text-soft: #cbd5e1; --accent: #818cf8; --accent-2: #f472b6; --shadow: 0 20px 60px rgba(129, 140, 248, 0.3); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; color: var(--text); background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3)); background-size: 300% 300%; animation: gradientShift 18s ease infinite; overflow-x: hidden; transition: color .4s ease; }
+  @keyframes gradientShift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .blob { position: fixed; border-radius: 50%; filter: blur(60px); opacity: .55; z-index: 0; animation: float 14s ease-in-out infinite; }
+  .blob.b1 { width: 340px; height: 340px; background: var(--accent); top: -80px; left: -80px; }
+  .blob.b2 { width: 280px; height: 280px; background: var(--accent-2); bottom: -60px; right: -60px; animation-delay: -6s; }
+  .blob.b3 { width: 200px; height: 200px; background: var(--accent); top: 40%; right: 10%; animation-delay: -3s; opacity: .35; }
+  @keyframes float { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-30px) scale(1.08); } }
+  header { position: relative; z-index: 2; padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-size: 1.4rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .theme-toggle { width: 56px; height: 30px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 30px; position: relative; cursor: pointer; backdrop-filter: blur(12px); transition: .3s; }
+  .theme-toggle::after { content: '🌙'; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; background: var(--text); color: var(--bg-1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; transition: .4s cubic-bezier(.68,-0.55,.27,1.55); }
+  [data-theme="dark"] .theme-toggle::after { content: '☀️'; transform: translateX(26px); }
+  main { position: relative; z-index: 1; display: flex; justify-content: center; align-items: center; min-height: calc(100vh - 90px); padding: 20px; }
+  .quiz-card { width: 100%; max-width: 640px; background: var(--glass-bg); border: 1px solid var(--glass-border); border-radius: 28px; padding: 40px 36px; backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.2); transform-style: preserve-3d; transition: transform .4s ease; animation: cardIn .7s cubic-bezier(.2,.8,.2,1); }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(40px) rotateX(-8deg); } to { opacity: 1; transform: translateY(0) rotateX(0); } }
+  .quiz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; color: var(--text-soft); font-size: .9rem; }
+  .progress-wrap { height: 8px; background: rgba(255,255,255,.15); border-radius: 10px; overflow: hidden; margin-bottom: 30px; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 10px; transition: width .6s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 12px var(--accent); }
+  .question { font-size: 1.35rem; font-weight: 600; margin-bottom: 26px; line-height: 1.5; color: var(--text); animation: slideIn .5s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+  .options { display: grid; gap: 14px; }
+  .option { background: var(--glass-bg); border: 1px solid var(--glass-border); padding: 16px 20px; border-radius: 16px; cursor: pointer; font-size: 1rem; color: var(--text); text-align: left; transition: all .3s ease; position: relative; overflow: hidden; backdrop-filter: blur(10px); }
+  .option::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .option span { position: relative; z-index: 1; }
+  .option:hover:not(.answered) { transform: translateY(-3px) scale(1.01); border-color: var(--accent); box-shadow: 0 10px 25px rgba(99,102,241,.25); }
+  .option.correct { background: linear-gradient(135deg, rgba(16,185,129,.3), rgba(16,185,129,.15)); border-color: var(--success); color: var(--text); animation: correctPulse .5s ease; }
+  .option.wrong { background: linear-gradient(135deg, rgba(239,68,68,.3), rgba(239,68,68,.15)); border-color: var(--danger); animation: wrongShake .5s ease; }
+  .option.answered { cursor: not-allowed; pointer-events: none; }
+  @keyframes correctPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  @keyframes wrongShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .nav-buttons { margin-top: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .btn { padding: 14px; border: 2px solid var(--accent); border-radius: 14px; background: var(--glass-bg); color: var(--text); font-size: 0.95rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); transition: all .3s ease; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent), var(--accent-2)); opacity: 0; transition: opacity .3s; z-index: 0; }
+  .btn span { position: relative; z-index: 1; }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(99,102,241,.4); border-color: var(--accent-2); }
+  .btn:hover:not(:disabled)::before { opacity: 0.15; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: var(--text-soft); }
+  .btn.submit { margin-top: 12px; width: 100%; background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border-color: transparent; }
+  .btn.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(99,102,241,.5); }
+  .result { text-align: center; animation: cardIn .6s ease; }
+  .result h2 { font-size: 2rem; margin-bottom: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .score-circle { width: 160px; height: 160px; margin: 24px auto; border-radius: 50%; background: var(--glass-bg); border: 3px solid var(--glass-border); display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 700; color: var(--accent); backdrop-filter: blur(12px); box-shadow: var(--shadow); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .result p { color: var(--text-soft); margin-bottom: 24px; }
+  @media (max-width: 600px) { header { padding: 16px 20px; } .quiz-card { padding: 28px 22px; border-radius: 22px; } .question { font-size: 1.15rem; } }
+</style>
+  <link rel="icon" type="image/jpeg" href="../../assets/logo.jpg">
+</head>
+<body>
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <header>
+    <a class="logo" href="../../../index.html" style="text-decoration:none"><img src="../../assets/logo.jpg" alt="" width="42" height="42" style="vertical-align:middle;object-fit:contain;border-radius:50%;background:#fff"> Quiz Chauk</a>
+    <div class="theme-toggle" id="themeToggle" title="Toggle theme"></div>
+  </header>
+  <main>
+    <div class="quiz-card" id="quizCard">
+      <div class="quiz-header"><span id="qCounter">Question 1</span></div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div id="questionArea">
+        <div class="question" id="questionText"></div>
+        <div class="options" id="optionsArea"></div>
+        <div class="nav-buttons">
+          <button class="btn" id="prevBtn" disabled><span>← Previous</span></button>
+          <button class="btn" id="nextBtn" disabled><span>Next →</span></button>
+        </div>
+        <button class="btn submit" id="submitBtn"><span>Submit Quiz</span></button>
+      </div>
+    </div>
+  </main>
+<script>
+const quizData = [
+  {
+    "q": "विद्युत रासायनिक सेल किस ऊर्जा को विद्युत ऊर्जा में बदलता है?",
+    "options": [
+      "आयनों से",
+      "रासायनिक ऊर्जा",
+      "विद्युत उदासीनता बनाए रखना",
+      "ताँबा"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: विद्युत रासायनिक सेल किस ऊर्जा को विद्युत ऊर्जा में बदलता है??",
+    "options": [
+      "जल",
+      "S m⁻¹",
+      "रासायनिक ऊर्जा",
+      "आवेशित करके"
+    ],
+    "a": 2
+  },
+  {
+    "q": "गैल्वैनी सेल में ऑक्सीकरण कहाँ होता है?",
+    "options": [
+      "एनोड पर",
+      "कैथोड पर",
+      "जस्ता",
+      "96500 C mol⁻¹"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: गैल्वैनी सेल में ऑक्सीकरण कहाँ होता है??",
+    "options": [
+      "विद्युत रासायनिक",
+      "इलेक्ट्रोड विभव और सांद्रता",
+      "एनोड पर",
+      "एक बार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "गैल्वैनी सेल में अपचयन कहाँ होता है?",
+    "options": [
+      "कैथोड पर",
+      "विद्युत उदासीनता बनाए रखना",
+      "इलेक्ट्रोड विभव और सांद्रता",
+      "बढ़ती है"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: गैल्वैनी सेल में अपचयन कहाँ होता है??",
+    "options": [
+      "आवेशित करके",
+      "एनोड पर",
+      "कैथोड पर",
+      "विद्युत रासायनिक"
+    ],
+    "a": 2
+  },
+  {
+    "q": "मानक हाइड्रोजन इलेक्ट्रोड का मानक विभव कितना है?",
+    "options": [
+      "0.00 V",
+      "E°कैथोड − E°एनोड",
+      "जस्ता",
+      "एनोड पर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: मानक हाइड्रोजन इलेक्ट्रोड का मानक विभव कितना है??",
+    "options": [
+      "आयनों की स्वतंत्र गति",
+      "आवेशित करके",
+      "0.00 V",
+      "आयनों से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "सेल विभव का सूत्र क्या है?",
+    "options": [
+      "E°कैथोड − E°एनोड",
+      "रासायनिक ऊर्जा",
+      "96500 C mol⁻¹",
+      "विद्युत उदासीनता बनाए रखना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: सेल विभव का सूत्र ?",
+    "options": [
+      "96500 C mol⁻¹",
+      "E°कैथोड − E°एनोड",
+      "0.00 V",
+      "विद्युत उदासीनता बनाए रखना"
+    ],
+    "a": 1
+  },
+  {
+    "q": "नर्न्स्ट समीकरण किससे संबंधित है?",
+    "options": [
+      "इलेक्ट्रोड विभव और सांद्रता",
+      "आयनों की स्वतंत्र गति",
+      "विद्युत रासायनिक",
+      "विद्युत उदासीनता बनाए रखना"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: नर्न्स्ट समीकरण किससे संबंधित है??",
+    "options": [
+      "आवेशित करके",
+      "जलयोजित आयरन(III) ऑक्साइड",
+      "आयनों की स्वतंत्र गति",
+      "इलेक्ट्रोड विभव और सांद्रता"
+    ],
+    "a": 3
+  },
+  {
+    "q": "फैराडे स्थिरांक का लगभग मान क्या है?",
+    "options": [
+      "96500 C mol⁻¹",
+      "विद्युत उदासीनता बनाए रखना",
+      "आवेशित करके",
+      "जलयोजित आयरन(III) ऑक्साइड"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: फैराडे स्थिरांक का लगभग मान ?",
+    "options": [
+      "जल",
+      "आवेशित करके",
+      "96500 C mol⁻¹",
+      "बढ़ती है"
+    ],
+    "a": 2
+  },
+  {
+    "q": "विद्युत अपघटन में निक्षेपित द्रव्यमान किसके समानुपाती है?",
+    "options": [
+      "0.00 V",
+      "कैथोड पर",
+      "प्रवाहित आवेश",
+      "आयनों से"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: विद्युत अपघटन में निक्षेपित द्रव्यमान किसके समानुपाती है??",
+    "options": [
+      "प्रवाहित आवेश",
+      "आयनों से",
+      "S m⁻¹",
+      "विद्युत रासायनिक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "विशिष्ट चालकता की SI इकाई क्या है?",
+    "options": [
+      "रासायनिक ऊर्जा",
+      "S m⁻¹",
+      "ताँबा",
+      "E°कैथोड − E°एनोड"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: विशिष्ट चालकता की SI इकाई ?",
+    "options": [
+      "S m⁻¹",
+      "कैथोड पर",
+      "जलयोजित आयरन(III) ऑक्साइड",
+      "आयनों से"
+    ],
+    "a": 0
+  },
+  {
+    "q": "मोलर चालकता तनुकरण पर सामान्यतः क्या करती है?",
+    "options": [
+      "रासायनिक ऊर्जा",
+      "एक बार",
+      "आवेशित करके",
+      "बढ़ती है"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: मोलर चालकता तनुकरण पर सामान्यतः क्या करती है??",
+    "options": [
+      "जलयोजित आयरन(III) ऑक्साइड",
+      "इलेक्ट्रोड विभव और सांद्रता",
+      "बढ़ती है",
+      "एनोड पर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "कोलराउश नियम किससे संबंधित है?",
+    "options": [
+      "आयनों की स्वतंत्र गति",
+      "रासायनिक ऊर्जा",
+      "विद्युत रासायनिक",
+      "S m⁻¹"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: कोलराउश नियम किससे संबंधित है??",
+    "options": [
+      "जस्ता",
+      "इलेक्ट्रोड विभव और सांद्रता",
+      "ताँबा",
+      "आयनों की स्वतंत्र गति"
+    ],
+    "a": 3
+  },
+  {
+    "q": "डेनियल सेल में एनोड कौन-सा है?",
+    "options": [
+      "जस्ता",
+      "प्रवाहित आवेश",
+      "E°कैथोड − E°एनोड",
+      "विद्युत रासायनिक"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: डेनियल सेल में एनोड ?",
+    "options": [
+      "विद्युत उदासीनता बनाए रखना",
+      "जस्ता",
+      "एनोड पर",
+      "S m⁻¹"
+    ],
+    "a": 1
+  },
+  {
+    "q": "डेनियल सेल में कैथोड कौन-सा है?",
+    "options": [
+      "प्रवाहित आवेश",
+      "आयनों से",
+      "E°कैथोड − E°एनोड",
+      "ताँबा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: डेनियल सेल में कैथोड ?",
+    "options": [
+      "96500 C mol⁻¹",
+      "ताँबा",
+      "रासायनिक ऊर्जा",
+      "जल"
+    ],
+    "a": 1
+  },
+  {
+    "q": "ईंधन सेल में हाइड्रोजन-ऑक्सीजन सेल का उत्पाद क्या है?",
+    "options": [
+      "विद्युत रासायनिक",
+      "एनोड पर",
+      "जल",
+      "E°कैथोड − E°एनोड"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: ईंधन सेल में हाइड्रोजन-ऑक्सीजन सेल का उत्पाद ?",
+    "options": [
+      "जलयोजित आयरन(III) ऑक्साइड",
+      "S m⁻¹",
+      "जस्ता",
+      "जल"
+    ],
+    "a": 3
+  },
+  {
+    "q": "संक्षारण किस प्रकार की प्रक्रिया है?",
+    "options": [
+      "विद्युत रासायनिक",
+      "आयनों की स्वतंत्र गति",
+      "आवेशित करके",
+      "जल"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: संक्षारण किस प्रकार की प्रक्रिया है??",
+    "options": [
+      "जलयोजित आयरन(III) ऑक्साइड",
+      "विद्युत रासायनिक",
+      "96500 C mol⁻¹",
+      "एक बार"
+    ],
+    "a": 1
+  },
+  {
+    "q": "लोहे पर जंग का मुख्य संघटन क्या है?",
+    "options": [
+      "एनोड पर",
+      "जलयोजित आयरन(III) ऑक्साइड",
+      "आयनों से",
+      "इलेक्ट्रोड विभव और सांद्रता"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: लोहे पर जंग का मुख्य संघटन ?",
+    "options": [
+      "S m⁻¹",
+      "प्रवाहित आवेश",
+      "जलयोजित आयरन(III) ऑक्साइड",
+      "जल"
+    ],
+    "a": 2
+  },
+  {
+    "q": "लवण सेतु का कार्य क्या है?",
+    "options": [
+      "कैथोड पर",
+      "विद्युत उदासीनता बनाए रखना",
+      "आयनों की स्वतंत्र गति",
+      "आवेशित करके"
+    ],
+    "a": 1
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: लवण सेतु का कार्य ?",
+    "options": [
+      "विद्युत उदासीनता बनाए रखना",
+      "S m⁻¹",
+      "96500 C mol⁻¹",
+      "0.00 V"
+    ],
+    "a": 0
+  },
+  {
+    "q": "इलेक्ट्रोलाइट में धारा किसके प्रवाह से चलती है?",
+    "options": [
+      "आयनों से",
+      "आवेशित करके",
+      "प्रवाहित आवेश",
+      "0.00 V"
+    ],
+    "a": 0
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: इलेक्ट्रोलाइट में धारा किसके प्रवाह से चलती है??",
+    "options": [
+      "बढ़ती है",
+      "एक बार",
+      "आयनों से",
+      "जलयोजित आयरन(III) ऑक्साइड"
+    ],
+    "a": 2
+  },
+  {
+    "q": "प्राथमिक सेल को सामान्यतः कैसे उपयोग किया जाता है?",
+    "options": [
+      "रासायनिक ऊर्जा",
+      "एनोड पर",
+      "एक बार",
+      "आयनों की स्वतंत्र गति"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: प्राथमिक सेल को सामान्यतः कैसे उपयोग किया जाता है??",
+    "options": [
+      "96500 C mol⁻¹",
+      "एक बार",
+      "कैथोड पर",
+      "इलेक्ट्रोड विभव और सांद्रता"
+    ],
+    "a": 1
+  },
+  {
+    "q": "द्वितीयक सेल को कैसे पुनः उपयोगी बनाया जाता है?",
+    "options": [
+      "प्रवाहित आवेश",
+      "0.00 V",
+      "आवेशित करके",
+      "एक बार"
+    ],
+    "a": 2
+  },
+  {
+    "q": "निम्नलिखित में सही कथन/तथ्य कौन-सा है: द्वितीयक सेल को कैसे पुनः उपयोगी बनाया जाता है??",
+    "options": [
+      "96500 C mol⁻¹",
+      "बढ़ती है",
+      "आयनों की स्वतंत्र गति",
+      "आवेशित करके"
+    ],
+    "a": 3
+  },
+  {
+    "q": "अध्याय 3 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: विद्युत रासायनिक सेल किस ऊर्जा को विद्युत ऊर्जा में बदलता है?",
+    "options": [
+      "इलेक्ट्रोड विभव और सांद्रता",
+      "96500 C mol⁻¹",
+      "विद्युत रासायनिक",
+      "रासायनिक ऊर्जा"
+    ],
+    "a": 3
+  },
+  {
+    "q": "अध्याय 3 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: गैल्वैनी सेल में ऑक्सीकरण कहाँ होता है?",
+    "options": [
+      "इलेक्ट्रोड विभव और सांद्रता",
+      "एनोड पर",
+      "रासायनिक ऊर्जा",
+      "96500 C mol⁻¹"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अध्याय 3 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: गैल्वैनी सेल में अपचयन कहाँ होता है?",
+    "options": [
+      "ताँबा",
+      "कैथोड पर",
+      "E°कैथोड − E°एनोड",
+      "जलयोजित आयरन(III) ऑक्साइड"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अध्याय 3 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: मानक हाइड्रोजन इलेक्ट्रोड का मानक विभव कितना है?",
+    "options": [
+      "0.00 V",
+      "E°कैथोड − E°एनोड",
+      "रासायनिक ऊर्जा",
+      "कैथोड पर"
+    ],
+    "a": 0
+  },
+  {
+    "q": "अध्याय 3 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: सेल विभव का सूत्र क्या है?",
+    "options": [
+      "E°कैथोड − E°एनोड",
+      "ताँबा",
+      "विद्युत उदासीनता बनाए रखना",
+      "प्रवाहित आवेश"
+    ],
+    "a": 0
+  },
+  {
+    "q": "अध्याय 3 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: नर्न्स्ट समीकरण किससे संबंधित है?",
+    "options": [
+      "इलेक्ट्रोड विभव और सांद्रता",
+      "आयनों की स्वतंत्र गति",
+      "विद्युत रासायनिक",
+      "एक बार"
+    ],
+    "a": 0
+  },
+  {
+    "q": "अध्याय 3 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: फैराडे स्थिरांक का लगभग मान क्या है?",
+    "options": [
+      "विद्युत उदासीनता बनाए रखना",
+      "96500 C mol⁻¹",
+      "जल",
+      "0.00 V"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अध्याय 3 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: विद्युत अपघटन में निक्षेपित द्रव्यमान किसके समानुपाती है?",
+    "options": [
+      "इलेक्ट्रोड विभव और सांद्रता",
+      "96500 C mol⁻¹",
+      "प्रवाहित आवेश",
+      "एनोड पर"
+    ],
+    "a": 2
+  },
+  {
+    "q": "अध्याय 3 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: विशिष्ट चालकता की SI इकाई क्या है?",
+    "options": [
+      "जलयोजित आयरन(III) ऑक्साइड",
+      "S m⁻¹",
+      "आयनों से",
+      "0.00 V"
+    ],
+    "a": 1
+  },
+  {
+    "q": "अध्याय 3 के संदर्भ में निम्न प्रश्न का सही उत्तर चुनिए: मोलर चालकता तनुकरण पर सामान्यतः क्या करती है?",
+    "options": [
+      "आवेशित करके",
+      "E°कैथोड − E°एनोड",
+      "कैथोड पर",
+      "बढ़ती है"
+    ],
+    "a": 3
+  }
+];
+let current = 0, score = 0;
+let userAnswers = new Array(quizData.length).fill(null);
+const qText = document.getElementById('questionText');
+const opts = document.getElementById('optionsArea');
+const nextBtn = document.getElementById('nextBtn');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const counter = document.getElementById('qCounter');
+const progressBar = document.getElementById('progressBar');
+
+function loadQuestion() {
+  nextBtn.disabled = userAnswers[current] === null;
+  prevBtn.disabled = current === 0;
+  const item = quizData[current];
+  counter.textContent = `Question ${current + 1} of ${quizData.length}`;
+  progressBar.style.width = ((current) / quizData.length * 100) + '%';
+  qText.style.animation = 'none'; qText.offsetHeight; qText.style.animation = 'slideIn .5s ease';
+  qText.textContent = item.q;
+  opts.innerHTML = '';
+  item.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    if (userAnswers[current] !== null) {
+      btn.classList.add('answered');
+      if (i === item.a) btn.classList.add('correct');
+      else if (i === userAnswers[current] && i !== item.a) btn.classList.add('wrong');
+    }
+    btn.innerHTML = `<span>${opt}</span>`;
+    btn.style.animation = `slideIn .5s ease ${i * 0.07}s backwards`;
+    if (userAnswers[current] === null) btn.onclick = () => selectOption(i, btn);
+    opts.appendChild(btn);
+  });
+  nextBtn.innerHTML = current === quizData.length - 1 ? '<span>Finish ✨</span>' : '<span>Next →</span>';
+}
+function selectOption(i, btn) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  document.querySelectorAll('.option').forEach((o, idx) => {
+    o.classList.add('answered');
+    if (idx === quizData[current].a) o.classList.add('correct');
+    else if (idx === i && i !== quizData[current].a) o.classList.add('wrong');
+  });
+  nextBtn.disabled = false;
+}
+nextBtn.onclick = () => { if (userAnswers[current] === null) return; current++; if (current >= quizData.length) showResult(); else loadQuestion(); };
+prevBtn.onclick = () => { if (current > 0) { current--; loadQuestion(); } };
+submitBtn.onclick = () => { if (confirm('Kya aap quiz submit karna chahte hain?')) showResult(); };
+function showResult() {
+  score = 0;
+  userAnswers.forEach((ans, i) => { if (ans === quizData[i].a) score++; });
+  progressBar.style.width = '100%';
+  document.getElementById('questionArea').innerHTML = `<div class="result"><h2>Quiz Completed!</h2><div class="score-circle">${score}/${quizData.length}</div><p>${score === quizData.length ? '🎉 Perfect score! You are a pro.' : score >= quizData.length/2 ? '👍 Good job! Keep practicing.' : '💪 Keep trying! You can do better.'}</p><button class="btn submit" onclick="location.reload()" style="margin-top: 20px;"><span>Restart Quiz ↻</span></button></div>`;
+}
+document.getElementById('themeToggle').onclick = () => { const html = document.documentElement; html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'; };
+const card = document.getElementById('quizCard');
+card.addEventListener('mousemove', (e) => { const r = card.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width - .5; const y = (e.clientY - r.top) / r.height - .5; card.style.transform = `perspective(1000px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`; });
+card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(1000px) rotateY(0) rotateX(0)'; });
+loadQuestion();
+</script>
+  <script src="../../../report.js" defer></script>
+</body>
+</html>
