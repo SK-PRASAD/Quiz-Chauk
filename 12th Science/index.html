@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#123b78">
+  <meta name="description" content="BSEB Class 12 Science chapter-wise quizzes and Hindi and English practice tests on Quiz Chauk.">
+  <link rel="canonical" href="https://sk-prasad.github.io/Quiz-Chauk/12th%20Science/index.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Quiz Chauk">
+  <meta property="og:title" content="BSEB Class 12 Science | Quiz Chauk">
+  <meta property="og:description" content="BSEB Class 12 Science chapter-wise quizzes and Hindi and English practice tests on Quiz Chauk.">
+  <meta property="og:url" content="https://sk-prasad.github.io/Quiz-Chauk/12th%20Science/index.html">
+  <meta property="og:image" content="https://sk-prasad.github.io/Quiz-Chauk/12th/assets/logo.jpg">
+  <meta property="og:image:alt" content="Quiz Chauk logo">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:url" content="https://sk-prasad.github.io/Quiz-Chauk/12th%20Science/index.html">
+  <meta name="twitter:title" content="BSEB Class 12 Science | Quiz Chauk">
+  <meta name="twitter:description" content="BSEB Class 12 Science chapter-wise quizzes and Hindi and English practice tests on Quiz Chauk.">
+  <meta name="twitter:image" content="https://sk-prasad.github.io/Quiz-Chauk/12th/assets/logo.jpg">
+  <meta name="twitter:image:alt" content="Quiz Chauk logo">
+  <title>BSEB Class 12 Science | Quiz Chauk</title>
+  <link rel="icon" type="image/jpeg" href="../12th/assets/logo.jpg">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg-1: #e0e7ff;
+      --bg-2: #fce7f3;
+      --bg-3: #dbeafe;
+      --glass-bg: rgba(255, 255, 255, .35);
+      --glass-border: rgba(255, 255, 255, .6);
+      --text: #1e293b;
+      --text-soft: #475569;
+      --accent: #6366f1;
+      --accent-2: #ec4899;
+      --shadow: 0 20px 60px rgba(99, 102, 241, .25);
+      --blue: var(--accent);
+      --blue-light: rgba(99, 102, 241, .12);
+      --orange: var(--accent-2);
+      --ink: var(--text);
+      --muted: var(--text-soft);
+      --line: var(--glass-border);
+      --surface: var(--bg-1);
+      --white: var(--glass-bg);
+      --selection: rgba(99, 102, 241, .13);
+    }
+
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg-1: #0f172a;
+      --bg-2: #1e1b4b;
+      --bg-3: #312e81;
+      --glass-bg: rgba(255, 255, 255, .06);
+      --glass-border: rgba(255, 255, 255, .12);
+      --text: #f1f5f9;
+      --text-soft: #cbd5e1;
+      --accent: #818cf8;
+      --accent-2: #f472b6;
+      --shadow: 0 20px 60px rgba(129, 140, 248, .3);
+      --blue-light: rgba(129, 140, 248, .16);
+      --selection: rgba(129, 140, 248, .2);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; margin: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      background: linear-gradient(135deg, var(--bg-1), var(--bg-2), var(--bg-3));
+      background-size: 300% 300%;
+      animation: gradientShift 18s ease infinite;
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, sans-serif;
+      transition: color .4s ease;
+    }
+    @keyframes gradientShift {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+    .blob {
+      position: fixed;
+      z-index: 0;
+      border-radius: 50%;
+      filter: blur(60px);
+      opacity: .48;
+      pointer-events: none;
+      animation: float 14s ease-in-out infinite;
+    }
+    .blob.b1 { top: -90px; left: -90px; width: 340px; height: 340px; background: var(--accent); }
+    .blob.b2 { right: -80px; bottom: -70px; width: 280px; height: 280px; background: var(--accent-2); animation-delay: -6s; }
+    .blob.b3 { top: 40%; right: 12%; width: 200px; height: 200px; background: var(--accent); opacity: .24; animation-delay: -3s; }
+    @keyframes float {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(30px, -30px) scale(1.08); }
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; }
+
+    .topbar {
+      position: sticky;
+      z-index: 20;
+      top: 0;
+      border-bottom: 1px solid rgba(229, 234, 242, .9);
+      background: rgba(255, 255, 255, .94);
+      box-shadow: 0 3px 14px rgba(23, 35, 60, .035);
+      backdrop-filter: blur(14px);
+    }
+    .topbar-inner {
+      display: flex;
+      max-width: 1600px;
+      min-height: 76px;
+      align-items: center;
+      gap: 24px;
+      margin: 0 auto;
+      padding: 10px 24px;
+    }
+    .brand {
+      display: inline-flex;
+      flex: none;
+      align-items: center;
+      gap: 10px;
+      order: 1;
+      color: var(--blue);
+      font-size: 1.12rem;
+      font-weight: 850;
+      text-decoration: none;
+    }
+    .brand img {
+      width: 46px;
+      height: 46px;
+      border: 1px solid #f0f2f6;
+      border-radius: 12px;
+      background: #fff;
+      object-fit: cover;
+    }
+    .brand small {
+      display: block;
+      margin-top: 1px;
+      color: var(--muted);
+      font-size: .66rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+    }
+    .subject-nav {
+      display: flex;
+      min-width: 0;
+      flex: 1;
+      align-items: center;
+      gap: 5px;
+      order: 2;
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+    .subject-btn {
+      flex: none;
+      padding: 10px 12px;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: #40516b;
+      font-size: .9rem;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: background .16s ease, color .16s ease;
+    }
+    .subject-btn:hover, .subject-btn.active {
+      background: var(--blue-light);
+      color: var(--blue);
+    }
+    .subject-btn:focus-visible, .mobile-menu:focus-visible,
+    .folder-toggle:focus-visible, .quiz-item:focus-visible,
+    .search:focus-visible, .theme-toggle:focus-visible,
+    .sidebar-close:focus-visible {
+      outline: 3px solid rgba(242, 123, 33, .38);
+      outline-offset: 2px;
+    }
+    .mobile-menu {
+      display: none;
+      flex: none;
+      order: 4;
+      padding: 9px 12px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #fff;
+      color: var(--blue);
+      font-size: .88rem;
+      font-weight: 750;
+    }
+    .theme-toggle {
+      position: relative;
+      width: 56px;
+      height: 30px;
+      flex: none;
+      order: 3;
+      border: 1px solid var(--glass-border);
+      border-radius: 30px;
+      background: var(--glass-bg);
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      transition: background .3s ease, border-color .3s ease;
+    }
+    .theme-toggle::after {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      display: flex;
+      width: 24px;
+      height: 24px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: var(--text);
+      color: var(--bg-1);
+      content: "🌙";
+      font-size: 14px;
+      transition: transform .4s cubic-bezier(.68, -.55, .27, 1.55), background .3s ease;
+    }
+    [data-theme="dark"] .theme-toggle::after { content: "☀️"; transform: translateX(26px); }
+
+    .page {
+      display: flex;
+      width: 100%;
+      flex: 1;
+      flex-direction: column;
+      max-width: 1600px;
+      min-height: 0;
+      margin: 0 auto;
+      padding: 14px 20px;
+    }
+
+    .workspace {
+      display: grid;
+      flex: 1;
+      min-height: 480px;
+      grid-template-columns: minmax(270px, 310px) minmax(0, 1fr);
+      gap: 17px;
+    }
+    .sidebar, .preview {
+      min-width: 0;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: var(--white);
+      box-shadow: var(--shadow);
+    }
+    .sidebar {
+      display: flex;
+      min-height: 0;
+      flex-direction: column;
+    }
+    .sidebar-head {
+      padding: 18px 17px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    .sidebar-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 11px;
+    }
+    .sidebar-head h2 {
+      margin: 0;
+      color: var(--blue);
+      font-size: 1rem;
+      font-weight: 800;
+    }
+    .sidebar-close {
+      display: none;
+      width: 34px;
+      height: 34px;
+      flex: none;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--glass-border);
+      border-radius: 9px;
+      background: var(--glass-bg);
+      color: var(--text);
+      font-size: 1.35rem;
+      line-height: 1;
+    }
+    .search {
+      width: 100%;
+      min-height: 42px;
+      padding: 9px 12px;
+      border: 1px solid #dce3ee;
+      border-radius: 9px;
+      background: #fbfcfe;
+      color: var(--ink);
+      outline: none;
+    }
+    .search::placeholder { color: #9aa6b6; }
+    .search:focus {
+      border-color: #6c91c4;
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(108, 145, 196, .15);
+    }
+    .folder-list {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      padding: 12px;
+      overscroll-behavior: contain;
+    }
+    .folder {
+      overflow: hidden;
+      margin-bottom: 9px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 5px 14px rgba(30, 41, 59, .05);
+      transition: border-color .18s ease, box-shadow .18s ease;
+    }
+    .folder.open { border-color: var(--accent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 7px 18px rgba(30, 41, 59, .09); }
+    .folder[hidden] { display: none; }
+    .folder-toggle {
+      display: flex;
+      width: 100%;
+      min-height: 46px;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 12px;
+      border: 0;
+      background: #f8faff;
+      color: #263d5e;
+      text-align: left;
+      font-weight: 700;
+      transition: background .16s ease;
+    }
+    .folder-toggle:hover, .folder.open .folder-toggle { background: #edf3fc; }
+    .folder-name { font-size: .9rem; font-weight: 780; }
+    .folder-count {
+      flex: none;
+      margin-left: auto;
+      color: #8795a9;
+      font-size: .74rem;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+    .folder-arrow {
+      flex: none;
+      color: #72839c;
+      font-size: 1.15rem;
+      line-height: 1;
+      transition: transform .18s ease;
+    }
+    .folder.open .folder-arrow { transform: rotate(90deg); }
+    .quiz-items { display: none; padding: 5px; }
+    .folder.open .quiz-items { display: block; }
+    .quiz-item {
+      display: flex;
+      width: 100%;
+      min-height: 39px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border: 0;
+      border-radius: 7px;
+      background: #fff;
+      color: #465772;
+      font-size: .87rem;
+      text-align: left;
+      transition: background .15s ease, color .15s ease;
+    }
+    .quiz-item::after {
+      flex: none;
+      color: #a0adbd;
+      content: "→";
+    }
+    .quiz-item:hover { background: #fff3e8; color: #bd5a0b; }
+    .quiz-item.active { background: var(--blue-light); color: var(--blue); font-weight: 750; }
+    .quiz-item.active { box-shadow: inset 3px 0 var(--accent); }
+    .empty {
+      padding: 23px 15px;
+      border: 1px dashed #dce3ee;
+      border-radius: 10px;
+      color: var(--muted);
+      font-size: .88rem;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    .preview {
+      display: flex;
+      min-height: 0;
+      flex-direction: column;
+    }
+    .preview-content {
+      position: relative;
+      display: flex;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      flex: 1;
+      background: transparent;
+    }
+    .preview-frame {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      border: 0;
+      background: transparent;
+    }
+    .backdrop { display: none; }
+
+    @media (max-width: 1080px) {
+      .topbar-inner { gap: 12px; padding-right: 16px; padding-left: 16px; }
+      .brand { font-size: 1rem; }
+      .brand img { width: 40px; height: 40px; }
+      .subject-nav { gap: 2px; }
+      .subject-btn { padding: 9px; font-size: .84rem; }
+      .page { padding-right: 16px; padding-left: 16px; }
+      .workspace { grid-template-columns: minmax(245px, 285px) minmax(0, 1fr); }
+    }
+    @media (max-width: 760px) {
+      .topbar-inner { flex-wrap: wrap; min-height: 0; }
+      .brand { flex: 1; }
+      .mobile-menu { display: inline-flex; align-items: center; gap: 7px; margin: 0 auto 2px; }
+      .theme-toggle { order: 2; }
+      .subject-nav {
+        order: 3;
+        width: 100%;
+        flex-basis: 100%;
+        padding: 0 0 2px;
+      }
+      .subject-btn { padding: 8px 10px; }
+      .page { padding: 10px 14px; }
+      .workspace {
+        display: flex;
+        flex-direction: column;
+        height: calc(100vh - 145px);
+        height: calc(100dvh - 145px);
+        min-height: 430px;
+      }
+      .sidebar-close { display: inline-flex; }
+      .sidebar {
+        position: fixed;
+        z-index: 40;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: min(88vw, 360px);
+        height: 100vh;
+        height: 100dvh;
+        border-radius: 0 16px 16px 0;
+        box-shadow: 16px 0 40px rgba(13, 27, 48, .16);
+        transform: translateX(-105%);
+        transition: transform .22s ease;
+      }
+      .sidebar.show { transform: translateX(0); }
+      .backdrop.show {
+        position: fixed;
+        z-index: 35;
+        inset: 0;
+        display: block;
+        background: rgba(13, 27, 48, .45);
+      }
+      .preview { width: 100%; height: auto; min-height: 0; flex: 1; }
+    }
+    @media (max-width: 460px) {
+      .topbar-inner { gap: 9px; padding: 9px 12px; }
+      .brand { gap: 8px; font-size: .96rem; }
+      .brand img { width: 36px; height: 36px; border-radius: 10px; }
+      .brand small { font-size: .6rem; }
+      .mobile-menu { padding: 8px 9px; font-size: .78rem; }
+      .subject-btn { padding: 8px 9px; font-size: .79rem; }
+      .page { padding: 8px 10px; }
+      .workspace { height: calc(100vh - 160px); height: calc(100dvh - 160px); min-height: 400px; }
+      .mobile-menu { padding: 7px 8px; font-size: .76rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+    .topbar, .sidebar, .preview, .folder, .folder-toggle, .quiz-item,
+    .preview-content, .search, .mobile-menu, .sidebar-close {
+      border-color: var(--glass-border);
+      background-color: var(--glass-bg);
+      color: var(--text);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+    }
+    .topbar {
+      box-shadow: 0 8px 28px rgba(30, 41, 59, .08);
+    }
+    .page { position: relative; z-index: auto; }
+    .brand > span {
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      background-clip: text;
+      color: transparent;
+      -webkit-background-clip: text;
+    }
+    .brand small { background: none; color: var(--text-soft); }
+    .subject-btn { color: var(--text-soft); }
+    .sidebar-head h2 { color: var(--accent); }
+    .folder-count, .folder-arrow { color: var(--text-soft); }
+    .search { box-shadow: inset 0 1px 2px rgba(30, 41, 59, .04); }
+    .search::placeholder { color: var(--text-soft); opacity: .8; }
+    .search:focus {
+      border-color: var(--accent);
+      background-color: var(--glass-bg);
+      box-shadow: 0 0 0 3px var(--blue-light);
+    }
+    .folder-toggle { color: var(--text); }
+    .folder-toggle:hover, .folder.open .folder-toggle {
+      background-color: var(--blue-light);
+      color: var(--accent);
+    }
+    .quiz-item { background-color: transparent; color: var(--text-soft); }
+    .quiz-item:hover { background-color: var(--blue-light); color: var(--accent-2); }
+    .quiz-item.active { background-color: var(--selection); color: var(--accent); }
+    .empty { border-color: var(--glass-border); color: var(--text-soft); }
+    [data-theme="dark"] .topbar { box-shadow: 0 8px 28px rgba(0, 0, 0, .2); }
+    [data-theme="dark"] .sidebar,
+    [data-theme="dark"] .preview {
+      box-shadow: var(--shadow);
+    }
+    [data-theme="dark"] .theme-toggle::after { color: var(--bg-1); }
+    .sidebar-head { background: linear-gradient(135deg, var(--selection), transparent 75%); }
+    [data-theme="dark"] .folder { background: linear-gradient(145deg, rgba(255, 255, 255, .06), transparent 70%); }
+    @media (max-width: 460px) {
+      .theme-toggle { width: 48px; }
+      [data-theme="dark"] .theme-toggle::after { transform: translateX(18px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      body, .blob { animation: none !important; }
+    }
+    .subject-nav-shell {
+      display: flex;
+      min-width: 0;
+      flex: 1;
+      align-items: center;
+      gap: 7px;
+    }
+    .subject-nav {
+      min-width: 0;
+      padding: 5px 3px 8px;
+      border: 1px solid var(--glass-border);
+      border-radius: 13px;
+      background: linear-gradient(120deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, .08));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .34), 0 5px 18px rgba(30, 41, 59, .08);
+      cursor: grab;
+      scroll-behavior: smooth;
+      scrollbar-color: var(--accent) rgba(99, 102, 241, .1);
+      scrollbar-width: thin;
+      touch-action: pan-x;
+      -webkit-overflow-scrolling: touch;
+    }
+    .subject-nav.dragging { cursor: grabbing; user-select: none; scroll-behavior: auto; }
+    .subject-nav::-webkit-scrollbar { height: 6px; }
+    .subject-nav::-webkit-scrollbar-track { border-radius: 10px; background: rgba(99, 102, 241, .1); }
+    .subject-nav::-webkit-scrollbar-thumb { border: 1px solid rgba(255, 255, 255, .55); border-radius: 10px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+    .subject-nav::-webkit-scrollbar-thumb:hover { background: linear-gradient(90deg, var(--accent-2), var(--accent)); }
+    .subject-btn { border: 1px solid transparent; border-radius: 9px; transition: background .18s ease, color .18s ease, border-color .18s ease, box-shadow .18s ease; }
+    .subject-btn:hover { border-color: var(--glass-border); }
+    .subject-btn.active { border-color: rgba(255, 255, 255, .48); background: linear-gradient(120deg, var(--blue-light), rgba(236, 72, 153, .13)); box-shadow: 0 4px 12px rgba(99, 102, 241, .15), inset 0 1px 0 rgba(255, 255, 255, .38); }
+    .nav-arrow {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      flex: none;
+      place-items: center;
+      border: 1px solid var(--glass-border);
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(255, 255, 255, .62), rgba(255, 255, 255, .16));
+      box-shadow: 0 4px 12px rgba(30, 41, 59, .1);
+      color: var(--accent);
+      font-size: 1.25rem;
+      line-height: 1;
+      backdrop-filter: blur(12px);
+      transition: transform .18s ease, opacity .18s ease, box-shadow .18s ease;
+    }
+    .nav-arrow:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(99, 102, 241, .2); }
+    .nav-arrow:disabled { cursor: default; opacity: .38; }
+    @media (max-width: 760px) {
+      .subject-nav-shell { order: 3; width: 100%; flex-basis: 100%; gap: 5px; }
+      .subject-nav { flex: 1; }
+    }
+    @media (max-width: 460px) {
+      .nav-arrow { width: 30px; height: 30px; }
+      .subject-nav-shell { gap: 4px; }
+    }
+    .brand { order: 1; }
+    .mobile-menu { order: 3; }
+    .theme-toggle { order: 4; }
+    .subject-nav-shell { order: 2; }
+    #subjectPrev { order: 1; }
+    .subject-nav { order: 2; }
+    #subjectNext { order: 3; }
+    .sidebar-head { background: linear-gradient(135deg, var(--selection), transparent 75%); }
+    .sidebar-head h2 { color: var(--accent); font-size: 1rem; font-weight: 800; }
+    .sidebar-close { align-items: center; justify-content: center; border: 1px solid var(--glass-border); background: var(--glass-bg); color: var(--text); line-height: 1; }
+    .search { border: 1px solid var(--glass-border); background: var(--glass-bg); color: var(--text); outline: none; box-shadow: inset 0 1px 2px rgba(30, 41, 59, .04); }
+    .search::placeholder { color: var(--text-soft); opacity: .8; }
+    .search:focus { border-color: var(--accent); background: var(--glass-bg); box-shadow: 0 0 0 3px var(--blue-light); }
+    .folder-list { overscroll-behavior: contain; }
+    .folder { background: linear-gradient(145deg, rgba(255, 255, 255, .16), transparent 70%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 5px 14px rgba(30, 41, 59, .05); }
+    .folder.open { border-color: var(--accent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 7px 18px rgba(30, 41, 59, .09); }
+    .folder-toggle { background: var(--glass-bg); color: var(--text); transition: background .16s ease, color .16s ease; }
+    .folder-toggle:hover, .folder.open .folder-toggle { background: var(--blue-light); color: var(--accent); }
+    .folder-count, .folder-arrow { color: var(--text-soft); }
+    .quiz-item { background: transparent; color: var(--text-soft); transition: background .15s ease, color .15s ease; }
+    .quiz-item:hover { background: var(--blue-light); color: var(--accent-2); }
+    .quiz-item.active { background: var(--selection); color: var(--accent); }
+    .empty { border: 1px dashed var(--glass-border); border-radius: 10px; color: var(--text-soft); line-height: 1.6; }
+    @media (max-width: 760px) {
+      .mobile-menu { order: 2; margin: 0; }
+      .theme-toggle { order: 3; }
+      .subject-nav-shell { order: 4; width: 100%; flex-basis: 100%; gap: 5px; }
+      .subject-nav { flex: 1; order: 2; }
+      .sidebar { box-shadow: 16px 0 40px rgba(13, 27, 48, .16); }
+      .workspace { height: calc(100dvh - 160px); min-height: 400px; }
+    }
+    @media (max-width: 460px) {
+      .workspace { height: calc(100dvh - 170px); min-height: 380px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="blob b1" aria-hidden="true"></div>
+  <div class="blob b2" aria-hidden="true"></div>
+  <div class="blob b3" aria-hidden="true"></div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="../index.html" aria-label="Quiz Chauk home">
+        <img src="../12th/assets/logo.jpg" alt="Quiz Chauk logo">
+        <span>Quiz Chauk<small>BSEB CLASS 12 SCIENCE</small></span>
+      </a>
+      <button class="mobile-menu" id="menuBtn" type="button" aria-expanded="false" aria-controls="sidebar">
+        <span aria-hidden="true">☰</span> Subjects &amp; quizzes
+      </button>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark theme" aria-pressed="false"></button>
+      <div class="subject-nav-shell">
+        <button class="nav-arrow" id="subjectPrev" type="button" aria-label="Scroll subjects left">‹</button>
+        <nav class="subject-nav" id="subjectNav" aria-label="Class 12 Science subjects"></nav>
+        <button class="nav-arrow" id="subjectNext" type="button" aria-label="Scroll subjects right">›</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="workspace">
+      <aside class="sidebar" id="sidebar" aria-label="Quiz subjects and chapters">
+        <div class="sidebar-head">
+          <div class="sidebar-title-row">
+            <h2 id="sidebarTitle">Select a subject</h2>
+            <button class="sidebar-close" id="closeSidebarBtn" type="button" aria-label="Close subject list">×</button>
+          </div>
+          <input class="search" id="quizSearch" type="search" placeholder="Search quizzes..." autocomplete="off" aria-label="Search all quizzes">
+        </div>
+        <div class="folder-list" id="folderList"></div>
+      </aside>
+      <div class="backdrop" id="backdrop"></div>
+      <section class="preview" aria-label="Selected quiz">
+        <div id="previewContent" class="preview-content"></div>
+      </section>
+    </div>
+  </main>
+
+  <script type="application/json" id="quiz-data">[{"subject":"Physics","heading":"Chapters","links":[{"title":"विद्युत आवेश तथा क्षेत्र","href":"Physics/01-vidyut-aavesh-tatha-kshetra.html"},{"title":"स्थिरवैद्युत विभव तथा धारिता","href":"Physics/02-sthirvaidyut-vibhav-tatha-dharita.html"},{"title":"विद्युत धारा","href":"Physics/03-vidyut-dhara.html"},{"title":"गतिमान आवेश और चुंबकत्व","href":"Physics/04-gatiman-aavesh-aur-chumbaktva.html"},{"title":"चुंबकत्व एवं द्रव्य","href":"Physics/05-chumbaktva-evam-dravya.html"},{"title":"विद्युतचुंबकीय प्रेरण","href":"Physics/06-vidyut-chumbakiya-preran.html"},{"title":"प्रत्यावर्ती धारा","href":"Physics/07-pratyavarti-dhara.html"},{"title":"विद्युतचुंबकीय तरंगें","href":"Physics/08-vidyut-chumbakiya-tarange.html"},{"title":"किरण प्रकाशिकी एवं प्रकाशिक यंत्र","href":"Physics/09-kiran-prakashiki-evam-prakashik-yantra.html"},{"title":"तरंग प्रकाशिकी","href":"Physics/10-tarang-prakashiki.html"},{"title":"विकिरण तथा द्रव्य की द्वैत प्रकृति","href":"Physics/11-vikiran-tatha-dravya-ki-dwait-prakriti.html"},{"title":"परमाणु","href":"Physics/12-paramanu.html"},{"title":"नाभिक","href":"Physics/13-nabhik.html"},{"title":"अर्धचालक इलेक्ट्रॉनिकी","href":"Physics/14-ardhachalak-electronics.html"},{"title":"संचार व्यवस्था","href":"Physics/15-sanchar-vyavastha.html"}]},{"subject":"Chemistry","heading":"Chapters","links":[{"title":"ठोस अवस्था","href":"Chemistry/01-thos-avastha.html"},{"title":"विलयन","href":"Chemistry/02-vilayan.html"},{"title":"वैद्युत रसायन","href":"Chemistry/03-vaidyut-rasayan.html"},{"title":"रासायनिक बलगतिकी","href":"Chemistry/04-rasayanik-balgatikI.html"},{"title":"पृष्ठ रसायन","href":"Chemistry/05-prishth-rasayan.html"},{"title":"तत्वों के निष्कर्षण के सिद्धांत एवं प्रक्रम","href":"Chemistry/06-tatvon-ke-nishkarshan.html"},{"title":"p-ब्लॉक के तत्व","href":"Chemistry/07-p-block.html"},{"title":"d- एवं f-ब्लॉक के तत्व","href":"Chemistry/08-d-f-block.html"},{"title":"उपसहसंयोजन यौगिक","href":"Chemistry/09-upsahsanayojan-yaugik.html"},{"title":"हैलोऐल्केन तथा हैलोऐरीन","href":"Chemistry/10-haloalkane-haloarene.html"},{"title":"ऐल्कोहॉल, फीनॉल एवं ईथर","href":"Chemistry/11-alcohol-phenol-ether.html"},{"title":"ऐल्डिहाइड, कीटोन एवं कार्बोक्सिलिक अम्ल","href":"Chemistry/12-aldehyde-ketone-acid.html"},{"title":"ऐमीन","href":"Chemistry/13-amine.html"},{"title":"जैव-अणु","href":"Chemistry/14-biomolecules.html"},{"title":"बहुलक","href":"Chemistry/15-polymers.html"},{"title":"दैनिक जीवन में रसायन","href":"Chemistry/16-chemistry-everyday-life.html"}]},{"subject":"Biology","heading":"Chapters","links":[{"title":"पुष्पी पादपों में लैंगिक जनन","href":"Biology/01-pushpi-paadapon-mein-laingik-janan.html"},{"title":"मानव जनन","href":"Biology/02-manav-janan.html"},{"title":"जनन स्वास्थ्य","href":"Biology/03-janan-swasthya.html"},{"title":"वंशागति तथा विविधता के सिद्धांत","href":"Biology/04-vanshagati-tatha-vividhata.html"},{"title":"वंशागति का आणविक आधार","href":"Biology/05-vanshagati-ka-aanvik-aadhar.html"},{"title":"विकास","href":"Biology/06-vikas.html"},{"title":"मानव स्वास्थ्य तथा रोग","href":"Biology/07-manav-swasthya-tatha-rog.html"},{"title":"मानव कल्याण में सूक्ष्मजीव","href":"Biology/08-manav-kalyan-mein-sukshmajeev.html"},{"title":"जैव प्रौद्योगिकी: सिद्धांत एवं प्रक्रम","href":"Biology/09-jaiv-praudyogiki-siddhant-evam-prakram.html"},{"title":"जैव प्रौद्योगिकी एवं उसके उपयोग","href":"Biology/10-jaiv-praudyogiki-evam-upyog.html"},{"title":"जीव और समष्टियाँ","href":"Biology/11-jeev-aur-samashtiyan.html"},{"title":"पारितंत्र","href":"Biology/12-paritantra.html"},{"title":"जैव विविधता एवं संरक्षण","href":"Biology/13-jaiv-vividhta-evam-sanrakshan.html"}]},{"subject":"Mathematics","heading":"Chapters","links":[{"title":"संबंध एवं फलन","href":"MATHS/01-sambandh-evam-phalन.html"},{"title":"प्रतिलोम त्रिकोणमितीय फलन","href":"MATHS/02-pratilom-trikonmitiy-falan.html"},{"title":"आव्यूह","href":"MATHS/03-aavyuh.html"},{"title":"सारणिक","href":"MATHS/04-sarnik.html"},{"title":"सांतत्य तथा अवकलनीयता","href":"MATHS/05-satatya-tatha-avkalaneyta.html"},{"title":"अवकलज के अनुप्रयोग","href":"MATHS/06-avकलज-ke-anupयोग.html"},{"title":"समाकलन","href":"MATHS/07-samakalan.html"},{"title":"समाकलनों के अनुप्रयोग","href":"MATHS/08-samakalano-ke-anupयोग.html"},{"title":"अवकल समीकरण","href":"MATHS/09-avकल-samikaran.html"},{"title":"सदिश बीजगणित","href":"MATHS/10-sadish-beejganit.html"},{"title":"त्रिविमीय ज्यामिति","href":"MATHS/11-trivimiy-jyamiti.html"},{"title":"रैखिक प्रोग्रामन","href":"MATHS/12-raikhik-programan.html"},{"title":"प्रायिकता","href":"MATHS/13-prayikta.html"}]},{"subject":"English","heading":"Prose","links":[{"title":"Chapter 1","href":"../12th/English/Prose/new_1_prose.html"},{"title":"Chapter 2","href":"../12th/English/Prose/new_2_prose.html"},{"title":"Chapter 3","href":"../12th/English/Prose/new_3_prose.html"},{"title":"Chapter 4","href":"../12th/English/Prose/new_4_Prose.html"},{"title":"Chapter 5","href":"../12th/English/Prose/new_5_prose.html"},{"title":"Chapter 6","href":"../12th/English/Prose/new_6_prose.html"},{"title":"Chapter 7","href":"../12th/English/Prose/new_7_prose.html"}]},{"subject":"Hindi","heading":"Stories","links":[{"title":"Story 1","href":"../12th/Hindi/Story/new_1_hindi.html"},{"title":"Story 2","href":"../12th/Hindi/Story/new_2_hindi.html"},{"title":"Story 3","href":"../12th/Hindi/Story/new_3_hindi.html"},{"title":"Story 4","href":"../12th/Hindi/Story/new_4_hindi.html"},{"title":"Story 5","href":"../12th/Hindi/Story/new_5_hindi.html"},{"title":"Story 6","href":"../12th/Hindi/Story/new_6_hindi.html"},{"title":"Story 7","href":"../12th/Hindi/Story/new_7_hindi.html"},{"title":"Story 8","href":"../12th/Hindi/Story/new_8_hindi.html"},{"title":"Story 9","href":"../12th/Hindi/Story/new_9_hindi.html"},{"title":"Story 10","href":"../12th/Hindi/Story/new_10_hindi.html"},{"title":"Story 11","href":"../12th/Hindi/Story/new_11_hindi.html"},{"title":"Story 12","href":"../12th/Hindi/Story/new_12_hindi.html"},{"title":"Story 13","href":"../12th/Hindi/Story/new_13_hindi.html"}]},{"subject":"Hindi","heading":"Poems","links":[{"title":"Poem 1","href":"../12th/Hindi/Poem/new_1_kavy.html"},{"title":"Poem 2","href":"../12th/Hindi/Poem/new_2_kavy.html"},{"title":"Poem 3","href":"../12th/Hindi/Poem/new_3_kavy.html"},{"title":"Poem 4","href":"../12th/Hindi/Poem/new_4_kavy.html"},{"title":"Poem 5","href":"../12th/Hindi/Poem/new_5_kavy.html"},{"title":"Poem 6","href":"../12th/Hindi/Poem/new_6_kavy.html"},{"title":"Poem 7","href":"../12th/Hindi/Poem/new_7_kavy.html"},{"title":"Poem 8","href":"../12th/Hindi/Poem/new_8_kavy.html"},{"title":"Poem 11","href":"../12th/Hindi/Poem/new_11_kavy.html"},{"title":"Poem 12","href":"../12th/Hindi/Poem/new_12_kavy.html"},{"title":"Poem 13","href":"../12th/Hindi/Poem/new_13_kavy.html"}]},{"subject":"Hindi","heading":"Supplementary","links":[{"title":"Supplementary 1","href":"../12th/Hindi/Purak/new_1_Purak.html"},{"title":"Supplementary 2","href":"../12th/Hindi/Purak/new_2_Purak.html"},{"title":"Supplementary 3","href":"../12th/Hindi/Purak/new_3_Purak.html"}]},{"subject":"Vyakaran","heading":"Hindi Grammar","links":[{"title":"1. · Varn","href":"../12th/Vyakaran/new_1.Varn.html"},{"title":"2. · Shabd","href":"../12th/Vyakaran/new_2.Shabd.html"},{"title":"3. · Sangya","href":"../12th/Vyakaran/new_3.Sangya.html"},{"title":"4. · Sarvanam","href":"../12th/Vyakaran/new_4.Sarvanam.html"},{"title":"5. · Kriya","href":"../12th/Vyakaran/new_5.kriya.html"},{"title":"6. · Visheshy-Visheshan","href":"../12th/Vyakaran/new_6.%20Visheshy-Visheshan%20.html"},{"title":"7. · Kal","href":"../12th/Vyakaran/new_7.%20Kal.html"},{"title":"8. · Karak","href":"../12th/Vyakaran/new_8.karak.html"},{"title":"9. · Vaky","href":"../12th/Vyakaran/new_9.%20Vaky.html"},{"title":"10. · Padbandh","href":"../12th/Vyakaran/new_10.padbandh.html"},{"title":"11. · Ling","href":"../12th/Vyakaran/new_11.ling.html"},{"title":"12. · Vachan","href":"../12th/Vyakaran/new_12.Vachan.html"},{"title":"13. · Sandhi-Vichchhed","href":"../12th/Vyakaran/new_13.%20Sandhi-Vichchhed%20.html"},{"title":"14. · Samas","href":"../12th/Vyakaran/new_14.Samas.html"},{"title":"15. · Upsarg","href":"../12th/Vyakaran/new_15.%20Upsarg.html"},{"title":"16. · Pratyay","href":"../12th/Vyakaran/new_16.Pratyay.html"},{"title":"17. · Paryayvachi Shabd","href":"../12th/Vyakaran/new_17.%20Paryayvachi%20Shabd.html"},{"title":"18. · Vilom Shabd","href":"../12th/Vyakaran/new_18.%20Vilom%20Shabd.html"},{"title":"19. · Anek Shabdo ke liye ek Shabd","href":"../12th/Vyakaran/new_19.%20Anek%20Shabdo%20ke%20liye%20ek%20Shabd.html"},{"title":"20. · Muhavare","href":"../12th/Vyakaran/new_20.%20Muhavare.html"}]}]</script>
+  <script type="application/json" id="model-paper-data">[]</script>
+  <script>
+    "use strict";
+
+    const sections = [
+      ...JSON.parse(document.getElementById("quiz-data").textContent),
+      ...JSON.parse(document.getElementById("model-paper-data").textContent)
+    ];
+    const subjectOrder = ["Physics", "Chemistry", "Biology", "Mathematics", "English", "Hindi", "Vyakaran"];
+    const subjectNav = document.getElementById("subjectNav");
+    const subjectPrev = document.getElementById("subjectPrev");
+    const subjectNext = document.getElementById("subjectNext");
+    const folderList = document.getElementById("folderList");
+    const sidebar = document.getElementById("sidebar");
+    const closeSidebarButton = document.getElementById("closeSidebarBtn");
+    const backdrop = document.getElementById("backdrop");
+    const search = document.getElementById("quizSearch");
+    const menuButton = document.getElementById("menuBtn");
+    const themeToggle = document.getElementById("themeToggle");
+    let currentSubject = "";
+
+    function updateSubjectNavControls() {
+      const maxScroll = subjectNav.scrollWidth - subjectNav.clientWidth;
+      subjectPrev.disabled = maxScroll <= 1 || subjectNav.scrollLeft <= 1;
+      subjectNext.disabled = maxScroll <= 1 || subjectNav.scrollLeft >= maxScroll - 1;
+    }
+
+    function scrollSubjects(direction) {
+      subjectNav.scrollBy({ left: direction * Math.max(180, subjectNav.clientWidth * 0.72), behavior: "smooth" });
+    }
+
+    subjectPrev.addEventListener("click", () => scrollSubjects(-1));
+    subjectNext.addEventListener("click", () => scrollSubjects(1));
+    subjectNav.addEventListener("scroll", updateSubjectNavControls, { passive: true });
+    window.addEventListener("resize", updateSubjectNavControls);
+    let subjectDragStart = 0;
+    let subjectScrollStart = 0;
+    let subjectDragging = false;
+    let subjectDragMoved = false;
+    subjectNav.addEventListener("pointerdown", (event) => {
+      if (event.pointerType !== "mouse" || event.button !== 0) return;
+      subjectDragging = true;
+      subjectDragMoved = false;
+      subjectDragStart = event.clientX;
+      subjectScrollStart = subjectNav.scrollLeft;
+      subjectNav.classList.add("dragging");
+    });
+    window.addEventListener("pointermove", (event) => {
+      if (!subjectDragging) return;
+      const delta = event.clientX - subjectDragStart;
+      if (Math.abs(delta) > 4) subjectDragMoved = true;
+      subjectNav.scrollLeft = subjectScrollStart - delta;
+    });
+    const stopSubjectDrag = () => {
+      subjectDragging = false;
+      subjectNav.classList.remove("dragging");
+      setTimeout(() => { subjectDragMoved = false; }, 0);
+    };
+    window.addEventListener("pointerup", stopSubjectDrag);
+    window.addEventListener("pointercancel", stopSubjectDrag);
+    subjectNav.addEventListener("click", (event) => {
+      if (!subjectDragMoved) return;
+      event.preventDefault();
+      event.stopPropagation();
+      subjectDragMoved = false;
+    }, true);
+
+    themeToggle.addEventListener("click", () => {
+      const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = theme;
+      themeToggle.setAttribute("aria-pressed", String(theme === "dark"));
+      themeToggle.setAttribute("aria-label", theme === "dark" ? "Switch to light theme" : "Switch to dark theme");
+      document.querySelector('meta[name="theme-color"]').content = theme === "dark" ? "#0f172a" : "#e0e7ff";
+    });
+
+    function closeSidebar() {
+      sidebar.classList.remove("show");
+      backdrop.classList.remove("show");
+      menuButton.setAttribute("aria-expanded", "false");
+    }
+
+    function openSidebar() {
+      sidebar.classList.add("show");
+      backdrop.classList.add("show");
+      menuButton.setAttribute("aria-expanded", "true");
+    }
+
+    function updateSubjectButtons() {
+      subjectNav.querySelectorAll(".subject-btn").forEach((button) => {
+        const selected = button.dataset.subject === currentSubject;
+        button.classList.toggle("active", selected);
+        button.setAttribute("aria-pressed", String(selected));
+      });
+      const selectedButton = subjectNav.querySelector('.subject-btn[data-subject="' + CSS.escape(currentSubject) + '"]');
+      selectedButton?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+    }
+
+    function folderName(section) {
+      return section.heading;
+    }
+
+    function selectSubject(subject) {
+      currentSubject = subject;
+      const itemType = subject.includes("Paper") ? "papers" : "quizzes";
+      document.getElementById("sidebarTitle").textContent = subject + " " + itemType;
+      search.setAttribute("aria-label", "Search " + subject + " " + itemType);
+      search.placeholder = "Search " + subject + " " + itemType + "...";
+      search.value = "";
+      updateSubjectButtons();
+      renderFolders();
+      if (window.innerWidth <= 760) openSidebar();
+    }
+
+    function renderFolders() {
+      const query = search.value.trim().toLocaleLowerCase();
+      const visibleSections = sections.filter((section) => !currentSubject || section.subject === currentSubject);
+      folderList.replaceChildren();
+      let totalMatches = 0;
+      let visibleFolderIndex = 0;
+
+      visibleSections.forEach((section) => {
+        const matches = section.links.filter((link) => {
+          const searchText = (section.subject + " " + section.heading + " " + link.title).toLocaleLowerCase();
+          return !query || searchText.includes(query);
+        });
+        if (!matches.length) return;
+
+        totalMatches += matches.length;
+        const folder = document.createElement("section");
+        folder.className = "folder";
+        const folderId = "quiz-items-" + visibleFolderIndex++;
+        const toggle = document.createElement("button");
+        toggle.className = "folder-toggle";
+        toggle.type = "button";
+        toggle.setAttribute("aria-expanded", String(Boolean(query)));
+        toggle.setAttribute("aria-controls", folderId);
+
+        const name = document.createElement("span");
+        name.className = "folder-name";
+        name.textContent = folderName(section);
+        const count = document.createElement("span");
+        count.className = "folder-count";
+        const itemType = section.subject.includes("Paper") ? "paper" : "quiz";
+        count.textContent = matches.length + " " + (matches.length === 1 ? itemType : itemType === "paper" ? "papers" : "quizzes");
+        const arrow = document.createElement("span");
+        arrow.className = "folder-arrow";
+        arrow.setAttribute("aria-hidden", "true");
+        arrow.textContent = "›";
+        toggle.append(name, count, arrow);
+
+        const items = document.createElement("div");
+        items.className = "quiz-items";
+        items.id = folderId;
+        matches.forEach((link) => {
+          const quizButton = document.createElement("button");
+          quizButton.className = "quiz-item";
+          quizButton.type = "button";
+          quizButton.textContent = link.title;
+          quizButton.addEventListener("click", () => openQuiz(section, link, quizButton));
+          items.appendChild(quizButton);
+        });
+
+        toggle.addEventListener("click", () => {
+          const isOpen = folder.classList.toggle("open");
+          toggle.setAttribute("aria-expanded", String(isOpen));
+        });
+        if (query) folder.classList.add("open");
+        folder.append(toggle, items);
+        folderList.appendChild(folder);
+      });
+
+      if (!totalMatches) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = query
+          ? "No study materials match that search. Try another subject or search term."
+          : "Select a subject above or search by chapter, topic, or subject.";
+        folderList.appendChild(empty);
+      } else if (query) {
+        document.getElementById("sidebarTitle").textContent = currentSubject
+          ? currentSubject + " search results"
+          : "Search results";
+      } else if (currentSubject) {
+        document.getElementById("sidebarTitle").textContent = currentSubject + " " + (currentSubject.includes("Paper") ? "papers" : "quizzes");
+      }
+    }
+
+    function openQuiz(section, link, button) {
+      folderList.querySelectorAll(".quiz-item").forEach((item) => item.classList.remove("active"));
+      button.classList.add("active");
+
+      const frame = document.createElement("iframe");
+      frame.className = "preview-frame";
+      frame.title = section.subject + " " + section.heading + " " + link.title;
+      frame.src = /\.pdf$/i.test(link.href) ? link.href + "#toolbar=0&navpanes=0&scrollbar=0&view=FitH" : link.href;
+      const previewContent = document.getElementById("previewContent");
+      previewContent.replaceChildren(frame);
+      if (window.innerWidth <= 760) closeSidebar();
+    }
+
+    subjectOrder.forEach((subject) => {
+      const button = document.createElement("button");
+      button.className = "subject-btn";
+      button.type = "button";
+      button.dataset.subject = subject;
+      button.textContent = subject;
+      button.setAttribute("aria-pressed", "false");
+      button.addEventListener("click", () => selectSubject(subject));
+      subjectNav.appendChild(button);
+    });
+    requestAnimationFrame(updateSubjectNavControls);
+
+    search.addEventListener("input", renderFolders);
+    menuButton.addEventListener("click", () => {
+      const isOpen = sidebar.classList.toggle("show");
+      backdrop.classList.toggle("show", isOpen);
+      menuButton.setAttribute("aria-expanded", String(isOpen));
+    });
+    closeSidebarButton.addEventListener("click", closeSidebar);
+    backdrop.addEventListener("click", closeSidebar);
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeSidebar();
+    });
+  </script>
+</body>
+</html>

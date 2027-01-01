@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
 
-<meta name="description" content="Quiz Chauk par BSEB Class 10th aur Class 12th ke liye online MCQ quiz, chapter-wise practice tests, aur important questions padhein. Bihar board students ke liye best learning platform.">
+<meta name="description" content="Quiz Chauk par BSEB Class 10th, Class 12 Arts aur Science ke liye online MCQ quiz aur chapter-wise practice tests padhein.">
 
 <meta name="robots" content="index, follow">
 
@@ -23,8 +23,8 @@
 <meta property="og:image:height" content="500">
 <meta property="og:image:alt" content="Quiz Chauk - BSEB Learning Platform">
 
-<meta property="og:title" content="Quiz Chauk - Class 10 &amp; 12 Online MCQ Quiz and Practice Tests">
-<meta property="og:description" content="BSEB Class 10th aur 12th students ke liye online MCQ quiz, chapter-wise practice tests, aur important questions. Bihar board ki taiyari karein Quiz Chauk ke saath.">
+<meta property="og:title" content="Quiz Chauk - Class 10, Class 12 Arts &amp; Science Quizzes">
+<meta property="og:description" content="BSEB Class 10th, Class 12 Arts aur Science ke liye chapter-wise MCQ quizzes aur practice tests.">
 
 <meta property="og:site_name" content="Quiz Chauk">
 <meta property="og:locale" content="en_IN">
@@ -34,11 +34,11 @@
 <!-- TWITTER / X -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:url" content="https://sk-prasad.github.io/Quiz-Chauk/">
-<meta name="twitter:title" content="Quiz Chauk - Class 10 &amp; 12 Online MCQ Quiz and Practice Tests">
-<meta name="twitter:description" content="BSEB Class 10th aur 12th ke liye online MCQ quiz aur practice tests. Chapter-wise important questions padhein.">
+<meta name="twitter:title" content="Quiz Chauk - Class 10, Class 12 Arts &amp; Science Quizzes">
+<meta name="twitter:description" content="BSEB Class 10th, Class 12 Arts aur Science ke chapter-wise MCQ quizzes aur practice tests.">
 <meta name="twitter:image" content="https://sk-prasad.github.io/Quiz-Chauk/12th/assets/banner.png?v=2">
 <meta name="twitter:image:alt" content="Quiz Chauk - BSEB Learning Platform">
-<title>Quiz Chauk - Class 10 & 12 Online MCQ Quiz and Practice Tests</title>
+<title>Quiz Chauk - Class 10, Class 12 Arts &amp; Science Quizzes</title>
 <link rel="icon" type="image/jpeg" href="12th/assets/logo.jpg">
 <link rel="apple-touch-icon" href="12th/assets/logo.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -51,7 +51,7 @@
   "name": "Quiz Chauk",
  "url": "https://sk-prasad.github.io/Quiz-Chauk/",
 "logo": "https://sk-prasad.github.io/Quiz-Chauk/12th/assets/logo.jpg",
-  "description": "Online learning platform for BSEB Class 10th and Class 12th students offering MCQ quizzes and practice tests.",
+  "description": "Online learning platform for BSEB Class 10th and Class 12 Arts and Science students offering MCQ quizzes and practice tests.",
   "areaServed": {
     "@type": "State",
     "name": "Bihar"
@@ -72,9 +72,15 @@
       },
       {
         "@type": "Course",
-        "name": "BSEB Class 12th Study Materials",
-        "description": "Complete study materials and MCQ quizzes for Bihar Board Class 12th students",
+        "name": "BSEB Class 12th Arts Study Materials",
+        "description": "Arts study materials and MCQ quizzes for Bihar Board Class 12th students",
         "url": "https://sk-prasad.github.io/Quiz-Chauk/12th/12th.html"
+      },
+      {
+        "@type": "Course",
+        "name": "BSEB Class 12th Science Study Materials",
+        "description": "Science study materials and MCQ quizzes for Bihar Board Class 12th students",
+        "url": "https://sk-prasad.github.io/Quiz-Chauk/12th%20Science/index.html"
       }
     ]
   }
@@ -773,9 +779,9 @@ main{
 
 .class-grid{
   display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:32px;
-  max-width:920px;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:24px;
+  max-width:1200px;
   margin:0 auto;
 }
 
@@ -1028,6 +1034,10 @@ footer::before{
 }
 
 /* ============ RESPONSIVE ============ */
+@media(max-width:1000px){
+  .class-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-width:920px}
+}
+
 @media(max-width:768px){
   .navbar{height:70px;padding:0 20px}
   .nav-note{display:none}
@@ -1122,13 +1132,23 @@ footer::before{
           <span class="tile-arrow" aria-hidden="true">→</span>
         </span>
       </a>
-      <a class="class-tile" href="12th/12th.html" aria-label="Open BSEB Class 12th">
+      <a class="class-tile" href="12th/12th.html" aria-label="Open BSEB Class 12th Arts">
         <span class="tile-glow"></span>
         <span class="tile-top">12</span>
-        <span class="tile-label">INTERMEDIATE</span>
-        <h3>BSEB Class 12th</h3>
+        <span class="tile-label">INTERMEDIATE • ARTS</span>
+        <h3>BSEB Class 12th Arts</h3>
         <span class="tile-bottom">
-          <span>Explore Class 12 resources</span>
+          <span>Explore Class 12 Arts resources</span>
+          <span class="tile-arrow" aria-hidden="true">→</span>
+        </span>
+      </a>
+      <a class="class-tile" href="12th%20Science/index.html" aria-label="Open BSEB Class 12th Science">
+        <span class="tile-glow"></span>
+        <span class="tile-top">12</span>
+        <span class="tile-label">INTERMEDIATE • SCIENCE</span>
+        <h3>BSEB Class 12th Science</h3>
+        <span class="tile-bottom">
+          <span>Explore Class 12 Science resources</span>
           <span class="tile-arrow" aria-hidden="true">→</span>
         </span>
       </a>
@@ -1138,7 +1158,7 @@ footer::before{
 
 <footer>
   <div class="footer-brand">Quiz Chauk</div>
-  <p class="footer-desc">An Educational Platform for BSEB Class 10th &amp; 12th Students</p>
+  <p class="footer-desc">An Educational Platform for BSEB Class 10th, 12th Arts &amp; Science Students</p>
   <p class="footer-author">Made by <a href="https://sk-prasad.github.io/About/" target="_blank" rel="noopener noreferrer">SK Prasad</a></p>
   <p class="footer-copy">© Quiz Chauk. All Rights Reserved.</p>
 </footer>
